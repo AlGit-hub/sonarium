@@ -245,12 +245,19 @@
       a.onfinish = a.oncancel = function () { grid.classList.remove("lg-zoom"); };
     }
 
-    // ---- volver: solo un fundido suave del inicio (sin lámina ni escala: no pesa nada) ----
+    // ---- volver: UN solo fundido cruzado. La canción (copia estática) se disuelve sobre el inicio ya dibujado ----
     function closeZoom() {
       if (!motionOK() || !songRect) return;
-      grid.classList.add("lg-zoom");   // las tarjetas no repiten su entrada
-      setTimeout(function () { grid.classList.remove("lg-zoom"); }, 400);
-      home.animate([{ opacity: 0.35 }, { opacity: 1 }], { duration: 240, easing: "ease-out" });
+      var c = song.cloneNode(true);
+      // se conservan los id: los estilos de la lectura dependen de #songScreen (el original aparece primero en el DOM, así que getElementById sigue devolviendo el real)
+      c.className += " lg-xfade-clone";
+      var pr = (song.parentElement || home).getBoundingClientRect();
+      c.style.cssText = "display:flex;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px";
+      document.body.appendChild(c);
+      home.classList.add("lg-xfade");            // el inicio no hace su propia animación de entrada
+      grid.classList.add("lg-zoom");
+      var a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.4,0,.2,1)" });
+      a.onfinish = a.oncancel = function () { c.remove(); home.classList.remove("lg-xfade"); grid.classList.remove("lg-zoom"); };
       origin = null; songRect = null;
     }
 

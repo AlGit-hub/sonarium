@@ -555,3 +555,9 @@ html:root .song-grid .card:not(.add-card){ content-visibility:auto; contain-intr
 html:root .song-grid.list .card:not(.add-card){ contain-intrinsic-size:auto 78px; }
 html:root .card:not(.add-card){ box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(0,0,0,.5); }
 html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(40,50,120,.3); }
+
+/* ═════════ Regreso: fundido cruzado único (la canción se disuelve sobre el inicio) ═════════ */
+html:root #homeScreen.lg-xfade{ animation:none !important; }
+html:root .lg-xfade-clone{ position:fixed; z-index:60; pointer-events:none; overflow:hidden; margin:0; animation:none !important;
+  background:var(--lg-modal-solid, var(--lg-solid, #1a1e42)); }
+html:root .lg-xfade-clone *{ animation:none !important; transition:none !important; }
