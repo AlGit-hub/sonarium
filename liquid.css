@@ -580,3 +580,9 @@ html:root .search-head::after{ opacity:.7; }
 html:root .lyrics-area #songRender[data-cols]{ max-width:none; column-count:var(--cols,1); column-width:auto; column-gap:30px; column-rule:1px solid var(--lg-hair, rgba(255,255,255,.1)); }
 html:root .lyrics-area #songRender[data-cols] .song-line, html:root .lyrics-area #songRender[data-cols] .chorus{ break-inside:avoid; }
 html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area #songRender[data-cols] .section-title{ break-after:avoid; }
+
+/* Celulares y tablets: las ventanas se abren sin desenfocar toda la pantalla (era lo que más pesaba al abrir el menú) */
+@media (hover:none), (pointer:coarse){
+  html:root .modal-veil.open{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:rgba(6,8,26,.66); }
+  html:root[data-theme="light"] .modal-veil.open{ background:rgba(20,26,60,.42); }
+}

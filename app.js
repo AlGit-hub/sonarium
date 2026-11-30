@@ -1647,8 +1647,7 @@ service cloud.firestore {
       return;
     }
     try{
-      const i180 = avatarSquare(a, 180), i192 = avatarSquare(a, 192), i512 = avatarSquare(a, 512);
-      const r192 = avatarSquare(a, 192, true), r512 = avatarSquare(a, 512, true);   // circulares para "any"
+      const i180 = avatarSquare(a, 180);   // (el manifest es estático: ya no se generan los íconos grandes)
       if(touch) touch.setAttribute("href", i180);
       else if(!dyn){ const l = document.createElement("link"); l.rel = "apple-touch-icon"; l.id = "dynApple"; l.href = i180; document.head.appendChild(l); }
       // El manifest se deja estático: reemplazarlo por un blob (al iniciar sesión) impide que Chrome ofrezca «Instalar» y deja solo el acceso directo.

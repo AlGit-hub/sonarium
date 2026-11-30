@@ -339,6 +339,84 @@
     }, true);
   }
 
+  /* ---- Gesto/botón «Atrás» del celular = volver un nivel dentro de Sonarium (ventana → canción → carpeta → Cuaderno) ----
+     El historial del navegador lleva un paso por cada nivel abierto; al volver con el gesto se cierra el nivel de arriba. */
+  function backGesture() {
+    if (!window.history || !history.pushState) return;
+    var song = document.getElementById("songScreen"), crumbs = document.getElementById("crumbs");
+    if (!song) return;
+    var have = 0, silent = false, tm = null;
+    try { history.replaceState({ sn: 0 }, ""); } catch (e) { return; }
+
+    function openVeils() { return [].slice.call(document.querySelectorAll(".modal-veil.open")); }
+    function folderDepth() { return crumbs ? Math.max(0, crumbs.querySelectorAll(".crumb").length - 1) : 0; }
+    function songOpen() { return song.style.display === "flex"; }
+    function desired() { return openVeils().length + (songOpen() ? 1 : 0) + folderDepth(); }
+
+    function sync() {   // iguala los pasos del historial con los niveles abiertos
+      clearTimeout(tm);
+      tm = setTimeout(function () {
+        var want = desired();
+        if (want > have) {
+          for (var i = have + 1; i <= want; i++) { try { history.pushState({ sn: i }, ""); } catch (e) {} }
+          have = want;
+        } else if (want < have) {
+          var n = have - want; have = want; silent = true;
+          history.go(-n);
+          setTimeout(function () { silent = false; }, 600);
+        }
+      }, 0);
+    }
+
+    function stepBack() {   // cierra el nivel más alto
+      var v = openVeils();
+      if (v.length) {
+        var top = v[v.length - 1];
+        top.dispatchEvent(new MouseEvent("click", { bubbles: true }));   // el clic en el fondo cierra la ventana
+        if (top.classList.contains("open")) top.classList.remove("open");
+        return;
+      }
+      if (songOpen()) { var b = document.getElementById("backBtn"); if (b) b.click(); return; }
+      if (crumbs) {
+        var cs = crumbs.querySelectorAll(".crumb");
+        if (cs.length > 1) { var prev = cs[cs.length - 2]; if (prev.tagName === "BUTTON") prev.click(); }
+      }
+    }
+
+    window.addEventListener("popstate", function (e) {
+      if (silent) { silent = false; have = (e.state && e.state.sn) || 0; return; }
+      var idx = (e.state && e.state.sn) || 0;
+      if (idx > have) { silent = true; history.go(have - idx); return; }   // «adelante»: se ignora
+      var steps = have - idx; have = idx;
+      for (var i = 0; i < steps; i++) stepBack();
+      sync();
+    });
+
+    var mo = new MutationObserver(sync);
+    [].forEach.call(document.querySelectorAll(".modal-veil"), function (v) { mo.observe(v, { attributes: true, attributeFilter: ["class"] }); });
+    mo.observe(song, { attributes: true, attributeFilter: ["style"] });
+    if (crumbs) mo.observe(crumbs, { childList: true });
+  }
+
+  /* ---- Pantalla encendida mientras hay una canción abierta ---- */
+  function keepAwake() {
+    var song = document.getElementById("songScreen");
+    if (!song || !navigator.wakeLock) return;
+    var lock = null;
+    function open() { return song.style.display === "flex"; }
+    function want() {
+      if (!open() || document.visibilityState !== "visible" || lock) return;
+      navigator.wakeLock.request("screen").then(function (l) {
+        lock = l;
+        l.addEventListener("release", function () { lock = null; });
+        if (!open()) { l.release(); }
+      }).catch(function () {});
+    }
+    function drop() { if (lock) { try { lock.release(); } catch (e) {} lock = null; } }
+    new MutationObserver(function () { open() ? want() : drop(); }).observe(song, { attributes: true, attributeFilter: ["style"] });
+    document.addEventListener("visibilitychange", function () { document.visibilityState === "visible" ? want() : drop(); });
+  }
+
   function init() {
     scan();
     fixGreeting();
@@ -348,6 +426,8 @@
     watchModals();
     popOnTap();
     internalLinks();
+    backGesture();
+    keepAwake();
     var gEl = document.getElementById("greeting");
     if (gEl) new MutationObserver(fixGreeting).observe(gEl, { childList: true, characterData: true, subtree: true });
     // pestañas que se crean después (p. ej. el modal de cuenta vuelve a dibujar su HTML)
