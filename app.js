@@ -300,7 +300,7 @@ y agrega las [G]tuyas [Am]aquí.`
       const t = parseLine(l).lyric.trim(); if(t) parts.push(t);
     });
     const lyr = parts.join(" · ");
-    c = { stamp, head: nrm(s.title + " " + (s.artist || "") + " " + tagsOf(s).join(" ")), lyr, lyrN: lyr.split("").map(nrm).join("") };
+    c = { stamp, title: nrm(s.title), artist: nrm(s.artist || ""), head: nrm(s.title + " " + (s.artist || "") + " " + tagsOf(s).join(" ")), lyr, lyrN: lyr.split("").map(nrm).join("") };
     searchCache.set(s.id, c);
     return c;
   }
@@ -1022,6 +1022,24 @@ service cloud.firestore {
     });
     return html;
   }
+  // Resultados de búsqueda por secciones: coincide con el título → con el artista (o etiquetas) → con la letra
+  function searchSectionsHtml(list, i0, q, optsFn){
+    const words = searchWords(q);
+    const secs = [["Por título", []], ["Por artista", []], ["En la letra", []]];
+    list.forEach(sg => {
+      const c = searchIndex(sg);
+      if(words.every(w => c.title.includes(w))) secs[0][1].push(sg);
+      else if(words.every(w => c.artist.includes(w) || c.head.includes(w))) secs[1][1].push(sg);
+      else secs[2][1].push(sg);
+    });
+    let i = i0, html = "";
+    secs.forEach(([name, arr]) => {
+      if(!arr.length) return;
+      html += '<div class="artist-head search-head"><span>' + name + '</span><i>' + arr.length + '</i></div>';
+      sortSongs(arr).forEach(sg => { html += songCardHtml(sg, i++, optsFn ? optsFn(sg) : undefined); });
+    });
+    return html;
+  }
   const SORT_KEY = "sonarium.orden";
   function getSort(){ try{ const v = localStorage.getItem(SORT_KEY); return (v === "alfa" || v === "artista") ? v : "recientes"; }catch(e){ return "recientes"; } }
   function sortSongs(list){
@@ -1051,7 +1069,8 @@ service cloud.firestore {
       const fl = filterActive() ? [] : folders.filter(f => searchWords(q).every(w => nrm(f.name).includes(w)));
       const sl = activeSongs(q);
       fl.forEach(f => { html += folderCardHtml(f, i++); });
-      html += songsHtml(activeSongs(q), i, s => ({ path: pathLabel(effFolder(s)), snippet: snippetFor(s, q) }));
+      const opts = s => ({ path: pathLabel(effFolder(s)), snippet: snippetFor(s, q) });
+      html += q ? searchSectionsHtml(sl, i, q, opts) : songsHtml(sl, i, opts);
       if(!fl.length && !sl.length) html = '<div class="empty-hint">' + (filterActive() ? 'Ninguna canción coincide con ese filtro todavía.' : 'No hay carpetas ni canciones que coincidan con tu búsqueda.') + '</div>';
     } else if(loc.type === "space"){
       const sp = spaces.find(s => s.id === loc.id);
@@ -3206,21 +3225,32 @@ service cloud.firestore {
   /* columnas: solo las que caben sin pisar el texto */
   function fitColumns(){
     const r = el.songRender; if(!r) return;
-    r.style.setProperty("--cols", "1");
-    if(!(window.matchMedia && window.matchMedia("(orientation:landscape) and (max-height:620px)").matches)) return;
-    const gap = 30, W = r.clientWidth;
+    r.style.setProperty("--cols", "1"); r.removeAttribute("data-cols");
+    const area = r.closest(".lyrics-area") || r.parentElement;
+    const cs = getComputedStyle(area);
+    const W = area.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0), gap = 30;
+    if(!W || !area || el.songScreen.style.display === "none") return;
+    // 1) ¿cuántas columnas caben en ancho sin pisar la letra? (la línea más larga manda)
     let maxW = 0;
     if(document.body.classList.contains("no-chords")) maxW = lyricSize * 20;
     else {
       r.querySelectorAll(".lyric-text").forEach(n => { maxW = Math.max(maxW, n.getBoundingClientRect().width); });
       r.querySelectorAll(".chord-tag").forEach(n => { maxW = Math.max(maxW, n.offsetLeft + n.offsetWidth); });
     }
-    const cols = Math.max(1, Math.min(3, Math.floor((W + gap) / (maxW + gap + 10))));
+    const capW = Math.max(1, Math.min(3, Math.floor((W + gap) / (maxW + gap + 10))));
+    if(capW < 2) return;
+    // 2) ¿cuántas pantallas de alto ocupa la canción en una sola columna? Si pasa de 1, se reparte (2 o 3 columnas)
+    const viewH = Math.max(1, area.clientHeight - 16);
+    const ratio = r.scrollHeight / viewH;
+    const need = ratio > 2 ? 3 : (ratio > 1 ? 2 : 1);
+    const cols = Math.min(capW, need);
     r.style.setProperty("--cols", String(cols));
+    if(cols > 1) r.setAttribute("data-cols", String(cols));
   }
   let fitT = null;
   const fitSoon = () => { clearTimeout(fitT); fitT = setTimeout(fitColumns, 30); };
   new MutationObserver(fitSoon).observe(el.songRender, { childList:true });
+  { const la = el.songRender.closest(".lyrics-area"); if(la && window.ResizeObserver) new ResizeObserver(fitSoon).observe(la); }
   window.addEventListener("resize", fitSoon);
   window.addEventListener("orientationchange", fitSoon);
   let lyricSize = parseInt(localStorage.getItem(FONT_SIZE_KEY), 10) || 16;

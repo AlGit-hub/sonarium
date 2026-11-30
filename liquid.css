@@ -561,3 +561,22 @@ html:root #homeScreen.lg-xfade{ animation:none !important; }
 html:root .lg-xfade-clone{ position:fixed; z-index:60; pointer-events:none; overflow:hidden; margin:0; animation:none !important;
   background:var(--lg-modal-solid, var(--lg-solid, #1a1e42)); }
 html:root .lg-xfade-clone *{ animation:none !important; transition:none !important; }
+
+/* ═════════ Correcciones (nov 29) ═════════ */
+/* avatar centrado dentro de su cápsula en móvil: sin el margen negativo y con tamaño igual en ambos lados */
+@media (max-width:640px){
+  html:root .glass-btn.acct.on{ padding:5px; gap:0; width:44px; height:44px; justify-content:center; }
+  html:root .glass-btn.acct.on .av-mini{ margin:0; width:32px; height:32px; font-size:17px; flex:none; }
+  html:root .glass-btn.acct.on .av-mini .adot{ right:-3px; bottom:-3px; }
+}
+/* una sola animación de entrada al llegar al Cuaderno: solo las tarjetas (no la pantalla entera) */
+html:root #homeScreen, html:root #songScreen{ animation:none !important; }
+html:root .song-grid .card:nth-child(-n+16){ animation:none; }
+html:root .song-grid.enter .card:nth-child(-n+16){ animation:lgPop .5s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 28ms); }
+html:root .song-grid.lg-zoom .card{ animation:none !important; }
+/* secciones de la búsqueda */
+html:root .search-head::after{ opacity:.7; }
+/* canciones largas: 2 o 3 columnas en cualquier pantalla con ancho suficiente (app.js decide cuántas) */
+html:root .lyrics-area #songRender[data-cols]{ max-width:none; column-count:var(--cols,1); column-width:auto; column-gap:30px; column-rule:1px solid var(--lg-hair, rgba(255,255,255,.1)); }
+html:root .lyrics-area #songRender[data-cols] .song-line, html:root .lyrics-area #songRender[data-cols] .chorus{ break-inside:avoid; }
+html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area #songRender[data-cols] .section-title{ break-after:avoid; }

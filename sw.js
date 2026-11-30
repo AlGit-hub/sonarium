@@ -4,12 +4,12 @@
    - Los archivos del código (app.js, styles.css) también van red primero, para que nunca se mezclen versiones.
    - Iconos, manifest y tipografías se guardan para abrir rápido y sin conexión.
    - Firebase/Firestore y cualquier otra petición no se tocan. */
-const VERSION = "sonarium-v26";
+const VERSION = "sonarium-v27";
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {
   // se guarda cada archivo por separado: si alguno falta, los demás igual quedan
-  const files = ["./", "index.html", "styles.css?v=9", "liquid.css?v=14", "app.js?v=11", "liquid.js?v=10", "terminos.html", "manifest.webmanifest", "favicon.svg?v=3", "favicon-192.png", "apple-touch-icon.png"];
+  const files = ["./", "index.html", "styles.css?v=9", "liquid.css?v=15", "app.js?v=12", "liquid.js?v=11", "terminos.html", "manifest.webmanifest", "favicon.svg?v=3", "favicon-192.png", "apple-touch-icon.png?v=4", "icon-192.png?v=4"];
   e.waitUntil(
     caches.open(VERSION)
       .then((c) => Promise.allSettled(files.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (r.ok) return c.put(u, r); }))))
@@ -32,10 +32,12 @@ self.addEventListener("fetch", (e) => {
 
   // La página: red primero, copia guardada si no hay conexión
   if (req.mode === "navigate") {
+    // Solo la página principal se guarda como "./" (antes cualquier página, como Términos, la pisaba)
+    const isHome = url.origin === self.location.origin && (url.pathname === "/" || /\/index\.html$/.test(url.pathname) || url.pathname === new URL("./", self.location).pathname);
     e.respondWith(
       fetch(req)
-        .then((res) => { const copy = res.clone(); caches.open(VERSION).then((c) => c.put("./", copy)); return res; })
-        .catch(() => caches.match("./").then((r) => r || caches.match(req)))
+        .then((res) => { if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then((c) => c.put(isHome ? "./" : req, copy)); } return res; })
+        .catch(() => (isHome ? caches.match("./") : caches.match(req)).then((r) => r || caches.match("./")))
     );
     return;
   }

@@ -327,6 +327,18 @@
     }, true);
   }
 
+  /* Enlaces internos (Términos): en la app instalada se abren en la misma ventana, no en una pestaña aparte que puede fallar */
+  function internalLinks() {
+    var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone;
+    if (!standalone) return;
+    document.addEventListener("click", function (e) {
+      var a = e.target.closest && e.target.closest('a[href="terminos.html"]');
+      if (!a || e.defaultPrevented) return;
+      e.preventDefault();
+      location.href = a.getAttribute("href");
+    }, true);
+  }
+
   function init() {
     scan();
     fixGreeting();
@@ -335,6 +347,7 @@
     buildBg();
     watchModals();
     popOnTap();
+    internalLinks();
     var gEl = document.getElementById("greeting");
     if (gEl) new MutationObserver(fixGreeting).observe(gEl, { childList: true, characterData: true, subtree: true });
     // pestañas que se crean después (p. ej. el modal de cuenta vuelve a dibujar su HTML)
