@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#0c1024">
-<meta name="color-scheme" content="dark">
+<meta name="color-scheme" content="dark light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -34,8 +34,8 @@
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=9">
-<link rel="stylesheet" href="liquid.css?v=17">
+<link rel="stylesheet" href="styles.css?v=10">
+<link rel="stylesheet" href="liquid.css?v=18">
 <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -47,11 +47,6 @@
       <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"
         href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='x'%3E%3Cstop offset='0' stop-color='rgb(255,0,0)'/%3E%3Cstop offset='.16' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='.84' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='rgb(0,255,0)'/%3E%3Cstop offset='.3' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='.7' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='200' height='100' fill='black'/%3E%3Crect width='200' height='100' fill='url(%23x)'/%3E%3Crect width='200' height='100' fill='url(%23y)' style='mix-blend-mode:screen'/%3E%3C/svg%3E"/>
       <feDisplacementMap in="SourceGraphic" in2="map" scale="20" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-    <filter id="lgLensSm" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"
-        href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='x'%3E%3Cstop offset='0' stop-color='rgb(255,0,0)'/%3E%3Cstop offset='.16' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='.84' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='rgb(0,255,0)'/%3E%3Cstop offset='.3' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='.7' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='200' height='100' fill='black'/%3E%3Crect width='200' height='100' fill='url(%23x)'/%3E%3Crect width='200' height='100' fill='url(%23y)' style='mix-blend-mode:screen'/%3E%3C/svg%3E"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="9" xChannelSelector="R" yChannelSelector="G"/>
     </filter>
   </defs>
 </svg>
@@ -165,14 +160,17 @@
             <span class="k" id="capoLabel">Sin capo</span>
             <button id="capoUp" aria-label="Subir un traste de capo">+</button>
           </div>
-          <button class="glass-btn icon-only" id="stageBtn" title="Modo escenario: letra grande y sin distracciones" aria-label="Modo escenario">🎤</button>
-          <button class="glass-btn icon-only" id="projBtn" title="Proyectar la letra (sin acordes) en pantalla grande" aria-label="Proyectar la letra">📽️</button>
-          <button class="glass-btn icon-only" id="toolsBtn" title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
+          <button class="glass-btn icon-only more-btn" id="songMoreBtn" type="button" title="Más acciones" aria-label="Más acciones" aria-haspopup="menu" aria-expanded="false">⋯</button>
           <button class="glass-btn icon-only fav-btn" id="favBtn" title="Marcar como favorita" aria-label="Favorita" aria-pressed="false">☆</button>
-          <button class="glass-btn icon-only" id="spaceBtn" title="Agregar a un espacio temporal">⏱</button>
-          <button class="glass-btn icon-only" id="moveBtn" title="Mover a otra carpeta">📁</button>
-          <button class="glass-btn icon-only" id="editBtn" title="Editar">✎</button>
-          <button class="glass-btn icon-only danger" id="deleteBtn" title="Eliminar">🗑</button>
+          <div class="song-more" id="songMore" role="menu" aria-label="Más acciones de la canción">
+            <button class="glass-btn icon-only" id="stageBtn" data-label="Modo escenario" title="Modo escenario: letra grande y sin distracciones" aria-label="Modo escenario">🎤</button>
+            <button class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra" title="Proyectar la letra (sin acordes) en pantalla grande" aria-label="Proyectar la letra">📽️</button>
+            <button class="glass-btn icon-only" id="toolsBtn" data-label="Metrónomo y afinador" title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
+            <button class="glass-btn icon-only" id="spaceBtn" data-label="Agregar a un espacio" title="Agregar a un espacio temporal">⏱</button>
+            <button class="glass-btn icon-only" id="moveBtn" data-label="Mover a otra carpeta" title="Mover a otra carpeta">📁</button>
+            <button class="glass-btn icon-only" id="editBtn" data-label="Editar" title="Editar">✎</button>
+            <button class="glass-btn icon-only danger" id="deleteBtn" data-label="Eliminar" title="Eliminar">🗑</button>
+          </div>
         </div>
       </div>
 
@@ -558,7 +556,7 @@
   </div>
 </div>
 
-<script src="app.js?v=13"></script>
-<script src="liquid.js?v=12" defer></script>
+<script src="app.js?v=14"></script>
+<script src="liquid.js?v=13" defer></script>
 </body>
 </html>

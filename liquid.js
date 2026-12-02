@@ -417,6 +417,20 @@
     document.addEventListener("visibilitychange", function () { document.visibilityState === "visible" ? want() : drop(); });
   }
 
+  /* ---- Menú «⋯» de la barra de la canción (móvil): solo abre/cierra; los botones siguen siendo los mismos ---- */
+  function songMore() {
+    var btn = document.getElementById("songMoreBtn"), menu = document.getElementById("songMore"), song = document.getElementById("songScreen");
+    if (!btn || !menu) return;
+    var box = btn.parentElement;
+    function set(on) { box.classList.toggle("more-open", !!on); btn.setAttribute("aria-expanded", on ? "true" : "false"); }
+    btn.addEventListener("click", function (e) { e.stopPropagation(); set(!box.classList.contains("more-open")); });
+    menu.addEventListener("click", function () { setTimeout(function () { set(false); }, 0); });   // tras ejecutar la acción
+    document.addEventListener("click", function (e) { if (box.classList.contains("more-open") && !menu.contains(e.target)) set(false); });
+    document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
+    window.addEventListener("resize", function () { set(false); });
+    if (song) new MutationObserver(function () { if (song.style.display !== "flex") set(false); }).observe(song, { attributes: true, attributeFilter: ["style"] });
+  }
+
   function init() {
     scan();
     fixGreeting();
@@ -428,6 +442,7 @@
     internalLinks();
     backGesture();
     keepAwake();
+    songMore();
     var gEl = document.getElementById("greeting");
     if (gEl) new MutationObserver(fixGreeting).observe(gEl, { childList: true, characterData: true, subtree: true });
     // pestañas que se crean después (p. ej. el modal de cuenta vuelve a dibujar su HTML)

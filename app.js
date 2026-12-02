@@ -1858,6 +1858,8 @@ service cloud.firestore {
     selectedColor = song ? (song.color || PALETTE[0].hex) : PALETTE[songs.filter(s=>!s.trashedAt).length % PALETTE.length].hex;
     buildSwatches();
     dupAck = false; updateDupHint();
+    // «Versiones anteriores» solo existe al editar una canción, no al crear una nueva
+    const hb = document.getElementById("histBtn"); if(hb) hb.style.display = editingId ? "" : "none";
     el.modalVeil.classList.add("open");
     el.fieldTitle.focus();
   }
@@ -3401,6 +3403,36 @@ service cloud.firestore {
   /* ---------------- modo ligero: eliminado ----------------
      Si el navegador guardó antes una preferencia "sonarium.ligero", se borra para no dejar rastro. */
   (function(){ try{ localStorage.removeItem("sonarium.ligero"); }catch(e){} document.body.classList.remove("lite"); })();
+
+  /* ---------------- atajos de teclado (computador) ----------------
+     /  o  Ctrl+K → buscador (inicio) · Espacio → pausar/iniciar el auto-scroll · ← / → → canción anterior / siguiente de un Espacio.
+     Se ignoran si se está escribiendo en un campo o hay una ventana abierta. */
+  document.addEventListener("keydown", e => {
+    if(e.defaultPrevented || e.altKey || e.isComposing) return;
+    const t = e.target, tag = t && t.tagName;
+    const typing = tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || (t && t.isContentEditable);
+    const k = e.key, ctrlK = (e.ctrlKey || e.metaKey) && (k === "k" || k === "K");
+    if(!ctrlK && (e.ctrlKey || e.metaKey)) return;
+    if(typing && !ctrlK) return;
+    if(document.querySelector(".modal-veil.open")) return;
+    const songOpen = el.songScreen.style.display !== "none" && document.body.classList.contains("song-open");
+    if(ctrlK || k === "/"){
+      if(songOpen) return;
+      const q = document.getElementById("searchInput");
+      if(q){ e.preventDefault(); q.focus(); q.select(); }
+      return;
+    }
+    if(!songOpen) return;
+    if(k === " " || k === "Spacebar"){
+      if(tag === "BUTTON" || tag === "A") return;                  // sobre un botón, Espacio ya lo pulsa
+      e.preventDefault(); el.playBtn.click();
+    } else if(k === "ArrowLeft" || k === "ArrowRight"){
+      const nav = document.getElementById("spaceNav");
+      if(!nav || nav.style.display === "none") return;
+      const b = document.getElementById(k === "ArrowLeft" ? "spPrev" : "spNext");
+      if(b && !b.disabled){ e.preventDefault(); b.click(); }
+    }
+  });
 
   /* ---------------- canción abierta desde un espacio: anterior / siguiente / volver ---------------- */
   function spaceList(){

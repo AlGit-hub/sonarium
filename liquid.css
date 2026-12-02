@@ -69,11 +69,9 @@ html:root #toast,
 html:root .chord-pop,
 html:root .tour-card{
   background:var(--lg-surface), var(--lg-tint);
-  -webkit-backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
-  backdrop-filter:blur(var(--lg-blur)) saturate(var(--lg-sat));
   border:0;
   box-shadow:var(--lg-inner), var(--lg-drop);
-  isolation:isolate;
+  isolation:isolate;   /* el desenfoque se activa solo en pocas superficies: ver «RENDIMIENTO» más abajo */
 }
 /* posición: se conserva la original; solo se garantiza ancla para el borde especular */
 :where(.glass, .modal){ position:relative; } /* especificidad 0: cualquier position propio (absolute/fixed) gana */
@@ -93,10 +91,6 @@ html:root .side-inner::after{
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
-
-/* El panel grande no debe blanquear la lista: más transparente */
-html:root .app > .panel.glass{ background:var(--lg-surface), rgba(18,22,52,.30); }
-html:root[data-theme="light"] .app > .panel.glass{ background:var(--lg-surface), rgba(255,255,255,.40); }
 
 /* Barras de cabecera dentro del panel: sin blur anidado (ya está desenfocado) */
 html:root .topbar{
@@ -154,9 +148,8 @@ html:root .glass-btn:disabled{ opacity:.4; transform:none; }
 html:root .card:not(.add-card){
   background:var(--lg-surface), var(--lg-tint);
   border:0;
-  box-shadow:var(--lg-inner), var(--lg-drop);
+  box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(0,0,0,.5);   /* sombra corta: cientos de tarjetas */
   transition:transform .6s var(--spring), box-shadow .35s ease;
-  -webkit-backdrop-filter:none; backdrop-filter:none;
 }
 html:root .card:hover{ transform:translateY(-4px) scale(1.012); }
 html:root .card:active{ transform:scale(.965); scale:1; transition-duration:.12s; }
@@ -177,7 +170,7 @@ html:root[data-theme="light"] .tabs,
 html:root[data-theme="light"] .tools-tabs,
 html:root[data-theme="light"] .lib-tabs,
 html:root[data-theme="light"] .a11y-seg{ background:rgba(36,42,96,.08); box-shadow:inset 0 1px 3px rgba(36,42,96,.14); }
-html:root .tools-tabs, html:root .lib-tabs{ margin:0 22px 8px; padding:4px; }
+html:root .tools-tabs, html:root .lib-tabs{ margin:0 22px 8px; }
 html:root .tab, html:root .tt, html:root .lt, html:root .a11y-seg button{
   position:relative; z-index:1; background:transparent !important; border:0 !important; box-shadow:none !important;
   color:var(--lg-ink-dim) !important;
@@ -281,19 +274,6 @@ html:root[data-theme="light"] .lyrics-area{ color:#171b38; }
 
 /* ---------- Entrada suave de la lista ---------- */
 @keyframes lgPop{ from{ opacity:0; transform:translateY(14px) scale(.96); } to{ opacity:1; transform:none; } }
-html:root .song-grid .card:nth-child(-n+16){ animation:lgPop .6s var(--spring) backwards; }  /* solo las primeras; 'backwards' libera la capa al terminar */
-
-/* ---------- Refracción de lente (#lgLens): solo docks y modales, y solo si el navegador la soporta ---------- */
-html[data-lens="1"]:root .mobile-dock,
-html[data-lens="1"]:root .scrollbar-dock,
-html[data-lens="1"]:root .space-nav{
-  -webkit-backdrop-filter:url(#lgLens) blur(6px) saturate(var(--lg-sat)) brightness(1.05);
-  backdrop-filter:url(#lgLens) blur(6px) saturate(var(--lg-sat)) brightness(1.05);
-}
-html[data-lens="1"]:root .modal.glass{
-  -webkit-backdrop-filter:url(#lgLens) blur(16px) saturate(1.9) brightness(1.04);
-  backdrop-filter:url(#lgLens) blur(16px) saturate(1.9) brightness(1.04);
-}
 
 /* ==========================================================================
    Modos especiales (se respetan siempre)
@@ -487,10 +467,6 @@ html[data-lens="1"]:root .mobile-dock{
   -webkit-backdrop-filter:url(#lgLens) blur(6px) saturate(1.7) !important; backdrop-filter:url(#lgLens) blur(6px) saturate(1.7) !important;
 }
 
-/* tarjetas: sombra más corta (191 sombras de 44 px eran muy caras de pintar) */
-html:root .card:not(.add-card){ box-shadow:var(--lg-inner), 0 10px 22px -14px rgba(0,0,0,.55); }
-html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-inner), 0 10px 22px -14px rgba(40,50,120,.32); }
-
 /* ═════════ ANIMACIONES CUTE · cada botón con su gracia ═════════
    Solo transform/opacity (GPU). Corren al tocar, sin bucles. JS pone [data-pop] ~0.7s. */
 @keyframes lgBeat{0%{transform:scale(1)}30%{transform:scale(1.35)}55%{transform:scale(.92)}75%{transform:scale(1.12)}100%{transform:scale(1)}}
@@ -553,7 +529,6 @@ html:root :is(.home-header .greet h1, .topbar h2, .modal-head h3, .card .t, .tou
 /* ═════════ Cierre sin congelamiento: no se pinta lo que está fuera de pantalla ═════════ */
 html:root .song-grid .card:not(.add-card){ content-visibility:auto; contain-intrinsic-size:auto 250px; }
 html:root .song-grid.list .card:not(.add-card){ contain-intrinsic-size:auto 78px; }
-html:root .card:not(.add-card){ box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(0,0,0,.5); }
 html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(40,50,120,.3); }
 
 /* ═════════ Regreso: fundido cruzado único (la canción se disuelve sobre el inicio) ═════════ */
@@ -590,3 +565,50 @@ html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area
   html:root .modal, html:root[data-theme] .modal.glass{ border:1px solid var(--lg-hair, rgba(255,255,255,.16)); box-shadow:0 12px 28px -12px rgba(0,0,0,.55); transform:translateY(18px) scale(.97); }
   html:root .modal-veil.open .modal{ transform:none; transition:transform .38s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
 }
+
+/* ═════════ Controles del navegador según el tema de la app (el meta ya permite oscuro y claro) ═════════ */
+html:root[data-theme="dark"]{ color-scheme:dark; }
+html:root[data-theme="light"]{ color-scheme:light; }
+
+/* ═════════ Barra de la canción: acciones secundarias ═════════
+   Escritorio: todo visible como siempre (el contenedor no cuenta: display:contents) y se conserva el orden de antes.
+   Móvil (≤640px): se agrupan en un menú «⋯». Los botones conservan sus id y sus eventos. */
+html:root .more-btn{ display:none; }
+html:root .song-more{ display:contents; }
+html:root #favBtn{ order:1; }
+html:root #spaceBtn, html:root #moveBtn, html:root #editBtn, html:root #deleteBtn{ order:2; }
+@media (max-width:640px){
+  html:root .topbar .controls{ position:relative; }
+  html:root .more-btn{ display:inline-flex; order:3; }
+  html:root .topbar:has(.more-open){ position:relative; z-index:70; overflow:visible; }
+  html:root[data-theme="light"] .song-more{ border-color:rgba(36,42,96,.16); }
+  html:root .controls.more-open .more-btn{ background:var(--lg-tint); }
+  html:root .song-more{
+    display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:60; min-width:236px; padding:8px;
+    flex-direction:column; gap:2px; border-radius:22px; order:4;
+    background:var(--lg-modal-solid, #1a1e42); border:1px solid rgba(255,255,255,.18);
+    box-shadow:0 18px 36px -14px rgba(0,0,0,.6);
+  }
+  html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .28s var(--spring-soft, ease-out) both; transform-origin:100% 0; }
+  html:root #songMore .glass-btn.icon-only{
+    width:100%; height:46px; padding:0 14px; justify-content:flex-start; gap:12px; border-radius:14px;
+    background:transparent; box-shadow:none; border:0; font-size:15px; font-weight:600; color:var(--lg-ink);
+  }
+  html:root #songMore .glass-btn.icon-only::before{ display:none; }
+  html:root #songMore .glass-btn.icon-only:active{ background:var(--lg-tint); }
+  html:root #songMore .glass-btn.icon-only::after{ content:attr(data-label); position:static; opacity:1; inset:auto; background:none; box-shadow:none; transform:none; white-space:nowrap; }
+  html:root #songMore .glass-btn.danger{ color:#ff6b7a; }
+}
+@keyframes lgMenuIn{ from{ opacity:0; transform:translateY(-6px) scale(.94); } to{ opacity:1; transform:none; } }
+
+/* ---------- Pulido final (v18): borde especular más nítido y contraste de texto ---------- */
+html:root .glass-btn, html:root .card:not(.add-card), html:root .modal.glass{
+  --lg-rim-top: rgba(255,255,255,.55);
+}
+html:root[data-theme="dark"] .card:not(.add-card) .title,
+html:root[data-theme="dark"] .modal.glass{ text-shadow:0 1px 0 rgba(0,0,0,.25); }
+html:root[data-theme="light"] .card:not(.add-card) .title{ color:#14173a; }
+html:root[data-theme="light"] .card:not(.add-card) .meta,
+html:root[data-theme="light"] .card:not(.add-card) .artist{ color:#3b3f6b; }
+html:root[data-contrast="alto"] .glass-btn,
+html:root[data-contrast="alto"] .card:not(.add-card){ border-color:currentColor; }

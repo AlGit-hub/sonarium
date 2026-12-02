@@ -943,26 +943,8 @@
   /* =====================================================
      LIQUID GLASS v2 — cristal con brillo especular y movimiento suave
      ===================================================== */
-  :root{
-    --spring:cubic-bezier(.34,1.45,.64,1);
-    --glass-fill:linear-gradient(150deg, rgba(255,255,255,.15), rgba(255,255,255,.045) 46%, rgba(255,255,255,.10));
-    --glass-edge:inset 0 1px 0 rgba(255,255,255,.5), inset 1px 0 0 rgba(255,255,255,.16), inset 0 -1px 0 rgba(255,255,255,.10), inset 0 0 18px rgba(255,255,255,.05);
-  }
 
   /* panel principal: borde de luz que recorre el contorno */
-  .panel{ position:relative; }
-  .panel.glass{
-    -webkit-backdrop-filter:blur(26px) saturate(1.6); backdrop-filter:blur(26px) saturate(1.6);
-    background:linear-gradient(155deg, rgba(255,255,255,.085), rgba(255,255,255,.02) 55%, rgba(255,255,255,.05));
-  }
-  .panel.glass::before, .modal.glass::before, .space-head::before{
-    content:""; position:absolute; inset:0; border-radius:inherit; padding:1.2px; pointer-events:none; z-index:2;
-    background:linear-gradient(135deg, rgba(255,255,255,.7), rgba(255,255,255,.08) 28%, rgba(255,255,255,.02) 62%, rgba(255,255,255,.45));
-    -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite:xor;
-    mask:linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-    mask-composite:exclude;
-  }
-  .modal.glass, .space-head{ position:relative; }
 
   /* superficies de cristal */
   .glass-btn, .space-chip, .mini{
@@ -977,18 +959,7 @@
     transform:translateY(-2px);
     box-shadow:var(--glass-edge), 0 16px 30px -14px rgba(0,0,0,.7), 0 0 26px -10px var(--accent-soft);
   }
-  .glass-btn.primary{
-    background:linear-gradient(135deg, var(--accent-soft), rgba(167,139,250,.38) 60%, rgba(255,255,255,.1));
-    box-shadow:var(--glass-edge), 0 12px 30px -12px var(--accent);
-  }
   .glass-btn.danger:hover{ background:linear-gradient(150deg, rgba(251,113,133,.38), rgba(251,113,133,.12)); }
-
-  .card{
-    background:linear-gradient(155deg, rgba(255,255,255,.12), rgba(255,255,255,.035) 55%, rgba(255,255,255,.07));
-    -webkit-backdrop-filter:blur(14px) saturate(1.55); backdrop-filter:blur(14px) saturate(1.55);
-    box-shadow:var(--glass-edge), 0 26px 44px -28px rgba(0,0,0,.75);
-    transition:transform .6s var(--ease-soft), border-color .3s ease, box-shadow .4s ease, opacity .3s ease, background .3s ease;
-  }
   .card:hover{
     transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px);
     transition:transform .14s ease-out, border-color .3s ease, box-shadow .4s ease, opacity .3s ease, background .3s ease;
@@ -1007,32 +978,18 @@
   .card::after{ background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%), rgba(255,255,255,.2), rgba(255,255,255,.05) 45%, transparent 70%); }
 
   /* barra flotante de reproducción y dock del celular */
-  .scrollbar-dock, .mobile-dock{
-    background:linear-gradient(150deg, rgba(34,36,78,.62), rgba(14,16,40,.5));
-    -webkit-backdrop-filter:blur(26px) saturate(1.7); backdrop-filter:blur(26px) saturate(1.7);
-    box-shadow:var(--glass-edge), 0 28px 54px -18px rgba(0,0,0,.85), 0 0 46px -16px var(--accent-soft);
-  }
-  .scrollbar-dock button{ transition:transform .4s var(--spring), background .3s ease, box-shadow .4s ease; }
   .scrollbar-dock button:hover{ transform:scale(1.08); }
-  .scrollbar-dock button.playing{ animation:glowPulse 2.6s ease-in-out infinite; }
   @keyframes glowPulse{ 0%,100%{ box-shadow:0 0 0 0 transparent; } 50%{ box-shadow:0 0 24px 3px var(--accent-soft); } }
 
   /* ventanas */
-  .modal{ -webkit-backdrop-filter:blur(30px) saturate(1.7); backdrop-filter:blur(30px) saturate(1.7); }
-  #toast{ -webkit-backdrop-filter:blur(18px) saturate(1.7); backdrop-filter:blur(18px) saturate(1.7); box-shadow:var(--glass-edge), 0 16px 34px -14px rgba(0,0,0,.7); }
 
   /* entradas */
   @keyframes itemIn{ from{ opacity:0; transform:translateY(16px) scale(.975); } to{ opacity:1; transform:none; } }
-  .song-grid.enter .card, .song-grid.enter .space-head{ animation:itemIn .6s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 36ms); }
   #homeScreen, #songScreen{ animation:screenIn2 .5s var(--ease-soft); }
   @keyframes screenIn2{ from{ opacity:0; transform:translateY(10px) scale(.992); } to{ opacity:1; transform:none; } }
   @keyframes lineIn{ from{ opacity:0; transform:translateY(8px); } to{ opacity:1; transform:none; } }
-  .song-in .song-line{ animation:lineIn .55s var(--ease-soft) backwards; }
-  .song-in .song-line:nth-child(1){ animation-delay:.04s; } .song-in .song-line:nth-child(2){ animation-delay:.08s; }
+  .song-in .song-line{ animation:lineIn .55s var(--ease-soft) backwards; } .song-in .song-line:nth-child(2){ animation-delay:.08s; }
   .song-in .song-line:nth-child(3){ animation-delay:.12s; } .song-in .song-line:nth-child(4){ animation-delay:.16s; }
-  .song-in .song-line:nth-child(5){ animation-delay:.20s; } .song-in .song-line:nth-child(6){ animation-delay:.24s; }
-  .song-in .song-line:nth-child(7){ animation-delay:.28s; } .song-in .song-line:nth-child(8){ animation-delay:.32s; }
-  .song-in .song-line:nth-child(n+9){ animation-delay:.36s; }
   .chord-tag{ transition:color .3s ease; }
 
   /* fondo: manchas que se deforman despacio, como líquido */
@@ -1041,11 +998,6 @@
     33%{ border-radius:61% 39% 44% 56% / 38% 62% 38% 62%; }
     66%{ border-radius:37% 63% 55% 45% / 60% 42% 58% 40%; }
   }
-  .blob.b1{ animation:drift1 22s ease-in-out infinite, morph 17s ease-in-out infinite; }
-  .blob.b2{ animation:drift2 26s ease-in-out infinite, morph 21s ease-in-out infinite reverse; }
-  .blob.b3{ animation:drift3 30s ease-in-out infinite, morph 19s ease-in-out infinite; }
-  .blob.b4{ animation:drift1 24s ease-in-out infinite reverse, morph 23s ease-in-out infinite; }
-  .blob.accent{ animation:drift2 20s ease-in-out infinite, morph 15s ease-in-out infinite; }
   .cursor-light{
     position:absolute; left:-210px; top:-210px; width:420px; height:420px; border-radius:50%; pointer-events:none; z-index:1;
     background:radial-gradient(circle, rgba(255,255,255,.16), rgba(255,255,255,.05) 40%, transparent 70%);
@@ -1057,20 +1009,7 @@
 
   /* --- modo "solo canto": sin acordes --- */
   .chords-btn{ font-size:16px; }
-  .chords-btn.off{ opacity:.7; }
-  .chords-btn.off::before{ content:""; position:absolute; left:22%; right:22%; top:50%; height:2px; border-radius:2px; background:var(--rose); transform:rotate(-40deg); z-index:2; box-shadow:0 0 8px rgba(251,113,133,.7); }
-  body.no-chords .chord-tag, body.no-chords .key-pill{ display:none; }
-  body.no-chords .song-line{ padding-top:0; margin-bottom:10px; white-space:pre-wrap; font-family:'Manrope',sans-serif; font-size:calc(var(--lyric-size,16px) * 1.12); line-height:1.65; letter-spacing:.1px; }
-  body.no-chords .song-line.blank{ height:.9em; margin-bottom:0; }
-  .choice{ display:flex; flex-direction:column; gap:8px; }
-  .choice-opt{
-    font:inherit; text-align:left; display:flex; flex-direction:column; gap:3px; padding:12px 14px; border-radius:14px; cursor:pointer;
-    color:var(--ink); background:rgba(255,255,255,.05); border:1px solid var(--glass-border);
-    transition:background .3s ease, border-color .3s ease, box-shadow .35s ease, transform .35s var(--spring);
-  }
-  .choice-opt span{ font-size:12px; color:var(--ink-dim); }
   .choice-opt:hover{ background:rgba(255,255,255,.1); transform:translateY(-1px); }
-  .choice-opt.on{ border-color:var(--accent); background:var(--accent-soft); box-shadow:0 0 24px -10px var(--accent); }
   /* ---------- vista en lista (canciones) ---------- */
   .view-btn svg{ width:18px; height:18px; display:block; }
   .song-card .txt{ position:relative; min-width:0; }
@@ -1084,8 +1023,6 @@
   .song-grid.list .song-card .glow{ width:90px; height:90px; top:-30px; right:auto; left:-30px; opacity:.28; }
   .song-grid.list .song-card .t{ font-size:16.5px; margin:0; line-height:1.25; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .song-grid.list .song-card .a{ font-size:11px; letter-spacing:.3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .song-grid.list .song-card .a:empty{ display:none; }
-  .song-grid.list .song-card .path{ margin:0; }
   .song-grid.list .song-card .card-actions{ position:static; flex:0 0 auto; margin-left:auto; opacity:1; transform:none; gap:3px; }
   .song-grid.list .song-card .card-actions button{ width:28px; height:28px; }
   .song-grid.list .song-card:hover{ transform:translateY(-1px); }
@@ -1109,10 +1046,7 @@
   }
   /* ---------- lectura más compacta ---------- */
   .song-line{ margin-bottom:2px; line-height:1.4; }
-  .song-line.nc{ padding-top:0; }
   .song-line.blank{ height:.7em; }
-  body.no-chords .song-line{ margin-bottom:3px; line-height:1.45; }
-  body.no-chords .song-line.blank{ height:.7em; }
   /* velocidad: número */
   .speed-label b{ color:var(--accent); font-size:13px; font-variant-numeric:tabular-nums; margin-left:2px; }
   .speed-bubble{
@@ -1121,7 +1055,6 @@
     color:#10122a; background:var(--accent); box-shadow:0 8px 24px -8px var(--accent-soft);
     opacity:0; pointer-events:none; transition:opacity .2s ease, transform .25s var(--spring, ease);
   }
-  .speed-bubble.show{ opacity:1; transform:translateX(-50%) translateY(0) scale(1); }
   /* modo lectura */
   .topbar{ overflow:hidden; max-height:420px; transition:max-height .4s var(--ease-soft, ease), padding .4s var(--ease-soft, ease), opacity .3s ease, border-color .3s ease; }
   #songScreen.reading .topbar{ max-height:0; padding-top:0; padding-bottom:0; opacity:0; border-bottom-color:transparent; pointer-events:none; }
@@ -1132,7 +1065,6 @@
     -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
     transition:opacity .3s ease, transform .35s var(--ease-soft, ease);
   }
-  #songScreen.reading .read-handle{ opacity:1; pointer-events:auto; transform:translate(-50%,0); }
   .lyrics-area{ cursor:pointer; }
   /* ---------- celular en horizontal: aprovechar el ancho ---------- */
   @media (orientation:landscape) and (max-height:620px){
@@ -1155,8 +1087,7 @@
   }
   .sort-sel option{ background:#14183a; color:#fff; }
   .nota-btn{ font-size:12px; font-weight:800; letter-spacing:.02em; }
-  body.no-chords .nota-btn{ display:none; }
-  @media (max-width:640px){ .home-toolbar{ flex-wrap:wrap; } .sort-sel{ height:40px; } }
+  @media (max-width:640px){ .sort-sel{ height:40px; } }
   /* ---------- buscador legible sobre cualquier fondo ---------- */
   .home-toolbar input#searchInput{
     background:rgba(9,11,32,.46) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='18' height='18' viewBox='0 0 24 24' fill='none' stroke='%23dfe3ff' stroke-width='2' stroke-linecap='round'><circle cx='11' cy='11' r='7'/><path d='M20 20l-3.5-3.5'/></svg>") no-repeat 16px center;
@@ -1174,19 +1105,11 @@
   /* ---------- fluidez: menos trabajo por fotograma ---------- */
   /* manchas del fondo: máscara en vez de blur(64px) + sin animar border-radius (solo transform, va por GPU) */
   .blob{ filter:none; -webkit-mask-image:radial-gradient(circle closest-side, #000 20%, transparent 100%); mask-image:radial-gradient(circle closest-side, #000 20%, transparent 100%); backface-visibility:hidden; }
-  .blob.b1{ animation:drift1 22s ease-in-out infinite; }
-  .blob.b2{ animation:drift2 26s ease-in-out infinite; }
-  .blob.b3{ animation:drift3 30s ease-in-out infinite; }
-  .blob.b4{ animation:drift1 24s ease-in-out infinite reverse; }
-  .blob.accent{ animation:drift2 20s ease-in-out infinite; }
   /* tarjetas: sin desenfoque propio por cada una */
-  .card{ -webkit-backdrop-filter:none; backdrop-filter:none; background-color:rgba(24,26,56,.34); }
   .card .glow{ filter:none; -webkit-mask-image:radial-gradient(circle closest-side, #000 10%, transparent 100%); mask-image:radial-gradient(circle closest-side, #000 10%, transparent 100%); }
   /* luz del cursor sin mezcla de fusión, y sin pulso de sombra animada */
   .cursor-light{ mix-blend-mode:normal; }
-  .scrollbar-dock button.playing{ animation:none; box-shadow:0 0 22px 2px var(--accent-soft); }
   /* leyendo una canción: el fondo se queda quieto para que el scroll vaya suave */
-  body.song-open .blob{ animation-play-state:paused; }
   /* modo ligero (se activa solo si el equipo va justo) */
   body.lite .blob{ animation:none !important; }
   body.lite *, body.lite *::before, body.lite *::after{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
@@ -1195,29 +1118,10 @@
   body.lite .card:hover{ transform:none; }
   /* aviso de título repetido */
   .dup-hint{ margin-top:7px; font-size:12.5px; line-height:1.35; color:#ffd48a; background:rgba(255,190,80,.12); border:1px solid rgba(255,190,80,.35); border-radius:10px; padding:7px 10px; }
-  .dup-hint[hidden]{ display:none; }
-  .dup-hint.shake{ animation:dupShake .4s ease; }
   @keyframes dupShake{ 20%{ transform:translateX(-4px); } 40%{ transform:translateX(4px); } 60%{ transform:translateX(-3px); } 80%{ transform:translateX(2px); } }
   /* ---------- avatares ---------- */
-  .av-grid{ display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; max-width:340px; }
-  .av-opt{
-    aspect-ratio:1; border-radius:50%; border:2px solid rgba(255,255,255,.18); font-size:21px; line-height:1; cursor:pointer;
-    display:flex; align-items:center; justify-content:center; padding:0;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 6px 14px -8px rgba(0,0,0,.6);
-    transition:transform .25s var(--spring, ease), border-color .2s ease, box-shadow .25s ease;
-  }
   .av-opt:hover{ transform:scale(1.1); }
-  .av-opt.on{ border-color:#fff; transform:scale(1.12); box-shadow:0 0 0 4px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.4); }
-  .hint-inline{ font-weight:400; color:var(--ink-faint); font-size:11.5px; }
-  .glass-btn.acct .av-mini{ position:relative; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; line-height:1; margin-left:-4px; box-shadow:inset 0 1px 0 rgba(255,255,255,.4); }
-  .glass-btn.acct .av-mini .adot{ position:absolute; right:-2px; bottom:-2px; width:9px; height:9px; border:2px solid rgba(20,22,50,.95); box-sizing:border-box; }
   /* ---------- coro (ChordPro: {soc} … {eoc}) ---------- */
-  .chorus{
-    position:relative; margin:8px 0 10px; padding:6px 10px 6px 14px; border-left:3px solid var(--accent);
-    background:linear-gradient(90deg, var(--accent-soft), transparent 75%); border-radius:0 12px 12px 0; break-inside:avoid;
-  }
-  .chorus .song-line{ font-weight:700; }
-  .chorus .chord-tag{ font-weight:800; }
   .sec-label{ font-family:'Manrope',system-ui,sans-serif; font-size:10.5px; letter-spacing:.16em; text-transform:uppercase; font-weight:800; color:var(--accent); opacity:.95; margin:0 0 3px; }
   .sec-label.solo{ margin:10px 0 2px; color:var(--ink-dim); }
 
@@ -1674,7 +1578,6 @@
   .start-card p{ margin:0 0 14px; color:var(--ink-dim); font-size:14px; line-height:1.55; max-width:560px; }
   .start-acts{ display:flex; flex-wrap:wrap; gap:8px; }
   .start-link{ display:inline-block; margin-top:12px; font-size:12.5px; color:var(--ink-faint); }
-  #homeScreen .card.add-card{ }
 
   /* ---------- biblioteca compartida ---------- */
   .lib-tabs{ display:flex; gap:6px; padding:0 22px 8px; }
@@ -1765,26 +1668,7 @@
   /* =====================================================
      LIQUID GLASS v3 — dock transparente con refracción, como iOS
      ===================================================== */
-  .mobile-dock, .scrollbar-dock, .space-nav{
-    background:
-      radial-gradient(120% 140% at 12% -30%, rgba(255,255,255,.30), rgba(255,255,255,0) 46%),
-      linear-gradient(180deg, rgba(255,255,255,.12), rgba(255,255,255,.03) 55%, rgba(255,255,255,.08));
-    -webkit-backdrop-filter:blur(10px) saturate(2.1) brightness(1.06) contrast(1.04);
-    backdrop-filter:blur(10px) saturate(2.1) brightness(1.06) contrast(1.04);
-    border:1px solid rgba(255,255,255,.22); border-top-color:rgba(255,255,255,.55);
-    box-shadow:
-      inset 0 1.5px 1px rgba(255,255,255,.65),
-      inset 0 -1px 1px rgba(255,255,255,.22),
-      inset 2px 0 3px -1px rgba(120,225,255,.45),
-      inset -2px 0 3px -1px rgba(255,140,210,.40),
-      inset 0 0 22px rgba(255,255,255,.07),
-      0 18px 40px -14px rgba(0,0,0,.55), 0 2px 10px rgba(0,0,0,.22);
-  }
   /* en Chrome/Edge/Android: el fondo se curva en los bordes (lente) */
-  html[data-lens="1"] .mobile-dock, html[data-lens="1"] .scrollbar-dock, html[data-lens="1"] .space-nav{
-    -webkit-backdrop-filter:url(#lgLens) blur(5px) saturate(2.1) brightness(1.06);
-    backdrop-filter:url(#lgLens) blur(5px) saturate(2.1) brightness(1.06);
-  }
   /* el texto debe leerse sobre cristal claro */
   .mobile-dock .glass-btn, .scrollbar-dock button, .space-nav button{ text-shadow:0 1px 8px rgba(0,0,0,.55); }
   .mobile-dock .glass-btn:not(.primary){
@@ -1792,11 +1676,6 @@
     border-color:rgba(255,255,255,.28);
     -webkit-backdrop-filter:none; backdrop-filter:none;
   }
-  .mobile-dock .glass-btn.primary{
-    background:linear-gradient(135deg, rgba(47,216,196,.55), rgba(167,139,250,.55));
-    -webkit-backdrop-filter:none; backdrop-filter:none;
-  }
-  .scrollbar-dock button{ -webkit-backdrop-filter:none; backdrop-filter:none; }
   /* la barra de espacio y el aviso también */
   #toast{
     background:linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07));
@@ -1804,14 +1683,6 @@
     box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.2), 0 16px 34px -14px rgba(0,0,0,.6);
     text-shadow:0 1px 8px rgba(0,0,0,.5);
   }
-  html[data-theme="light"] .mobile-dock, html[data-theme="light"] .scrollbar-dock, html[data-theme="light"] .space-nav{
-    background:
-      radial-gradient(120% 140% at 12% -30%, rgba(255,255,255,.85), rgba(255,255,255,0) 50%),
-      linear-gradient(180deg, rgba(255,255,255,.45), rgba(255,255,255,.2));
-    border-color:rgba(255,255,255,.7);
-    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.5), 0 18px 36px -14px rgba(30,40,90,.35);
-  }
-  html[data-theme="light"] .mobile-dock .glass-btn, html[data-theme="light"] .scrollbar-dock button, html[data-theme="light"] .space-nav button{ color:var(--ink); text-shadow:none; }
   /* menos movimiento: sin hinchazón */
   html[data-motion="reduced"] .mobile-dock .glass-btn:active, html[data-motion="reduced"] .scrollbar-dock button:active{ transform:none; }
   /* contraste alto: vuelve el fondo sólido para leer bien */
@@ -1828,31 +1699,13 @@
     --lg-rim:inset 0 1.5px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.2), inset 2px 0 3px -1px rgba(120,225,255,.38), inset -2px 0 3px -1px rgba(255,140,210,.34), inset 0 0 20px rgba(255,255,255,.05);
   }
   /* tarjetas, paneles y ventanas: cristal con brillo (sin lente, para que sea fluido) */
-  .card, .panel.glass, .topbar, .space-head, .setup{
-    background:var(--lg-fill);
-    -webkit-backdrop-filter:blur(14px) saturate(1.9) brightness(1.05); backdrop-filter:blur(14px) saturate(1.9) brightness(1.05);
-    border-color:rgba(255,255,255,.2); border-top-color:rgba(255,255,255,.5);
-    box-shadow:var(--lg-rim), 0 22px 44px -26px rgba(0,0,0,.7);
-  }
   .card:hover{ box-shadow:var(--lg-rim), 0 34px 54px -26px rgba(0,0,0,.8), 0 0 34px -14px var(--c, var(--accent)); }
-  .modal.glass{
-    background:var(--lg-fill), rgba(14,16,40,.42);
-    -webkit-backdrop-filter:blur(22px) saturate(1.9) brightness(1.05); backdrop-filter:blur(22px) saturate(1.9) brightness(1.05);
-    box-shadow:var(--lg-rim), 0 40px 80px -24px rgba(0,0,0,.75);
-  }
-  html[data-lens="1"] .modal.glass{
-    -webkit-backdrop-filter:url(#lgLens) blur(14px) saturate(1.9) brightness(1.05); backdrop-filter:url(#lgLens) blur(14px) saturate(1.9) brightness(1.05);
-  }
   /* botones, chips, pestañas: gotas de cristal con refracción */
   .glass-btn, .space-chip, .mini, .tab, .tt, .crumb, .metro-pill{
     background:linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 60%, rgba(255,255,255,.10));
     border-color:rgba(255,255,255,.26); border-top-color:rgba(255,255,255,.55);
     -webkit-backdrop-filter:blur(6px) saturate(2) brightness(1.06); backdrop-filter:blur(6px) saturate(2) brightness(1.06);
     box-shadow:var(--lg-rim), 0 10px 22px -14px rgba(0,0,0,.6);
-  }
-  .glass-btn.primary, .tt.on, .tab.on{
-    background:linear-gradient(135deg, rgba(47,216,196,.55), rgba(167,139,250,.5) 65%, rgba(255,255,255,.14));
-    border-color:rgba(255,255,255,.4);
   }
   /* buscador y campos: vidrio hundido */
   .home-toolbar input, .field input, .field textarea, .field select, .metro-row select{
@@ -1862,8 +1715,6 @@
   }
   /* luz de modo claro */
   html[data-theme="light"]{ --lg-fill:radial-gradient(120% 160% at 10% -40%, rgba(255,255,255,.9), rgba(255,255,255,0) 55%), linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.22)); --lg-rim:inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.55), inset 2px 0 3px -1px rgba(120,200,255,.3), inset -2px 0 3px -1px rgba(255,150,210,.25); }
-  html[data-theme="light"] .modal.glass{ background:var(--lg-fill), rgba(255,255,255,.35); }
-  html[data-theme="light"] .glass-btn, html[data-theme="light"] .space-chip, html[data-theme="light"] .mini{ background:linear-gradient(160deg, rgba(255,255,255,.75), rgba(255,255,255,.3)); }
   /* modo ligero, movimiento reducido y contraste alto siguen mandando */
   body.lite .card, body.lite .panel.glass, body.lite .topbar, body.lite .modal.glass, body.lite .glass-btn{ background:rgba(22,25,56,.9); }
   html[data-motion="reduced"] .glass-btn:active, html[data-motion="reduced"] .space-chip:active{ transform:none; }
