@@ -35,7 +35,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="styles.css?v=11">
-<link rel="stylesheet" href="liquid.css?v=19">
+<link rel="stylesheet" href="liquid.css?v=21">
 <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
 <script defer src="/_vercel/insights/script.js"></script>
@@ -101,10 +101,10 @@
             <span class="badge" id="trashBadge" style="display:none;">0</span>
           </div>
           <button class="glass-btn" id="exportBtn" title="Exportar repertorio"><span class="ic">⬇</span><span class="lb">Exportar</span></button>
-          <button class="glass-btn" id="importBtn" title="Importar repertorio"><span class="ic">⬆</span><span class="lb">Importar</span></button>
+          <button class="glass-btn" id="importBtn" title="Importar: respaldo .json o canciones en ChordPro / texto"><span class="ic">⬆</span><span class="lb">Importar</span></button>
           <button class="glass-btn" id="pdfBtn" title="Importar canciones desde un PDF"><span class="ic">📄</span><span class="lb">Desde PDF</span></button>
           <button class="glass-btn icon-only" id="sideToggle" title="Mover los botones a una barra lateral" aria-label="Mover los botones a una barra lateral" type="button"></button>
-          <input type="file" id="importFile" accept="application/json" style="display:none">
+          <input type="file" id="importFile" multiple accept=".json,.cho,.chordpro,.crd,.pro,.txt,application/json,text/plain" style="display:none">
         </div>
       </div>
       <div class="home-toolbar">
@@ -167,6 +167,7 @@
             <button class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra" title="Proyectar la letra (sin acordes) en pantalla grande" aria-label="Proyectar la letra">📽️</button>
             <button class="glass-btn icon-only" id="toolsBtn" data-label="Metrónomo y afinador" title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
             <button class="glass-btn icon-only" id="spaceBtn" data-label="Agregar a un espacio" title="Agregar a un espacio temporal">⏱</button>
+            <button class="glass-btn icon-only" id="exportSongBtn" data-label="Descargar (.cho)" title="Descargar esta canción en formato ChordPro" aria-label="Descargar la canción">⬇</button>
             <button class="glass-btn icon-only" id="moveBtn" data-label="Mover a otra carpeta" title="Mover a otra carpeta">📁</button>
             <button class="glass-btn icon-only" id="editBtn" data-label="Editar" title="Editar">✎</button>
             <button class="glass-btn icon-only danger" id="deleteBtn" data-label="Eliminar" title="Eliminar">🗑</button>
@@ -556,7 +557,7 @@
   </div>
 </div>
 
-<script src="app.js?v=15"></script>
+<script src="app.js?v=17"></script>
 <script src="liquid.js?v=13" defer></script>
 </body>
 </html>

@@ -1605,12 +1605,12 @@ service cloud.firestore {
   function setPref(patch){ meta.prefs = Object.assign({}, meta.prefs, patch, { at: Date.now() }); persist(); }
   /* ---------------- avatar (también es el favicon de la pestaña) ---------------- */
   const AVATARS = [
-    { id:"guitarra", p:["M4 15.5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0","M7.7 15.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0","M12.2 11.8L19 5","M18 3.8l2.2 2.2"], a:"#ff7eb3", b:"#8b5cf6" }, { id:"piano",   p:["M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z","M4 11h16","M8.7 11v8","M12 11v8","M15.3 11v8"], a:"#5eead4", b:"#3b82f6" },
+    { id:"guitarra", p:["M 13.41 10.59 C 14.83 12.00 14.12 13.84 12.21 13.91 C 10.87 13.98 10.87 15.11 10.59 16.24 C 9.88 18.36 6.34 19.07 4.22 16.95 C 1.96 14.69 2.81 11.29 5.07 10.73 C 6.56 10.37 7.47 10.59 8.18 9.31 C 9.03 7.90 12.14 9.31 13.41 10.59 Z","M 12.35 9.53 L 17.30 4.58M 17.09 2.95 L 18.93 4.79 L 17.52 6.20 L 15.68 4.36 Z","M6.81 13.06a1.300 1.300 0 1 0 2.600 0a1.300 1.300 0 1 0-2.600 0"], a:"#ff7eb3", b:"#8b5cf6" }, { id:"piano",   p:["M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z","M4 11h16","M8.7 11v8","M12 11v8","M15.3 11v8"], a:"#5eead4", b:"#3b82f6" },
     { id:"micro",    p:["M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z","M6 11a6 6 0 0 0 12 0","M12 17v3.5","M9 20.5h6"], a:"#fbbf24", b:"#f43f5e" }, { id:"bateria", p:["M5 9a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0","M5 9v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V9","M8 3.5l4 5","M16 3.5l-4 5"], a:"#fb923c", b:"#ef4444" },
-    { id:"violin",   p:["M12 8c-1.8 0-2.8 1.2-2.8 2.5 0 1 .8 1.5.8 2.2 0 .9-2 1.3-2 3.3 0 2 1.8 3 4 3s4-1 4-3c0-2-2-2.4-2-3.3 0-.7.8-1.2.8-2.2C14.8 9.2 13.8 8 12 8z","M12 8V3","M10.6 15.5v1.5","M13.4 15.5v1.5"], a:"#a78bfa", b:"#ec4899" }, { id:"trompeta",p:["M3 12h12","M15 9l5.5-3v12L15 15z","M7 12V8.5","M10 12V8.5","M6 8.5h2","M9 8.5h2"], a:"#facc15", b:"#f97316" },
-    { id:"sax",      p:["M7 3.5c2 0 3.5 1 3.5 3V16a3.5 3.5 0 0 0 7 0v-2","M15 13.2h5","M10.5 8.5h2.2","M10.5 11.5h2.2"], a:"#34d399", b:"#0ea5e9" }, { id:"banjo",   p:["M4 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0","M7.5 15a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0","M12.5 11.5L20 4","M19 3l2 2"], a:"#a3e635", b:"#14b8a6" },
+    { id:"violin",   p:["M12 8.500c-1.800 0-2.800 1.200-2.800 2.500 0 1 .8 1.500.8 2.200 0 .9-2 1.300-2 3.300 0 2 1.800 3 4 3s4-1 4-3c0-2-2-2.400-2-3.300 0-.7.8-1.200.8-2.200 0-1.300-1-2.500-2.800-2.500z","M12 8.500V2.500","M10.500 3.500h3","M10.700 14.500v2","M13.300 14.500v2","M16.500 5L19 21"], a:"#a78bfa", b:"#ec4899" }, { id:"trompeta",p:["M3 12h12","M15 9l5.5-3v12L15 15z","M7 12V8.5","M10 12V8.5","M6 8.5h2","M9 8.5h2"], a:"#facc15", b:"#f97316" },
+    { id:"sax",      p:["M6 3.500h4.500v11.500a3.500 3.500 0 0 0 7 0V13","M5 3.500h6","M14.500 12.800h6","M10.500 7h-2.200","M10.500 10h-2.200","M10.500 13h-2.200"], a:"#34d399", b:"#0ea5e9" }, { id:"banjo",   p:["M3.500 15a5.500 5.500 0 1 0 11 0a5.500 5.500 0 1 0-11 0","M6.200 15a2.800 2.800 0 1 0 5.600 0a2.800 2.800 0 1 0-5.600 0","M13 11L20.500 3.500","M17 7.500l1.800 1.800","M19.500 2.800l1.700 1.700"], a:"#a3e635", b:"#14b8a6" },
     { id:"audifonos",p:["M4 14v-2a8 8 0 0 1 16 0v2","M4 14h3v5H5a1 1 0 0 1-1-1z","M20 14h-3v5h2a1 1 0 0 0 1-1z"], a:"#60a5fa", b:"#a855f7" }, { id:"notas",   p:["M9 18V6l10-2v12","M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z","M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"], a:"#f472b6", b:"#6366f1" },
-    { id:"paloma",   p:["M3.5 15.5c3.800.8 7.500-.2 9.500-3.200l1.200-5 2.800 1.600-.9 2.300c2.200.4 3.700 1.400 4.400 3-2.200-.6-4.100-.2-5.200 1.200-1.800 2.300-4.700 3.600-9.300 2.700","M16.500 8.800l.6-1.800"], a:"#bae6fd", b:"#818cf8" }, { id:"estrella",p:["M12 3.500l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.600l5.800-.8z"], a:"#fde047", b:"#fb7185" }
+    { id:"paloma",   p:["M4.500 18.500c.8-3.800 4-6.500 8.300-6.500 2.200 0 3.200-.9 3.700-2.300","M4.500 18.500c3.200 1.800 8.300 1.200 11-1.800 1.600-1.800 2-4 1.600-6","M15.600 8.200a2.200 2.200 0 1 0 4.400 0a2.200 2.200 0 1 0-4.400 0","M20 8.200l2.200.8-2.200.9","M9 13C6.200 9.800 6.500 6 9.800 3.300c2.200 3 2.800 6.500 1.800 9.700","M4.500 18.500L2 21","M4.500 18.500L2 17.500"], a:"#bae6fd", b:"#818cf8" }, { id:"estrella",p:["M12 3.500l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.600l5.800-.8z"], a:"#fde047", b:"#fb7185" }
   ];
   const avById = id => AVATARS.find(x => x.id === id) || null;
   const avIcon = a => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + a.p.map(d => '<path d="' + d + '"/>').join("") + '</svg>';
@@ -1741,7 +1741,7 @@ service cloud.firestore {
         '<div class="field"><label>Tu avatar <span class="hint-inline">(también es el ícono de la pestaña)</span></label>' + avatarsHtml(meta.prefs && meta.prefs.avatar) + '</div>' +
         '<label class="check-inline"><input type="checkbox" id="accShowChords"' + (showChords() ? " checked" : "") + '> Mostrar acordes en las canciones</label>' + themeRow() + liteRow() + installRow() +
         '<div class="acc-btns"><button class="glass-btn primary" data-acc="sync">⟳ Sincronizar ahora</button>' +
-        '<button class="glass-btn" data-acc="tour">❔ Ver el recorrido otra vez</button>' +
+        '<button class="glass-btn" data-acc="guide">📖 Guía completa de uso</button><button class="glass-btn" data-acc="tour">❔ Ver el recorrido otra vez</button>' +
         '<button class="glass-btn" data-acc="replace">Reemplazar la nube con este dispositivo</button>' +
         '<button class="glass-btn" data-acc="logout">Cerrar sesión</button>' +
         '<button class="glass-btn danger" data-acc="logoutwipe">Cerrar sesión y borrar lo de este dispositivo</button></div>';
@@ -1781,7 +1781,7 @@ service cloud.firestore {
     // recorrido guiado: solo cuando acaba de ingresar y cierra la ventana
     if(wasOpen && acc.fresh && cloud.user){
       acc.fresh = false;
-      if(!(meta.prefs && meta.prefs.tour)) setTimeout(startTour, 450);
+      if(!(meta.prefs && meta.prefs.tour)) setTimeout(() => startTour("casa"), 450);
     }
   }
   /* ---------------- tema claro / oscuro ---------------- */
@@ -1846,7 +1846,8 @@ service cloud.firestore {
   async function onAccAction(act){
     if(act.indexOf("th-") === 0){ setThemePref(act.slice(3)); renderAccount(); }
     else if(act === "install"){ if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; renderAccount(); }); } }
-    else if(act === "tour"){ closeAccount(); setTimeout(startTour, 450); }
+    else if(act === "tour"){ closeAccount(); setTimeout(() => startTour("casa"), 450); }
+    else if(act === "guide"){ closeAccount(); setTimeout(() => openGuide(), 300); }
     else if(act === "sync"){ cloudSync(); toast("Sincronizando…"); }
     else if(act === "replace"){
       const ok = await askDialog({ title:"Reemplazar la nube", danger:true, ok:"Reemplazar",
@@ -1980,6 +1981,7 @@ service cloud.firestore {
 
   /* ---------------- exportar / importar ---------------- */
   function exportSongs(){
+    try{ localStorage.setItem("sonarium.respaldo", String(Date.now())); }catch(e){}
     const blob = new Blob([JSON.stringify(currentState(), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
@@ -1988,26 +1990,60 @@ service cloud.firestore {
     a.click();
     URL.revokeObjectURL(url);
   }
-  function importSongs(file){
-    const reader = new FileReader();
-    reader.onload = () => {
+  /* Lee un archivo de texto (ChordPro .cho/.crd/.pro/.chordpro o .txt) y lo vuelve una canción */
+  function songFromText(name, text){
+    text = String(text || "").replace(/\r\n?/g, "\n").replace(/^\uFEFF/, "");
+    const meta = {}, keep = [];
+    text.split("\n").forEach(l => {
+      const m = /^\s*\{\s*(title|t|artist|subtitle|st|key|capo)\s*:\s*(.*?)\s*\}\s*$/i.exec(l);
+      if(m){
+        const k = m[1].toLowerCase();
+        meta[k === "t" ? "title" : (k === "st" || k === "subtitle") ? "artist" : k] = m[2];
+      } else keep.push(l);
+    });
+    let body = keep.join("\n").replace(/^\n+|\s+$/g, "");
+    if(!/\[[A-Ga-g][^\]\n]*\]/.test(body) && chordSheetScore(body) >= 2) body = convertChordSheet(body);
+    body = normalizeBracketChords(body);
+    const title = (meta.title || name.replace(/\.[^.]+$/, "").replace(/[_]+/g, " ")).trim().slice(0, 120);
+    if(!title || !body) return null;
+    return { id: uid("s-"), folderId: null, title, artist: (meta.artist || "").slice(0, 160), key: (meta.key || "").slice(0, 12), body, color: PALETTE[Math.floor(Math.random() * PALETTE.length)].hex };
+  }
+  function readFileText(f){
+    return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result || "")); r.onerror = () => rej(r.error); r.readAsText(f); });
+  }
+  async function importSongs(files){
+    files = Array.from(files && files.length !== undefined ? files : [files]);
+    let n = 0, bad = 0;
+    const put = (arr, o) => { const i = arr.findIndex(x => x.id === o.id); if(i >= 0) arr[i] = o; else arr.push(o); };
+    for(const f of files){
       try{
-        const parsed = JSON.parse(reader.result);
-        const inc = Array.isArray(parsed) ? { songs: parsed } : parsed;
-        if(!inc || !Array.isArray(inc.songs)) throw new Error("formato inválido");
-        const put = (arr, o) => { const i = arr.findIndex(x => x.id === o.id); if(i >= 0) arr[i] = o; else arr.push(o); };
-        let n = 0;
-        (inc.folders || []).forEach(f => { if(f && f.id && f.name) put(folders, f); });
-        inc.songs.forEach(x => { if(x && x.id && x.title){ put(songs, x); n++; } });
-        (inc.spaces || []).forEach(sp => { if(sp && sp.id && sp.expiresAt) put(spaces, sp); });
-        persist();
-        goHome();
-        toast("Se importaron " + n + " canciones");
-      }catch(e){
-        alert("No se pudo importar el archivo. Verifica que sea un JSON exportado desde el cancionero.");
-      }
-    };
-    reader.readAsText(file);
+        const text = await readFileText(f);
+        if(/\.json$/i.test(f.name) || f.type === "application/json"){
+          const parsed = JSON.parse(text);
+          const inc = Array.isArray(parsed) ? { songs: parsed } : parsed;
+          if(!inc || !Array.isArray(inc.songs)) throw new Error("formato inválido");
+          (inc.folders || []).forEach(x => { if(x && x.id && x.name) put(folders, x); });
+          inc.songs.forEach(x => { if(x && x.id && x.title){ put(songs, x); n++; } });
+          (inc.spaces || []).forEach(sp => { if(sp && sp.id && sp.expiresAt) put(spaces, sp); });
+        } else {
+          const song = songFromText(f.name, text);
+          if(song){ songs.unshift(song); n++; } else bad++;
+        }
+      }catch(e){ bad++; }
+    }
+    if(n){ persist(); goHome(); }
+    if(!n) alert("No se pudo importar. Sirven los respaldos .json de Sonarium y los archivos de texto o ChordPro (.cho, .crd, .pro, .txt).");
+    else toast("Se importaron " + n + (n === 1 ? " canción" : " canciones") + (bad ? " · " + bad + " no se pudieron leer" : ""));
+  }
+  /* Descarga la canción abierta en formato ChordPro (se abre en casi cualquier app de acordes) */
+  function exportSongCho(){
+    const s = songs.find(x => x.id === activeId); if(!s) return;
+    const head = "{title: " + s.title + "}\n" + (s.artist ? "{artist: " + s.artist + "}\n" : "") + (s.key ? "{key: " + s.key + "}\n" : "") + "\n";
+    const blob = new Blob([head + (s.body || "") + "\n"], { type: "text/plain;charset=utf-8" });
+    const url = URL.createObjectURL(blob), a = document.createElement("a");
+    a.href = url; a.download = (s.title.replace(/[\\/:*?"<>|]+/g, " ").trim() || "cancion") + ".cho";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    toast("Canción descargada (.cho)");
   }
 
   /* ---------------- convertir "acordes sobre letra" a [acordes] ---------------- */
@@ -3051,6 +3087,7 @@ service cloud.firestore {
   document.getElementById("newSpaceBtn").addEventListener("click", () => openSpaceModal([]));
   document.getElementById("accountBtn").addEventListener("click", openAccount);
   document.getElementById("moveBtn").addEventListener("click", () => { if(activeId) moveSong(activeId); });
+  document.getElementById("exportSongBtn").addEventListener("click", exportSongCho);
   document.getElementById("spaceBtn").addEventListener("click", () => { if(activeId) openSongSpaces(activeId); });
 
   /* diálogo genérico */
@@ -3318,7 +3355,7 @@ service cloud.firestore {
   document.getElementById("exportBtn").addEventListener("click", exportSongs);
   document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
   document.getElementById("importFile").addEventListener("change", (e) => {
-    if(e.target.files[0]) importSongs(e.target.files[0]);
+    if(e.target.files.length) importSongs(e.target.files);
     e.target.value = "";
   });
 
@@ -4030,19 +4067,53 @@ service cloud.firestore {
     }, { passive:true });
   })();
 
-  /* ---------------- recorrido guiado (solo la primera vez que alguien entra) ---------------- */
-  const TOUR_STEPS = [
-    { sel:"", t:"¡Bienvenido a Sonarium! 🎶", d:"Te muestro lo básico en menos de un minuto. Puedes saltarlo cuando quieras." },
-    { sel:"#newSongBtn, #mobileNewSong", t:"Crea tu primera canción", d:"Escribe la letra y pon cada acorde entre corchetes, así: [Am]Vamos a [F]cantar. ¿Copiaste una con los acordes encima de la letra? Pégala y usa el botón ✨ Convertir." },
-    { sel:"#searchInput", t:"Encuentra lo que sea", d:"Busca por título, artista o nombre de carpeta. Con el selector de al lado ordenas por recientes, A–Z o artista." },
-    { sel:"#newFolderBtn", t:"Organiza con carpetas", d:"Crea carpetas y subcarpetas, y arrastra las canciones hasta ellas. También puedes cargar las carpetas de la liturgia." },
-    { sel:"#newSpaceBtn", t:"Espacios temporales", d:"Reúne las canciones de un momento dado, como la misa del domingo. Al vencer, el espacio desaparece solo y las canciones siguen en tu cuaderno." },
-    { sel:"#viewBtn, #mobileView", t:"Lista o cuadrícula", d:"Cambia cómo ves tus canciones: tarjetas grandes o una lista compacta." },
-    { sel:"#exportBtn, #mobileMore", t:"Copias y PDF", d:"Exporta tu repertorio como copia de seguridad, impórtalo o saca canciones de un PDF. En el celular están en el botón ⋯." },
-    { sel:"#accountBtn", t:"Tu cuenta", d:"Tu cuaderno se guarda cifrado en la nube y se sincroniza solo. Aquí también cambias tu avatar y si ves acordes o solo la letra." },
-    { sel:"", t:"¡Listo para cantar! 🎸", d:"Toca una canción para abrirla: sube o baja el tono con − / +, activa el auto-scroll con ▶ y toca la letra para ocultar los controles." }
+  /* ---------------- recorrido guiado + guía completa ---------------- */
+  const touchUI = () => window.matchMedia("(hover:none), (pointer:coarse)").matches || window.innerWidth <= 820;
+  const tourPick = x => (x && typeof x === "object") ? (touchUI() ? x.m : x.pc) : x;
+  const TOUR_HOME = [
+    { sel:"", t:"¡Bienvenido a Sonarium! 🎶", d:"Un cancionero con acordes para todos: liturgia, alabanza, popular, lo que cantes. Te muestro cada botón; puedes saltarlo cuando quieras." },
+    { sel:"#newSongBtn, #mobileNewSong, #sideNewSong", t:"Crea tu primera canción", d:"Escribe la letra y pon cada acorde entre corchetes, así: [Am]Vamos a [F]cantar. ¿Copiaste una con los acordes encima de la letra? Pégala y Sonarium la convierte." },
+    { sel:"#searchInput", t:"Encuentra lo que sea", d:{ pc:"Busca por título, artista o por una frase de la letra; los resultados salen por secciones. Atajo: pulsa / o Ctrl+K desde cualquier parte del Cuaderno.", m:"Busca por título, artista o por una frase de la letra; los resultados salen por secciones." } },
+    { sel:"#sortSel", t:"Ordena a tu gusto", d:"Por recientes, de la A a la Z o por artista." },
+    { sel:"#viewBtn, #mobileView", t:"Lista o cuadrícula", d:"Cambia entre tarjetas grandes y una lista compacta, ideal para repertorios largos." },
+    { sel:"#newFolderBtn", t:"Organiza con carpetas", d:{ pc:"Crea carpetas y subcarpetas, y arrastra las canciones hasta ellas. También puedes cargar las carpetas de la liturgia.", m:"Crea carpetas y subcarpetas. Para mover una canción, usa el botón 📁 de su tarjeta. También puedes cargar las carpetas de la liturgia." } },
+    { sel:"#newSpaceBtn", t:"Espacios temporales", d:"Reúne las canciones de un momento dado, como la misa del domingo, y pasa de una a otra con ‹ ›. Al vencer, el espacio desaparece solo y las canciones siguen en tu Cuaderno." },
+    { sel:"#libBtn", t:"Biblioteca compartida", d:"Canciones que otras personas comparten. Añade las que te sirvan a tu Cuaderno con un toque." },
+    { sel:"#toolsHomeBtn", t:"Metrónomo y afinador", d:"Mantén el tempo y afina tu instrumento sin salir de la app. Si deja el metrónomo sonando, verás una pastilla para detenerlo." },
+    { sel:"#themeBtn", t:"Tema claro u oscuro", d:"Cambia el aspecto de toda la app. También puede seguir el tema de tu dispositivo (en Tu cuenta)." },
+    { sel:"#exportBtn", t:"Exportar, importar y PDF", d:"Exporta todo tu repertorio como copia (.json). Importa ese respaldo, o archivos ChordPro (.cho) y de texto (.txt), varios a la vez. «Desde PDF» saca canciones de un PDF." },
+    { sel:"#mobileMore", t:"Más opciones", d:"Aquí están Exportar, Importar, Desde PDF, Biblioteca, Metrónomo, Tema y Copias de seguridad." },
+    { sel:"#trashToggle, #mobileTrash", t:"Papelera", d:"Lo que eliminas pasa primero por aquí: puedes recuperarlo si te arrepientes." },
+    { sel:"#backupBtn", t:"Copias de seguridad", d:"Sonarium guarda copias automáticas en este dispositivo y el historial de versiones de cada canción. Desde aquí restauras o descargas una." },
+    { sel:"#accountBtn", t:"Tu cuenta", d:"Inicia sesión para guardar tu Cuaderno cifrado en la nube y verlo en tu celular, tablet y computador. Aquí también eliges avatar, tema, si ves acordes y la guía completa." },
+    { sel:"#sideToggle", t:"Barra lateral", d:"En pantallas grandes puedes mover los botones a una barra a la izquierda; pasa el cursor para ver los nombres." },
+    { sel:"", chain:true, t:"Y ahora, dentro de una canción", d:"Toca una canción para abrirla. Si ya tienes alguna, te la muestro por dentro para explicarte sus controles." }
   ];
-  const tour = { on:false, i:0, steps:[] };
+  const TOUR_SONG = [
+    { sel:"#backBtn", t:"Volver al Cuaderno", d:{ pc:"Te lleva de vuelta a tu lista (también con el botón 🏠 de abajo).", m:"Vuelve al Cuaderno. También sirve el gesto o botón «Atrás» de tu celular, y el botón 🏠 de abajo." } },
+    { sel:".size-pill", t:"Tamaño de letra", d:"A− y A+ agrandan o achican la letra. Se recuerda para la próxima vez." },
+    { sel:"#chordsBtn", t:"Mostrar u ocultar acordes", d:"Deja solo la letra cuando no necesites los acordes (por ejemplo, para cantar con la asamblea)." },
+    { sel:"#notaBtn", t:"Cifrado: ABC o Do Re Mi", d:"Cambia cómo se escriben los acordes: americano (A B C) o latino (Do Re Mi)." },
+    { sel:".key-pill:not(.capo-pill)", t:"Transportar el tono", d:"− y + suben o bajan el tono de a semitono y recalculan todos los acordes. La canción original no se modifica." },
+    { sel:"#capoPill", t:"Capo (cejilla)", d:"Indica en qué traste pones la cejilla: Sonarium te muestra los acordes que debes tocar con ella." },
+    { sel:"#favBtn", t:"Favorita", d:"Marca la canción con ⭐ para encontrarla rápido en el filtro de favoritas del Cuaderno." },
+    { sel:"#songMoreBtn", t:"Más acciones", d:"Aquí se agrupan: Modo escenario, Proyectar letra, Metrónomo y afinador, Agregar a un espacio, Mover de carpeta, Descargar (.cho), Editar y Eliminar." },
+    { sel:"#stageBtn", t:"Modo escenario", d:"Letra grande y sin distracciones para cantar frente al grupo." },
+    { sel:"#projBtn", t:"Proyectar la letra", d:"Abre la letra, sin acordes, en pantalla grande para un proyector o televisor." },
+    { sel:"#toolsBtn", t:"Metrónomo y afinador", d:"Tempo y afinación a mano mientras tocas." },
+    { sel:"#spaceBtn", t:"Agregar a un espacio", d:"Suma la canción a un espacio temporal, como el repertorio del domingo." },
+    { sel:"#moveBtn", t:"Mover de carpeta", d:"Cambia la canción a otra carpeta." },
+    { sel:"#exportSongBtn", t:"Descargar la canción", d:"Guarda esta canción como archivo ChordPro (.cho), que abren casi todas las apps de acordes." },
+    { sel:"#editBtn", t:"Editar", d:"Cambia título, artista, tono y letra. Con «Versiones anteriores» puedes volver a una versión previa." },
+    { sel:"#deleteBtn", t:"Eliminar", d:"Envía la canción a la Papelera; no se pierde de inmediato." },
+    { sel:".chord-tag", t:"Toca un acorde", d:"Verás su diagrama para guitarra, ukulele y piano." },
+    { sel:"#playBtn", t:"Auto-scroll", d:{ pc:"▶ desplaza la letra sola mientras cantas. Con la barra espaciadora la activas o pausas.", m:"▶ desplaza la letra sola mientras cantas. Ajusta la velocidad con el control de al lado." } },
+    { sel:"#speedRange", t:"Velocidad", d:"Más lento o más rápido, para ir al ritmo de la canción." },
+    { sel:"#spaceNav", t:"Canciones del espacio", d:{ pc:"‹ Anterior y Siguiente › te pasan por el repertorio. También con las flechas ← y →.", m:"‹ Anterior y Siguiente › te pasan por el repertorio del espacio." } },
+    { sel:"#lyricsArea", t:"Toca la letra", d:{ pc:"Un clic sobre la letra oculta los controles para leer sin distracciones; ▾ los trae de vuelta. La columnas se ajustan solas para que la canción quepa sin desplazarte.", m:"Un toque sobre la letra oculta los controles para leer sin distracciones; ▾ los trae de vuelta. Las columnas se ajustan solas (y mientras la canción está abierta, la pantalla no se apaga)." } },
+    { sel:"", t:"¡Listo para cantar! 🎸", d:"Cuando quieras repasar todo con calma, abre «Guía completa de uso» en Tu cuenta" + " (o pulsa ? en el computador)." }
+  ];
+  const tour = { on:false, i:0, steps:[], kind:"casa" };
   function visibleEl(sel){
     return [...document.querySelectorAll(sel)].find(n => {
       const r = n.getBoundingClientRect();
@@ -4062,6 +4133,8 @@ service cloud.firestore {
     document.getElementById("tourSkip").addEventListener("click", () => endTour());
     document.getElementById("tourBack").addEventListener("click", () => showTourStep(tour.i - 1));
     document.getElementById("tourNext").addEventListener("click", () => {
+      const s = tour.steps[tour.i];
+      if(s && s.chain && songs.length){ finishTour(); setTimeout(() => startTour("cancion"), 350); return; }
       if(tour.i >= tour.steps.length - 1) endTour(); else showTourStep(tour.i + 1);
     });
     return t;
@@ -4072,10 +4145,10 @@ service cloud.firestore {
     const s = tour.steps[i], spot = document.getElementById("tourSpot"), card = document.getElementById("tourCard");
     document.getElementById("tourCount").textContent = (i + 1) + " / " + tour.steps.length;
     document.getElementById("tourTitle").textContent = s.t;
-    document.getElementById("tourText").textContent = s.d;
-    document.getElementById("tourDots").innerHTML = tour.steps.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join("");
+    document.getElementById("tourText").textContent = tourPick(s.d);
+    document.getElementById("tourDots").innerHTML = tour.steps.length > 14 ? "" : tour.steps.map((_, k) => '<i' + (k === i ? ' class="on"' : '') + '></i>').join("");
     document.getElementById("tourBack").style.visibility = i ? "visible" : "hidden";
-    document.getElementById("tourNext").textContent = i === tour.steps.length - 1 ? "¡Listo!" : "Siguiente";
+    document.getElementById("tourNext").textContent = (s.chain && songs.length) ? "Ver la canción" : i === tour.steps.length - 1 ? "¡Listo!" : "Siguiente";
     const W = window.innerWidth, H = window.innerHeight, cw = Math.min(340, W - 28);
     card.style.width = cw + "px";
     const ch = card.offsetHeight;
@@ -4097,19 +4170,36 @@ service cloud.firestore {
       card.style.top = Math.max(12, (H - ch)/2) + "px";
     }
   }
-  function startTour(){
+  function startTour(kind){
     if(tour.on) return;
-    if(activeId !== null) goHome();
+    kind = kind === "cancion" ? "cancion" : "casa";
     document.querySelectorAll(".modal-veil.open").forEach(v => v.classList.remove("open"));
-    tour.steps = TOUR_STEPS.filter(s => !s.sel || visibleEl(s.sel));
-    tour.on = true;
-    tourDom().classList.add("on");
-    showTourStep(0);
+    if(kind === "cancion"){
+      if(activeId === null){
+        const first = songs[0];
+        if(!first){ toast("Crea una canción para ver su recorrido"); return; }
+        openSong(first.id);
+      }
+    } else if(activeId !== null) goHome();
+    // la pantalla de la canción tarda un instante en aparecer
+    setTimeout(() => {
+      const all = kind === "cancion" ? TOUR_SONG : TOUR_HOME;
+      tour.kind = kind;
+      tour.steps = all.filter(s => !s.sel || visibleEl(s.sel));
+      tour.on = true;
+      tourDom().classList.add("on");
+      showTourStep(0);
+    }, kind === "cancion" ? 900 : 0);
   }
-  function endTour(){
+  function finishTour(){
     if(!tour.on) return;
     tour.on = false;
     const t = document.getElementById("tour"); if(t) t.classList.remove("on");
+  }
+  function endTour(){
+    if(!tour.on) return;
+    finishTour();
+    if(tour.kind === "cancion" && activeId !== null) goHome();
     if(cloud.user && !(meta.prefs && meta.prefs.tour)) setPref({ tour:true });
   }
   window.addEventListener("resize", () => { if(tour.on) showTourStep(tour.i); });
@@ -4117,7 +4207,102 @@ service cloud.firestore {
     if(!tour.on) return;
     if(e.key === "ArrowRight" && tour.i < tour.steps.length - 1) showTourStep(tour.i + 1);
     else if(e.key === "ArrowLeft") showTourStep(tour.i - 1);
+    else if(e.key === "Escape") endTour();
   });
+
+  /* ---------------- guía completa de uso ---------------- */
+  const GUIDE = [
+    { id:"inicio", n:"Cuaderno", items:[
+      ["➕","Nueva canción","Escribe la letra con los acordes entre corchetes: [Am]Vamos a [F]cantar.",{ pc:"El botón está arriba (o en la barra lateral).", m:"El botón «+ Nueva canción» está abajo, en la barra de herramientas." }],
+      ["🔎","Búsqueda","Encuentra por título, artista o una frase de la letra. Los resultados se agrupan en secciones: título, artista y letra.",{ pc:"Atajo: / o Ctrl+K lleva el cursor a la búsqueda.", m:"" }],
+      ["↕","Ordenar","Recientes, A–Z o por artista (agrupa las canciones bajo cada artista).",null],
+      ["▦","Lista o cuadrícula","Tarjetas grandes o lista compacta para repertorios largos.",null],
+      ["⭐","Favoritas","Toca la estrella de una canción y luego filtra por favoritas.",null],
+      ["📁","Carpetas","Crea carpetas y subcarpetas; también puedes cargar las de la liturgia.",{ pc:"Arrastra una canción hasta una carpeta para moverla.", m:"Para mover una canción usa el botón 📁 de su tarjeta." }],
+      ["⏱","Espacios temporales","Reúnen las canciones de un momento (la misa del domingo). Al vencer desaparece el espacio, no las canciones.",null],
+      ["🗑","Papelera","Lo que eliminas pasa primero por aquí y puedes recuperarlo.",null],
+      ["📚","Biblioteca compartida","Canciones de otras personas: añádelas con un toque o comparte las tuyas.",null],
+      ["🎼","Metrónomo y afinador","Siempre a mano; el metrónomo puede seguir sonando mientras cantas.",null],
+      ["🌓","Tema","Claro, oscuro o el del dispositivo.",null],
+      ["⬇","Exportar e importar","Exporta todo como respaldo (.json). Importa ese respaldo o archivos ChordPro (.cho, .crd, .pro) y de texto (.txt), varios a la vez. «Desde PDF» extrae canciones de un PDF.",{ pc:"Están arriba, junto a los demás botones.", m:"Están en el botón ⋯ de la barra de abajo." }],
+      ["🛟","Copias de seguridad","Copias automáticas en este dispositivo e historial de versiones por canción.",null]
+    ]},
+    { id:"cancion", n:"Canción", items:[
+      ["←","Volver","Regresa al Cuaderno.",{ pc:"También con el botón 🏠 de abajo.", m:"También con el gesto o botón «Atrás» del celular y el botón 🏠." }],
+      ["A±","Tamaño de letra","A− y A+; se recuerda.",null],
+      ["🎸","Acordes","Muestra u oculta los acordes y deja solo la letra.",null],
+      ["ABC","Cifrado","Alterna entre A B C y Do Re Mi.",null],
+      ["−+","Tono","Sube o baja de a semitono y recalcula los acordes.",null],
+      ["🎚","Capo","Elige el traste de la cejilla y ve qué acordes tocar con ella.",null],
+      ["☆","Favorita","Marca la canción para encontrarla rápido.",null],
+      ["🎤","Modo escenario","Letra grande y sin distracciones.",null],
+      ["📽️","Proyectar","Letra sin acordes en pantalla grande.",null],
+      ["⬇","Descargar (.cho)","Guarda la canción en formato ChordPro.",null],
+      ["⋯","Más acciones",null,{ pc:"En el computador estos botones están a la vista en la barra superior.", m:"En celular y tablet se agrupan en el menú ⋯ de la barra superior: escenario, proyectar, metrónomo, espacio, mover, descargar, editar y eliminar." }],
+      ["▶","Auto-scroll","Desplaza la letra sola; ajusta la velocidad con el control.",{ pc:"Barra espaciadora: activar o pausar.", m:"" }],
+      ["♪","Diagramas de acordes","Toca un acorde para ver su posición en guitarra, ukulele y piano.",null],
+      ["👆","Modo lectura","Toca la letra para ocultar los controles; ▾ los trae de vuelta. Las columnas se ajustan solas para que la canción quepa.",{ pc:"", m:"Con la canción abierta, la pantalla no se apaga." }]
+    ]},
+    { id:"editar", n:"Editar", items:[
+      ["✎","Formato","Pon cada acorde entre corchetes justo antes de la sílaba: [Am]Vamos a [F]cantar.",null],
+      ["🪄","Convertir acordes","Si pegas una canción con los acordes encima de la letra, Sonarium ofrece convertirla; también hay un botón para hacerlo cuando quieras.",null],
+      ["🎶","Coro","Selecciona las líneas del coro y pulsa el botón de coro para marcarlas. Con {c: Estrofa} agregas etiquetas.",null],
+      ["🕘","Versiones anteriores","Al editar una canción existente puedes volver a una versión previa. (No aparece al crear una nueva.)",null]
+    ]},
+    { id:"nube", n:"Cuenta y nube", items:[
+      ["☁","Sincronización","Tu Cuaderno se guarda cifrado en la nube y se sincroniza solo, para verlo en todos tus dispositivos.",null],
+      ["🙂","Avatar","Elige un ícono: también es el favicon de la pestaña y el ícono de la app instalada.",null],
+      ["📲","Instalar la app","Instala Sonarium como app desde el menú del navegador o desde Tu cuenta. Funciona sin internet con lo que ya guardaste.",null],
+      ["❔","Recorridos","En Tu cuenta puedes repetir el recorrido guiado del Cuaderno y el de la canción.",null]
+    ]},
+    { id:"atajos", n:"Atajos y gestos", items:[
+      ["⌨","/  o  Ctrl+K","Ir a la búsqueda.",{ pc:"Solo en el computador, en el Cuaderno.", m:"" }],
+      ["⌨","Espacio","Activar o pausar el auto-scroll dentro de una canción.",{ pc:"Solo en el computador.", m:"" }],
+      ["⌨","←  →","Canción anterior o siguiente cuando abriste la canción desde un espacio.",{ pc:"Solo en el computador.", m:"" }],
+      ["⌨","?","Abrir esta guía.",{ pc:"Solo en el computador.", m:"" }],
+      ["⌨","Esc","Cerrar ventanas y menús.",{ pc:"Solo en el computador.", m:"" }],
+      ["👆","Gesto Atrás","Cierra la ventana abierta o vuelve un nivel (canción → carpeta → Cuaderno) sin salir de la app.",{ pc:"", m:"En celular y tablet." }]
+    ]}
+  ];
+  const guide = { dev: null, sec: "inicio" };
+  function guideRender(){
+    const body = document.getElementById("guideBody"); if(!body) return;
+    const dev = guide.dev || (touchUI() ? "m" : "pc");
+    const sec = GUIDE.find(x => x.id === guide.sec) || GUIDE[0];
+    const rows = sec.items.filter(it => !(sec.id === "atajos" && it[3] && ((dev === "pc" && !it[3].pc) || (dev === "m" && !it[3].m)))).map(it => {
+      const note = it[3] ? it[3][dev] : "";
+      return '<div class="gd-item"><div class="gd-ic" aria-hidden="true">' + escapeHtml(it[0]) + '</div><div class="gd-tx"><b>' + escapeHtml(it[1]) + '</b>' +
+        (it[2] ? '<span>' + escapeHtml(it[2]) + '</span>' : "") + (note ? '<em>' + (dev === "pc" ? "💻 " : "📱 ") + escapeHtml(note) + '</em>' : "") + '</div></div>';
+    }).join("");
+    body.innerHTML = '<div class="gd-chips" role="tablist">' + GUIDE.map(x => '<button type="button" role="tab" class="gd-chip' + (x.id === sec.id ? " on" : "") + '" data-gsec="' + x.id + '" aria-selected="' + (x.id === sec.id) + '">' + x.n + '</button>').join("") + '</div>' +
+      '<div class="gd-dev" role="group" aria-label="Ver la guía para"><button type="button" class="gd-chip' + (dev === "pc" ? " on" : "") + '" data-gdev="pc">💻 Computador</button><button type="button" class="gd-chip' + (dev === "m" ? " on" : "") + '" data-gdev="m">📱 Celular y tablet</button></div>' +
+      '<div class="gd-list">' + rows + '</div>' +
+      '<div class="gd-foot"><button type="button" class="glass-btn" data-gtour="casa">▶ Recorrido del Cuaderno</button><button type="button" class="glass-btn" data-gtour="cancion">▶ Recorrido de la canción</button></div>';
+  }
+  function openGuide(sec){
+    if(sec) guide.sec = sec;
+    guideRender();
+    document.getElementById("guideVeil").classList.add("open");
+  }
+  function closeGuide(){ document.getElementById("guideVeil").classList.remove("open"); }
+  (function buildGuide(){
+    const v = document.createElement("div");
+    v.className = "modal-veil"; v.id = "guideVeil";
+    v.innerHTML = '<div class="modal glass guide-modal" role="dialog" aria-modal="true" aria-labelledby="guideTitle"><div class="modal-head"><h3 id="guideTitle">Guía de uso</h3><button class="glass-btn icon-only" id="guideClose" type="button" aria-label="Cerrar">✕</button></div><div class="modal-body" id="guideBody"></div></div>';
+    document.body.appendChild(v);
+    v.addEventListener("click", (e) => {
+      if(e.target === v){ closeGuide(); return; }
+      const c = e.target.closest("[data-gsec],[data-gdev],[data-gtour]"); if(!c) return;
+      if(c.dataset.gsec){ guide.sec = c.dataset.gsec; guideRender(); }
+      else if(c.dataset.gdev){ guide.dev = c.dataset.gdev; guideRender(); }
+      else { const k = c.dataset.gtour; closeGuide(); setTimeout(() => startTour(k), 350); }
+    });
+    document.getElementById("guideClose").addEventListener("click", closeGuide);
+    document.addEventListener("keydown", (e) => {
+      if(e.key === "Escape" && v.classList.contains("open")) closeGuide();
+      else if(e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) && !e.target.isContentEditable && !document.querySelector(".modal-veil.open") && !tour.on){ e.preventDefault(); openGuide(); }
+    });
+  })();
 
   /* ---------------- primera carga ---------------- */
   loadState();
@@ -4135,6 +4320,16 @@ service cloud.firestore {
   }
   window.addEventListener("offline", () => toast("Sin conexión: tus canciones siguen aquí"));
   window.addEventListener("online", () => toast("Conexión recuperada"));
+  // recordatorio suave (como mucho cada 30 días): sin cuenta, las canciones viven solo en este dispositivo
+  afterSplash(() => setTimeout(() => {
+    try{
+      if(cloud.user || songs.length < 5) return;
+      const last = parseInt(localStorage.getItem("sonarium.respaldo"), 10) || 0, DAY = 864e5;
+      if(Date.now() - last < 30 * DAY) return;
+      localStorage.setItem("sonarium.respaldo", String(Date.now()));
+      toast("Tus canciones solo están en este dispositivo · guarda una copia con Exportar o inicia sesión");
+    }catch(e){}
+  }, 8000));
   // a partir de la 4.ª visita, los botones se mudan solos a la barra lateral (una sola vez, con animación)
   if(sidePref() === null && visits >= 4 && isWide()){
     afterSplash(() => { setSide(true, true); toast("Tus herramientas ahora están en la barra de la izquierda · pasa el cursor para ver los nombres"); });
