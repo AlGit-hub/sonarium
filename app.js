@@ -1605,18 +1605,26 @@ service cloud.firestore {
   function setPref(patch){ meta.prefs = Object.assign({}, meta.prefs, patch, { at: Date.now() }); persist(); }
   /* ---------------- avatar (también es el favicon de la pestaña) ---------------- */
   const AVATARS = [
-    { id:"guitarra", e:"🎸", a:"#ff7eb3", b:"#8b5cf6" }, { id:"piano",   e:"🎹", a:"#5eead4", b:"#3b82f6" },
-    { id:"micro",    e:"🎤", a:"#fbbf24", b:"#f43f5e" }, { id:"bateria", e:"🥁", a:"#fb923c", b:"#ef4444" },
-    { id:"violin",   e:"🎻", a:"#a78bfa", b:"#ec4899" }, { id:"trompeta",e:"🎺", a:"#facc15", b:"#f97316" },
-    { id:"sax",      e:"🎷", a:"#34d399", b:"#0ea5e9" }, { id:"banjo",   e:"🪕", a:"#a3e635", b:"#14b8a6" },
-    { id:"audifonos",e:"🎧", a:"#60a5fa", b:"#a855f7" }, { id:"notas",   e:"🎶", a:"#f472b6", b:"#6366f1" },
-    { id:"paloma",   e:"🕊️", a:"#bae6fd", b:"#818cf8" }, { id:"estrella",e:"⭐", a:"#fde047", b:"#fb7185" }
+    { id:"guitarra", p:["M4 15.5a4.5 4.5 0 1 0 9 0a4.5 4.5 0 1 0-9 0","M7.7 15.5a1.3 1.3 0 1 0 2.6 0a1.3 1.3 0 1 0-2.6 0","M12.2 11.8L19 5","M18 3.8l2.2 2.2"], a:"#ff7eb3", b:"#8b5cf6" }, { id:"piano",   p:["M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z","M4 11h16","M8.7 11v8","M12 11v8","M15.3 11v8"], a:"#5eead4", b:"#3b82f6" },
+    { id:"micro",    p:["M9 6a3 3 0 0 1 6 0v5a3 3 0 0 1-6 0z","M6 11a6 6 0 0 0 12 0","M12 17v3.5","M9 20.5h6"], a:"#fbbf24", b:"#f43f5e" }, { id:"bateria", p:["M5 9a7 2.5 0 1 0 14 0a7 2.5 0 1 0-14 0","M5 9v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5V9","M8 3.5l4 5","M16 3.5l-4 5"], a:"#fb923c", b:"#ef4444" },
+    { id:"violin",   p:["M12 8c-1.8 0-2.8 1.2-2.8 2.5 0 1 .8 1.5.8 2.2 0 .9-2 1.3-2 3.3 0 2 1.8 3 4 3s4-1 4-3c0-2-2-2.4-2-3.3 0-.7.8-1.2.8-2.2C14.8 9.2 13.8 8 12 8z","M12 8V3","M10.6 15.5v1.5","M13.4 15.5v1.5"], a:"#a78bfa", b:"#ec4899" }, { id:"trompeta",p:["M3 12h12","M15 9l5.5-3v12L15 15z","M7 12V8.5","M10 12V8.5","M6 8.5h2","M9 8.5h2"], a:"#facc15", b:"#f97316" },
+    { id:"sax",      p:["M7 3.5c2 0 3.5 1 3.5 3V16a3.5 3.5 0 0 0 7 0v-2","M15 13.2h5","M10.5 8.5h2.2","M10.5 11.5h2.2"], a:"#34d399", b:"#0ea5e9" }, { id:"banjo",   p:["M4 15a5 5 0 1 0 10 0a5 5 0 1 0-10 0","M7.5 15a1.5 1.5 0 1 0 3 0a1.5 1.5 0 1 0-3 0","M12.5 11.5L20 4","M19 3l2 2"], a:"#a3e635", b:"#14b8a6" },
+    { id:"audifonos",p:["M4 14v-2a8 8 0 0 1 16 0v2","M4 14h3v5H5a1 1 0 0 1-1-1z","M20 14h-3v5h2a1 1 0 0 0 1-1z"], a:"#60a5fa", b:"#a855f7" }, { id:"notas",   p:["M9 18V6l10-2v12","M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z","M19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z"], a:"#f472b6", b:"#6366f1" },
+    { id:"paloma",   p:["M3.5 15.5c3.800.8 7.500-.2 9.500-3.200l1.200-5 2.800 1.600-.9 2.300c2.200.4 3.700 1.400 4.400 3-2.200-.6-4.100-.2-5.200 1.200-1.800 2.300-4.700 3.600-9.300 2.700","M16.500 8.800l.6-1.800"], a:"#bae6fd", b:"#818cf8" }, { id:"estrella",p:["M12 3.500l2.600 5.300 5.800.8-4.200 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800L3.600 9.600l5.800-.8z"], a:"#fde047", b:"#fb7185" }
   ];
   const avById = id => AVATARS.find(x => x.id === id) || null;
+  const avIcon = a => '<svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + a.p.map(d => '<path d="' + d + '"/>').join("") + '</svg>';
+  function drawAvIcon(x, a, cx, cy, box){   // el mismo trazo del ícono SVG, dibujado en un canvas (favicon / ícono de la app)
+    const k = box / 24;
+    x.save(); x.translate(cx - 12 * k, cy - 12 * k); x.scale(k, k);
+    x.strokeStyle = "#fff"; x.lineWidth = 1.7; x.lineCap = "round"; x.lineJoin = "round";
+    a.p.forEach(d => x.stroke(new Path2D(d)));
+    x.restore();
+  }
   const avGrad = a => "linear-gradient(135deg," + a.a + "," + a.b + ")";
   function avatarsHtml(sel){
     return '<div class="av-grid">' + AVATARS.map(a =>
-      '<button type="button" class="av-opt' + (a.id === sel ? " on" : "") + '" data-av="' + a.id + '" style="background:' + avGrad(a) + '" aria-label="Avatar ' + a.id + '">' + a.e + '</button>').join("") + '</div>';
+      '<button type="button" class="av-opt' + (a.id === sel ? " on" : "") + '" data-av="' + a.id + '" style="background:' + avGrad(a) + '" aria-label="Avatar ' + a.id + '">' + avIcon(a) + '</button>').join("") + '</div>';
   }
   /* ícono de la app (pantalla de inicio / app instalada): cuadrado completo con el avatar */
   function avatarSquare(a, size, round){
@@ -1625,8 +1633,7 @@ service cloud.firestore {
     if(round){ x.beginPath(); x.arc(size / 2, size / 2, size / 2, 0, Math.PI * 2); x.clip(); }   // ícono circular, sin esquinas
     const g = x.createLinearGradient(0, 0, size, size); g.addColorStop(0, a.a); g.addColorStop(1, a.b);
     x.fillStyle = g; x.fillRect(0, 0, size, size);
-    x.font = Math.round(size * 0.5) + "px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-    x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(a.e, size / 2, size * 0.54);
+    drawAvIcon(x, a, size / 2, size / 2, size * 0.56);
     return c.toDataURL("image/png");
   }
   const appIcon = { touch:null, manifestHref:null, baseManifest:null, blob:null, key:"" };
@@ -1689,8 +1696,7 @@ service cloud.firestore {
       const x = c.getContext("2d");
       const g = x.createLinearGradient(0, 0, 64, 64); g.addColorStop(0, a.a); g.addColorStop(1, a.b);
       x.fillStyle = g; x.beginPath(); x.arc(32, 32, 32, 0, Math.PI * 2); x.fill();
-      x.font = "36px 'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',sans-serif";
-      x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(a.e, 32, 35);
+      drawAvIcon(x, a, 32, 32, 36);
       if(!iconStash){ iconStash = [...document.querySelectorAll('link[rel="icon"]')]; iconStash.forEach(l => l.remove()); }
       const ln = document.createElement("link"); ln.rel = "icon"; ln.type = "image/png"; ln.id = "dynIcon"; ln.href = c.toDataURL("image/png");
       document.head.appendChild(ln);
@@ -1702,25 +1708,34 @@ service cloud.firestore {
     applyChordsPref();
     toast(on ? "Acordes visibles" : "Solo la letra");
   }
+  const chipLast = { cls:"", html:"", title:"", greet:"", stat:"", statCls:"" };
   function updateAccountChip(){
     const b = document.getElementById("accountBtn");
     if(!b) return;
-    b.className = "glass-btn acct" + (cloud.user ? " on st-" + cloud.status : "");
+    // Solo se toca el DOM si algo cambió: así abrir el menú no dispara observadores ni repintados innecesarios
+    const cls = "glass-btn acct" + (cloud.user ? " on st-" + cloud.status : "");
+    if(b.className !== cls) b.className = cls;
     const av = myAvatar();
-    b.innerHTML = (av ? '<span class="av-mini" style="background:' + avGrad(av) + '">' + av.e + '<span class="adot"></span></span>' : '<span class="adot"></span>') +
+    const html = (av ? '<span class="av-mini" style="background:' + avGrad(av) + '">' + avIcon(av) + '<span class="adot"></span></span>' : '<span class="adot"></span>') +
       '<span class="al">' + (cloud.user ? escapeHtml(cloud.user) : "Iniciar sesión") + '</span>';
+    if(html !== chipLast.html){ b.innerHTML = html; chipLast.html = html; }
     applyFavicon(av);
-    b.title = cloud.user ? statusText() : "Guarda tu cuaderno en la nube para verlo en otros dispositivos";
+    const title = cloud.user ? statusText() : "Guarda tu cuaderno en la nube para verlo en otros dispositivos";
+    if(title !== chipLast.title){ b.title = title; chipLast.title = title; }
     const g = document.getElementById("greeting");
-    if(g) g.textContent = makeGreeting(cloud.user && GREETING_NAMES[cloud.user]);
+    if(g){ const t = makeGreeting(cloud.user && GREETING_NAMES[cloud.user]); if(g.textContent !== t) g.textContent = t; }
     const s = document.getElementById("accStatus");
-    if(s){ s.textContent = statusText(); s.className = "acc-status st-" + cloud.status; }
+    if(s){
+      const st = statusText(), sc = "acc-status st-" + cloud.status;
+      if(s.textContent !== st) s.textContent = st;
+      if(s.className !== sc) s.className = sc;
+    }
   }
   function renderAccount(){
     const body = document.getElementById("accBody");
     if(cloud.user){
       body.innerHTML =
-        '<div class="acc-user"><div class="acc-av"' + (myAvatar() ? ' style="background:' + avGrad(myAvatar()) + ';font-size:24px"' : "") + '>' + (myAvatar() ? myAvatar().e : escapeHtml(cloud.user.slice(0,1).toUpperCase())) + '</div>' +
+        '<div class="acc-user"><div class="acc-av"' + (myAvatar() ? ' style="background:' + avGrad(myAvatar()) + ';font-size:24px"' : "") + '>' + (myAvatar() ? avIcon(myAvatar()) : escapeHtml(cloud.user.slice(0,1).toUpperCase())) + '</div>' +
         '<div><div class="acc-name">' + escapeHtml(cloud.user) + '</div><div class="acc-status" id="accStatus"></div></div></div>' +
         '<p class="confirm-text">Tu cuaderno (canciones, carpetas y espacios temporales) se guarda cifrado en la nube y se sincroniza solo cuando haces cambios.</p>' +
         '<div class="field"><label>Tu avatar <span class="hint-inline">(también es el ícono de la pestaña)</span></label>' + avatarsHtml(meta.prefs && meta.prefs.avatar) + '</div>' +

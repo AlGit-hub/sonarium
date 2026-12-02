@@ -612,3 +612,22 @@ html:root[data-theme="light"] .card:not(.add-card) .meta,
 html:root[data-theme="light"] .card:not(.add-card) .artist{ color:#3b3f6b; }
 html:root[data-contrast="alto"] .glass-btn,
 html:root[data-contrast="alto"] .card:not(.add-card){ border-color:currentColor; }
+
+/* ═════════ Carpetas en vista lista: el título de 2 líneas nunca se recorta ═════════ */
+html:root .song-grid.list .folder-card{
+  height:auto; min-height:64px; padding:12px 12px 12px 58px; align-items:center;
+  content-visibility:visible; contain:none; overflow:visible;
+}
+html:root .song-grid.list .folder-card .txt{ padding:1px 0; }
+html:root .song-grid.list .folder-card .t{ line-height:1.28; padding:1px 0; overflow:hidden; }
+html:root .song-grid.list .folder-card .a{ margin-top:3px; line-height:1.3; }
+html:root .song-grid.list .folder-card .glow{ overflow:hidden; }
+
+/* ═════════ Celular: ventanas con fondo translúcido ligero, sin desenfoque y con sombra corta ═════════ */
+@media (hover:none), (pointer:coarse){
+  html:root .modal-veil, html:root .modal-veil.open,
+  html:root .modal, html:root .modal.glass{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+  html:root .modal-veil.open{ background:rgba(6,8,26,.6); }
+  html:root .modal, html:root[data-theme] .modal.glass{ box-shadow:0 8px 18px -10px rgba(0,0,0,.55); }
+  html:root #accountVeil.open .modal{ transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .18s ease; }
+}
