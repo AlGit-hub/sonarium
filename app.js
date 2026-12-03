@@ -3363,6 +3363,113 @@ service cloud.firestore {
     e.target.value = "";
   });
 
+  /* ---------------- accesibilidad de ventanas ---------------- */
+  (function initModalAccessibility(){
+    const veils = new Set();
+    const returnFocus = new WeakMap();
+    let lastFocused = document.activeElement;
+    let lastOutsideFocus = document.activeElement;
+    let pendingOpener = null;
+
+    function topOpen(){
+      return [...veils].filter(v => v.classList.contains("open")).reduce((top, v) => {
+        const z = Number.parseInt(getComputedStyle(v).zIndex, 10) || 0;
+        const topZ = top ? Number.parseInt(getComputedStyle(top).zIndex, 10) || 0 : -1;
+        return z >= topZ ? v : top;
+      }, null);
+    }
+    function focusable(veil){
+      return [...veil.querySelectorAll('a[href],button:not([disabled]),input:not([type="hidden"]):not([disabled]),select:not([disabled]),textarea:not([disabled]),[tabindex]:not([tabindex="-1"])')]
+        .filter(el => el.getClientRects().length && getComputedStyle(el).visibility !== "hidden" && !el.closest("[hidden],[aria-hidden='true']"));
+    }
+    function setSemantics(){
+      const top = topOpen();
+      veils.forEach(veil => {
+        const dialog = veil.querySelector(".modal") || veil;
+        dialog.setAttribute("role", "dialog");
+        dialog.setAttribute("aria-modal", veil === top ? "true" : "false");
+        const heading = dialog.querySelector(".modal-head h3");
+        if(heading){
+          if(!heading.id) heading.id = "sonarium-" + veil.id + "-title";
+          dialog.setAttribute("aria-labelledby", heading.id);
+        }
+      });
+    }
+
+    document.addEventListener("click", e => {
+      const target = e.target.closest && e.target.closest('a[href],button,input:not([type="hidden"]),select,textarea,[tabindex]:not([tabindex="-1"])');
+      if(target){
+        lastFocused = target;
+        if(!target.closest(".modal-veil.open")) lastOutsideFocus = target;
+        pendingOpener = target;
+        setTimeout(() => { if(pendingOpener === target) pendingOpener = null; }, 0);
+      }
+    }, true);
+    document.addEventListener("focusin", e => {
+      const veil = e.target.closest && e.target.closest(".modal-veil.open");
+      if(!veil){
+        lastFocused = e.target;
+        lastOutsideFocus = e.target;
+      }
+    }, true);
+
+    const observer = new MutationObserver(records => {
+      const changed = new Set();
+      records.forEach(record => {
+        if(record.type === "attributes"){ changed.add(record.target); return; }
+        record.addedNodes.forEach(node => {
+          if(node.nodeType !== 1) return;
+          if(node.matches(".modal-veil")){ veils.add(node); observer.observe(node, { attributes:true, attributeFilter:["class"] }); changed.add(node); }
+          node.querySelectorAll(".modal-veil").forEach(veil => {
+            if(!veils.has(veil)){ veils.add(veil); observer.observe(veil, { attributes:true, attributeFilter:["class"] }); changed.add(veil); }
+          });
+        });
+      });
+      changed.forEach(veil => {
+        if(veil.classList.contains("open")){
+          if(!returnFocus.has(veil)){
+            const opener = pendingOpener && !veil.contains(pendingOpener) ? pendingOpener : lastFocused;
+            returnFocus.set(veil, opener);
+          }
+          pendingOpener = null;
+          setSemantics();
+          if(veil === topOpen() && !veil.contains(document.activeElement)){
+            const first = focusable(veil)[0];
+            if(first) first.focus();
+            else { veil.tabIndex = -1; veil.focus(); }
+          }
+        }else{
+          const previous = returnFocus.get(veil);
+          returnFocus.delete(veil);
+          setSemantics();
+          const opener = previous && !veil.contains(previous) ? previous : lastOutsideFocus;
+          if(opener && opener.isConnected && opener.getClientRects().length) opener.focus();
+        }
+      });
+      if(changed.size) setSemantics();
+    });
+    document.querySelectorAll(".modal-veil").forEach(veil => {
+      veils.add(veil);
+      observer.observe(veil, { attributes:true, attributeFilter:["class"] });
+    });
+    observer.observe(document.body, { childList:true, subtree:true });
+    setSemantics();
+
+    document.addEventListener("keydown", e => {
+      if(e.key !== "Tab") return;
+      const veil = topOpen();
+      if(!veil) return;
+      const items = focusable(veil);
+      if(!items.length){ e.preventDefault(); veil.focus(); return; }
+      const first = items[0], last = items[items.length - 1];
+      if(e.shiftKey && (!veil.contains(document.activeElement) || document.activeElement === first)){
+        e.preventDefault(); last.focus();
+      }else if(!e.shiftKey && (!veil.contains(document.activeElement) || document.activeElement === last)){
+        e.preventDefault(); first.focus();
+      }
+    }, true);
+  })();
+
   document.addEventListener("keydown", (e) => {
     if(e.key === "Escape"){
       closeModal(); closeConfirm(); closeTrash(); closePdfModal(); closeAccount(); closeSpaceModal();
