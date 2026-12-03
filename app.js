@@ -826,7 +826,11 @@ service cloud.firestore {
       s.title = c.name;
       s.setAttribute("aria-label", "Color " + c.name);
       s.setAttribute("aria-pressed", String(c.hex === selectedColor));
-      s.addEventListener("click", () => { selectedColor = c.hex; buildSwatches(); });
+      s.addEventListener("click", () => {
+        selectedColor = c.hex; buildSwatches();
+        const again = [...el.swatches.querySelectorAll("button.swatch")].find(b => b.title === c.name);
+        if(again) again.focus();   // el foco no se pierde al reconstruir los colores
+      });
       el.swatches.appendChild(s);
     });
     const customWrap = document.createElement("label");
@@ -3452,7 +3456,7 @@ service cloud.firestore {
       veils.add(veil);
       observer.observe(veil, { attributes:true, attributeFilter:["class"] });
     });
-    observer.observe(document.body, { childList:true, subtree:true });
+    observer.observe(document.body, { childList:true });
     setSemantics();
 
     document.addEventListener("keydown", e => {
