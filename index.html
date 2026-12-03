@@ -34,7 +34,7 @@
 <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=3">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=11">
+<link rel="stylesheet" href="styles.css?v=12">
 <link rel="stylesheet" href="liquid.css?v=21">
 <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
@@ -108,7 +108,7 @@
         </div>
       </div>
       <div class="home-toolbar">
-        <input type="text" id="searchInput" placeholder="Buscar canción o artista…">
+        <input type="search" id="searchInput" aria-label="Buscar canciones por título, artista o letra" placeholder="Buscar canción o artista…">
         <select class="sort-sel" id="sortSel" title="Ordenar canciones" aria-label="Ordenar canciones">
           <option value="recientes">Recientes</option>
           <option value="alfa">A – Z</option>
@@ -216,33 +216,33 @@
     <div class="modal-body">
       <div class="row">
         <div class="field">
-          <label>Título</label>
+          <label for="fieldTitle">Título</label>
           <input type="text" id="fieldTitle" placeholder="Nombre de la canción">
           <div class="dup-hint" id="titleHint" hidden></div>
         </div>
         <div class="field">
-          <label>Artista</label>
+          <label for="fieldArtist">Artista</label>
           <input type="text" id="fieldArtist" placeholder="Intérprete o autor" autocomplete="off">
           <div class="hint">¿Varios? Sepáralos con coma, «y» o «&».</div>
         </div>
       </div>
       <div class="field">
-        <label>Etiquetas</label>
+        <label for="fieldTags">Etiquetas</label>
         <input type="text" id="fieldTags" placeholder="alegre, jóvenes, entrada" autocomplete="off">
         <div class="hint">Opcional. Sepáralas con coma; luego las usas como filtro en el inicio.</div>
       </div>
       <div class="row">
         <div class="field" style="max-width:140px;">
-          <label>Tono original</label>
+          <label for="fieldKey">Tono original</label>
           <input type="text" id="fieldKey" placeholder="Ej: C, Am, G#">
         </div>
         <div class="field">
-          <label>Color de la canción</label>
-          <div class="swatches" id="swatches"></div>
+          <label id="songColorLabel">Color de la canción</label>
+          <div class="swatches" id="swatches" role="group" aria-labelledby="songColorLabel"></div>
         </div>
       </div>
       <div class="field">
-        <label>Letra con acordes</label>
+        <label for="fieldBody">Letra con acordes</label>
         <textarea id="fieldBody" placeholder="[C]Escribe aquí la letra&#10;y coloca los acordes entre corchetes&#10;justo antes de la sílaba donde [G]van"></textarea>
         <div class="hint">Formato: escribe la letra normal y pon cada acorde entre corchetes justo antes de donde se toca, por ejemplo <em>[Am]Vamos a [F]cantar [C]juntos</em>. Deja una línea vacía para separar secciones.</div>
         <button class="glass-btn" id="chorusBtn" type="button" style="margin-top:10px;" title="Selecciona las líneas del coro y pulsa aquí">🔆 Marcar selección como coro</button>
@@ -318,7 +318,7 @@
     <div class="lib-tabs"><button class="lt on" data-lt="ex" type="button">Explorar</button><button class="lt" data-lt="sh" type="button">Compartir una canción</button></div>
     <div class="modal-body" style="gap:10px;">
       <section id="libEx" style="display:flex;flex-direction:column;gap:10px;">
-        <input type="search" id="libSearch" class="lib-input" placeholder="Busca por título o artista…" autocomplete="off">
+        <input type="search" id="libSearch" class="lib-input" aria-label="Buscar en la biblioteca por título o artista" placeholder="Busca por título o artista…" autocomplete="off">
         <div id="libMsg" class="bk-note"></div>
         <div id="libRes" class="bk-list" style="max-height:52vh;"></div>
       </section>
@@ -469,19 +469,19 @@
     <div class="modal-head"><h3 id="spaceModalTitle">Nuevo espacio temporal</h3><button class="glass-btn icon-only" id="spaceClose">✕</button></div>
     <div class="modal-body">
       <p class="confirm-text">Reúne aquí las canciones que vas a tocar en un momento dado. Al vencer, el espacio desaparece solo; las canciones siguen en tu cuaderno.</p>
-      <div class="field"><label>Nombre</label><input type="text" id="spaceName" placeholder="Ej: Misa del domingo"></div>
-      <div class="field"><label>Dura</label>
-        <div class="dur-row">
-          <div class="dur-col"><button type="button" data-dstep="D:1" aria-label="Más días">▲</button><input type="number" id="durD" min="0" max="90" inputmode="numeric"><button type="button" data-dstep="D:-1" aria-label="Menos días">▼</button><span>días</span></div>
-          <div class="dur-col"><button type="button" data-dstep="H:1" aria-label="Más horas">▲</button><input type="number" id="durH" min="0" max="999" inputmode="numeric"><button type="button" data-dstep="H:-1" aria-label="Menos horas">▼</button><span>horas</span></div>
-          <div class="dur-col"><button type="button" data-dstep="M:5" aria-label="Más minutos">▲</button><input type="number" id="durM" min="0" max="999" inputmode="numeric"><button type="button" data-dstep="M:-5" aria-label="Menos minutos">▼</button><span>min</span></div>
+      <div class="field"><label for="spaceName">Nombre</label><input type="text" id="spaceName" placeholder="Ej: Misa del domingo"></div>
+      <div class="field"><label id="durationLabel" for="durD">Duración</label>
+        <div class="dur-row" role="group" aria-labelledby="durationLabel">
+          <div class="dur-col"><button type="button" data-dstep="D:1" aria-label="Más días">▲</button><input type="number" id="durD" min="0" max="90" inputmode="numeric" aria-label="Duración en días"><button type="button" data-dstep="D:-1" aria-label="Menos días">▼</button><span>días</span></div>
+          <div class="dur-col"><button type="button" data-dstep="H:1" aria-label="Más horas">▲</button><input type="number" id="durH" min="0" max="999" inputmode="numeric" aria-label="Duración en horas"><button type="button" data-dstep="H:-1" aria-label="Menos horas">▼</button><span>horas</span></div>
+          <div class="dur-col"><button type="button" data-dstep="M:5" aria-label="Más minutos">▲</button><input type="number" id="durM" min="0" max="999" inputmode="numeric" aria-label="Duración en minutos"><button type="button" data-dstep="M:-5" aria-label="Menos minutos">▼</button><span>min</span></div>
         </div>
         <div class="dur-presets">
           <button type="button" class="mini" data-dpre="60">1 h</button><button type="button" class="mini" data-dpre="720">12 h</button><button type="button" class="mini" data-dpre="1440">1 día</button><button type="button" class="mini" data-dpre="2880">2 días</button><button type="button" class="mini" data-dpre="10080">1 semana</button>
         </div>
         <div class="hint" id="spaceWhen" style="margin-top:10px;"></div>
       </div>
-      <div class="field"><label>O elige el día y la hora exactos</label>
+      <div class="field"><label for="spaceUntil">O elige el día y la hora exactos</label>
         <input type="datetime-local" id="spaceUntil">
         <div class="hint">El tiempo se cuenta desde este momento. Después puedes extenderlo cuando quieras (máximo 90 días).</div>
       </div>
@@ -534,15 +534,15 @@
       <p class="confirm-text">El PDF se lee en tu navegador; no se sube a ningún servidor. Elige el archivo y el rango de páginas, revisa cada canción y marca las que quieras guardar. Los acordes se convierten solos a formato <em>[C]</em>.</p>
       <div class="row">
         <div class="field" style="flex:2;">
-          <label>Archivo PDF</label>
+          <label for="pdfFile">Archivo PDF</label>
           <input type="file" id="pdfFile" accept="application/pdf">
         </div>
         <div class="field" style="max-width:90px;">
-          <label>Desde pág.</label>
+          <label for="pdfFrom">Desde pág.</label>
           <input type="number" id="pdfFrom" min="1" value="1">
         </div>
         <div class="field" style="max-width:90px;">
-          <label>Hasta pág.</label>
+          <label for="pdfTo">Hasta pág.</label>
           <input type="number" id="pdfTo" min="1" value="10">
         </div>
       </div>
@@ -557,7 +557,7 @@
   </div>
 </div>
 
-<script src="app.js?v=17"></script>
+<script src="app.js?v=18"></script>
 <script src="liquid.js?v=13" defer></script>
 </body>
 </html>

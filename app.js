@@ -819,10 +819,13 @@ service cloud.firestore {
   function buildSwatches(){
     el.swatches.innerHTML = "";
     PALETTE.forEach(c => {
-      const s = document.createElement("div");
+      const s = document.createElement("button");
+      s.type = "button";
       s.className = "swatch" + (c.hex === selectedColor ? " selected" : "");
       s.style.background = c.hex;
       s.title = c.name;
+      s.setAttribute("aria-label", "Color " + c.name);
+      s.setAttribute("aria-pressed", String(c.hex === selectedColor));
       s.addEventListener("click", () => { selectedColor = c.hex; buildSwatches(); });
       el.swatches.appendChild(s);
     });
@@ -833,6 +836,7 @@ service cloud.firestore {
     else customWrap.textContent = "+";
     const colorInput = document.createElement("input");
     colorInput.type = "color";
+    colorInput.setAttribute("aria-label", "Elegir un color personalizado");
     colorInput.value = selectedColor;
     colorInput.style.opacity = 0;
     colorInput.style.position = "absolute";

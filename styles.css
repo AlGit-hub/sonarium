@@ -524,6 +524,8 @@
     cursor:pointer;
     border:2px solid transparent;
     box-shadow:0 1px 0 rgba(255,255,255,0.25) inset;
+    padding:0;
+    color:inherit;
   }
   .swatch.selected{ border-color:#fff; transform:scale(1.12); }
   .swatch.custom-swatch{
