@@ -1,10 +1,9 @@
-/* Sonarium · Liquid Glass — deslizador de cristal para pestañas y controles segmentados.
-   No depende de app.js: observa los cambios de la clase "on" y mueve el indicador con resorte. */
+/* Sonarium · Liquid Glass — interacciones elásticas, iconos vectoriales y transiciones en GPU.
+   No depende de app.js: observa cambios puntuales sin bloquear el hilo principal ni forzar reflows. */
 (function () {
   "use strict";
   var GROUPS = ".tabs, .tools-tabs, .lib-tabs, .a11y-seg";
   var ITEMS = ".tab, .tt, .lt, button";
-  var obs = null;
 
   function active(g) { return g.querySelector(".on"); }
 
@@ -12,12 +11,31 @@
     var thumb = g.querySelector(":scope > .lg-thumb");
     var el = active(g);
     if (!thumb) return;
-    if (!el || !el.offsetWidth) { thumb.style.opacity = "0"; return; }
-    if (instant) thumb.classList.add("no-anim");
+    var w = el ? el.offsetWidth : 0;
+    if (!el || !w) { thumb.style.opacity = "0"; return; }
+    var x = el.offsetLeft;
+    if (instant) {
+      if (thumb.__raf) cancelAnimationFrame(thumb.__raf);
+      thumb.classList.add("no-anim");
+    }
     thumb.style.opacity = "1";
-    thumb.style.width = el.offsetWidth + "px";
-    thumb.style.transform = "translateX(" + el.offsetLeft + "px)";
-    if (instant) { void thumb.offsetWidth; thumb.classList.remove("no-anim"); }
+    /* solo escribe width cuando cambia de verdad: en pestañas iguales solo se anima translate3d (100% GPU) */
+    if (thumb.__w === undefined || Math.abs(thumb.__w - w) > 0.5) {
+      thumb.__w = w;
+      thumb.style.width = w + "px";
+    }
+    if (thumb.__x !== x) {
+      thumb.__x = x;
+      thumb.style.transform = "translate3d(" + x + "px,0,0)";
+    }
+    if (instant) {
+      thumb.__raf = requestAnimationFrame(function () {
+        thumb.__raf = requestAnimationFrame(function () {
+          thumb.__raf = 0;
+          thumb.classList.remove("no-anim");
+        });
+      });
+    }
   }
 
   function setup(g) {
@@ -35,7 +53,9 @@
   }
 
   function scan(root) {
-    (root || document).querySelectorAll(GROUPS).forEach(function (g) {
+    var base = root && root.querySelectorAll ? root : document;
+    if (base.matches && base.matches(GROUPS) && base.querySelector(ITEMS)) setup(base);
+    base.querySelectorAll(GROUPS).forEach(function (g) {
       if (g.querySelector(ITEMS)) setup(g);
     });
   }
@@ -125,6 +145,7 @@
     "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout"};
   var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, " +
             ".pick-item[id^='mobile'], .fchip[data-ffav], .modal-head h3, #stageBar button, .pj-ctl button, .tab, .lt, .mobile-dock button, .card-actions button";
+  var IGNORE = ".lyrics-area, .lg-ic, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
   var KEYS = Object.keys(CTRL).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp("^\\s*(" + KEYS.join("|") + ")\\uFE0F?[\\s\\u00a0]*", "u");
 
@@ -146,7 +167,7 @@
 
   function iconizeIn(root) {
     if (!root || root.nodeType !== 1) return;
-    if (root.closest && root.closest(".lyrics-area, .lg-ic")) return;
+    if (root.closest && root.closest(IGNORE)) return;
     var c = root.closest ? root.closest(SEL) : null;
     if (c) iconize(c);
     if (root.matches && root.matches(SEL)) iconize(root);
@@ -154,31 +175,53 @@
     for (var i = 0; i < list.length; i++) iconize(list[i]);
   }
 
-  function watchIcons() {
+  /* Observador único y ligero: ignora afinador, metrónomo, letras y contadores en vivo */
+  function watchDom() {
     iconizeIn(document.body);
-    var queue = new Set(), raf = 0;
+    var iconQueue = new Set(), needScan = false, raf = 0;
     new MutationObserver(function (recs) {
-      recs.forEach(function (r) {
-        if (r.type === "characterData") { if (r.target.parentElement) queue.add(r.target.parentElement); }
-        else { queue.add(r.target); }
-      });
-      if (raf) return;
+      for (var i = 0; i < recs.length; i++) {
+        var r = recs[i];
+        if (r.type === "characterData") {
+          var p = r.target.parentElement;
+          if (p && (!p.closest || !p.closest(IGNORE)) && p.closest && p.closest(SEL)) iconQueue.add(p);
+        } else {
+          var t = r.target;
+          if (!t || t.nodeType !== 1 || (t.closest && t.closest(IGNORE))) continue;
+          var added = r.addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            var n = added[j];
+            if (n.nodeType === 1) {
+              iconQueue.add(n);
+              needScan = true;
+            } else if (n.nodeType === 3 && t.closest && t.closest(SEL)) {
+              iconQueue.add(t);
+            }
+          }
+        }
+      }
+      if (raf || (!iconQueue.size && !needScan)) return;
       raf = requestAnimationFrame(function () {
         raf = 0;
-        var items = Array.from(queue); queue.clear();
-        items.forEach(iconizeIn);
+        if (iconQueue.size) {
+          var items = Array.from(iconQueue);
+          iconQueue.clear();
+          for (var k = 0; k < items.length; k++) iconizeIn(items[k]);
+        }
+        if (needScan) {
+          needScan = false;
+          scan();
+        }
       });
     }).observe(document.body, { childList: true, characterData: true, subtree: true });
   }
 
 
-  /* ---- Ampliar como al abrir una app en iOS ----
-     La canción (o el contenido de la carpeta) crece desde la tarjeta que tocaste y, al volver, se encoge hacia ella.
-     Solo observa y anima: no cambia la lógica de app.js. Se omite con animaciones reducidas o modo ligero. */
+  /* ---- Ampliar como al abrir una app en iOS (100% compositor GPU: solo transform y opacity) ---- */
   function zoomNav() {
     var home = document.getElementById("homeScreen"), song = document.getElementById("songScreen"), grid = document.getElementById("songGrid");
     if (!home || !song || !grid || !song.animate) return;
-    var last = null, origin = null, songRect = null, wasOpen = false;
+    var last = null, songRect = null, wasOpen = false;
 
     function motionOK() {
       var m = document.documentElement.getAttribute("data-motion");
@@ -191,74 +234,71 @@
       try { if (v && CSS.supports("transition-timing-function", v)) return v; } catch (e) {}
       return "cubic-bezier(.3,1.15,.5,1)";
     }
-    function light() { return document.documentElement.getAttribute("data-theme") === "light"; }
     function fresh() { return last && performance.now() - last.t < 700; }
 
-    // recordar la tarjeta tocada (antes de que app.js cambie de pantalla)
     document.addEventListener("click", function (e) {
       var c = e.target.closest && e.target.closest(".song-card, .folder-card");
       if (!c || e.target.closest(".card-actions")) return;
       last = {
         rect: c.getBoundingClientRect(), t: performance.now(),
-        kind: c.classList.contains("folder-card") ? "folder" : "song",
-        radius: parseFloat(getComputedStyle(c).borderTopLeftRadius) || 24
+        kind: c.classList.contains("folder-card") ? "folder" : "song"
       };
-    }, true);
+    }, { capture: true, passive: true });
 
-    function fromTo(elm, rect, radius, finalRadius) {
+    function fromTo(elm, rect) {
       var b = elm.getBoundingClientRect();
       if (!b.width || !b.height) return null;
-      var s = Math.max(rect.width / b.width, 0.1);
+      var s = Math.max(rect.width / b.width, 0.14);
       var dx = rect.left + rect.width / 2 - (b.left + b.width / 2);
       var dy = rect.top + rect.height / 2 - (b.top + b.height / 2);
-      return { s: s, dx: dx, dy: dy, r0: radius / s, rf: finalRadius, b: b };
+      return { s: s, dx: dx, dy: dy };
     }
 
-    // ---- abrir canción: crece desde su tarjeta ----
+    // ---- abrir canción: solo transform + opacity (cero repintado de pantalla completa) ----
     function openZoom() {
       if (!motionOK() || !fresh() || last.kind !== "song") return;
-      var m = fromTo(song, last.rect, last.radius, 0);
+      var m = fromTo(song, last.rect);
       if (!m) return;
-      origin = last.rect; last = null;
-      var bg0 = light() ? "rgba(250,251,255,.97)" : "rgba(26,30,66,.96)", bg1 = light() ? "rgba(250,251,255,0)" : "rgba(26,30,66,0)";
-      var prev = song.style.overflow; song.style.overflow = "hidden";
+      last = null;
+      var prev = song.style.overflow;
+      song.style.overflow = "hidden";
       var a = song.animate([
-        { transform: "translate(" + m.dx + "px," + m.dy + "px) scale(" + m.s + ")", opacity: 0, borderRadius: m.r0 + "px", backgroundColor: bg0 },
-        { opacity: 1, offset: 0.2 },
-        { transform: "none", opacity: 1, borderRadius: "0px", backgroundColor: bg1 }
-      ], { duration: 640, easing: ease() });
+        { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + m.s + ")", opacity: 0 },
+        { opacity: 1, offset: 0.22 },
+        { transform: "none", opacity: 1 }
+      ], { duration: 500, easing: ease() });
       a.onfinish = a.oncancel = function () { song.style.overflow = prev; };
     }
 
     // ---- abrir carpeta: su contenido crece desde la carpeta ----
     function folderZoom() {
       if (!motionOK() || !fresh() || last.kind !== "folder" || home.style.display === "none") return;
-      var m = fromTo(grid, last.rect, 0, 0);
+      var m = fromTo(grid, last.rect);
       if (!m) return;
       last = null;
       grid.classList.add("lg-zoom");
       var a = grid.animate([
-        { transform: "translate(" + m.dx + "px," + m.dy + "px) scale(" + Math.max(m.s, 0.45) + ")", opacity: 0 },
+        { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + Math.max(m.s, 0.48) + ")", opacity: 0 },
         { opacity: 1, offset: 0.25 },
         { transform: "none", opacity: 1 }
-      ], { duration: 560, easing: ease() });
+      ], { duration: 460, easing: ease() });
       a.onfinish = a.oncancel = function () { grid.classList.remove("lg-zoom"); };
     }
 
-    // ---- volver: UN solo fundido cruzado. La canción (copia estática) se disuelve sobre el inicio ya dibujado ----
+    // ---- volver: UN solo fundido cruzado sobre el inicio ya dibujado ----
     function closeZoom() {
       if (!motionOK() || !songRect) return;
       var c = song.cloneNode(true);
-      // se conservan los id: los estilos de la lectura dependen de #songScreen (el original aparece primero en el DOM, así que getElementById sigue devolviendo el real)
+      // se conservan los id: los estilos de lectura dependen de #songScreen y #songRender
       c.className += " lg-xfade-clone";
       var pr = (song.parentElement || home).getBoundingClientRect();
       c.style.cssText = "display:flex;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px";
       document.body.appendChild(c);
-      home.classList.add("lg-xfade");            // el inicio no hace su propia animación de entrada
+      home.classList.add("lg-xfade");
       grid.classList.add("lg-zoom");
-      var a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: "cubic-bezier(.4,0,.2,1)" });
+      var a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 230, easing: "cubic-bezier(.4,0,.2,1)" });
       a.onfinish = a.oncancel = function () { c.remove(); home.classList.remove("lg-xfade"); grid.classList.remove("lg-zoom"); };
-      origin = null; songRect = null;
+      songRect = null;
     }
 
     new MutationObserver(function () {
@@ -273,9 +313,7 @@
   }
 
 
-  /* ---- Fondo decorativo (estilo RoboKids) ----
-     Degradados y puntos estáticos + iconos de contorno que solo suben y bajan unos píxeles con transform.
-     Nada de desenfoques animados ni cambios de forma: la GPU lo mueve sin esfuerzo. */
+  /* ---- Fondo decorativo: degradados y puntos estáticos + iconos en GPU ---- */
   var CLEF_D = "M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z";
   var BGI = {
     clef:'<g transform="scale(1 -1)"><path fill="currentColor" stroke="none" d="'+CLEF_D+'"/></g>',
@@ -284,7 +322,6 @@
     piano:'<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7.5 6v12M12 6v12M16.5 6v12M6 6v6.5M9 6v6.5M15 6v6.5M18 6v6.5"/>',
     book:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>'
   };
-  // [icono, izquierda %, arriba %, tamaño px, giro °, retraso s]
   var BGP = [["clef",6,9,104,-10,0],["notes",86,7,86,10,1.2],["guitar",4,60,104,-18,2.4],["headphones",90,56,92,8,.6],
              ["mic",24,84,74,12,3.1],["metro",72,82,82,-8,1.8],["piano",46,5,92,6,2.9],["note",78,30,58,14,2.2],
              ["sparkle",17,38,46,0,1.4],["book",58,46,70,-10,.9],["sparkle",93,82,44,0,3.6],["note",36,64,54,-14,.3]];
@@ -304,7 +341,7 @@
   }
 
 
-  /* ---- Marca en <body> cuando hay una ventana abierta (pausa el fondo sin usar :has) ---- */
+  /* ---- Marca en <body> cuando hay una ventana abierta (pausa el fondo) ---- */
   function watchModals() {
     var veils = document.querySelectorAll(".modal-veil");
     function sync() { document.body.classList.toggle("lg-modal", !!document.querySelector(".modal-veil.open")); }
@@ -313,21 +350,28 @@
     sync();
   }
 
-  /* Animación al tocar: marca el botón con [data-pop] ~0.7 s; el CSS decide cuál */
+  /* Animación al tocar: sin offsetWidth síncrono para respuesta instantánea al clic */
   function popOnTap() {
-    var SEL = "button, .card .fav, .chord-tag, .fchip, .space-chip, .a-chip, .choice-opt, .pick-item, .tab, .tt, .lt";
+    var POP_SEL = "button, .card .fav, .chord-tag, .fchip, .space-chip, .a-chip, .choice-opt, .pick-item, .tab, .tt, .lt";
     document.addEventListener("click", function (e) {
-      var b = e.target.closest && e.target.closest(SEL);
+      var b = e.target.closest && e.target.closest(POP_SEL);
       if (!b || b.disabled) return;
-      b.removeAttribute("data-pop");
-      void b.offsetWidth;
-      b.setAttribute("data-pop", "1");
       clearTimeout(b.__pt);
-      b.__pt = setTimeout(function () { b.removeAttribute("data-pop"); }, 750);
-    }, true);
+      if (b.hasAttribute("data-pop")) {
+        b.removeAttribute("data-pop");
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            if (b.isConnected) b.setAttribute("data-pop", "1");
+          });
+        });
+      } else {
+        b.setAttribute("data-pop", "1");
+      }
+      b.__pt = setTimeout(function () { b.removeAttribute("data-pop"); }, 720);
+    }, { capture: true, passive: true });
   }
 
-  /* Enlaces internos (Términos): en la app instalada se abren en la misma ventana, no en una pestaña aparte que puede fallar */
+  /* Enlaces internos (Términos): en la app instalada se abren en la misma ventana */
   function internalLinks() {
     var standalone = (window.matchMedia && matchMedia("(display-mode: standalone)").matches) || window.navigator.standalone;
     if (!standalone) return;
@@ -339,8 +383,7 @@
     }, true);
   }
 
-  /* ---- Gesto/botón «Atrás» del celular = volver un nivel dentro de Sonarium (ventana → canción → carpeta → Cuaderno) ----
-     El historial del navegador lleva un paso por cada nivel abierto; al volver con el gesto se cierra el nivel de arriba. */
+  /* ---- Gesto/botón «Atrás» del celular = volver un nivel dentro de Sonarium ---- */
   function backGesture() {
     if (!window.history || !history.pushState) return;
     var song = document.getElementById("songScreen"), crumbs = document.getElementById("crumbs");
@@ -353,7 +396,7 @@
     function songOpen() { return song.style.display === "flex"; }
     function desired() { return openVeils().length + (songOpen() ? 1 : 0) + folderDepth(); }
 
-    function sync() {   // iguala los pasos del historial con los niveles abiertos
+    function sync() {
       clearTimeout(tm);
       tm = setTimeout(function () {
         var want = desired();
@@ -368,11 +411,11 @@
       }, 0);
     }
 
-    function stepBack() {   // cierra el nivel más alto
+    function stepBack() {
       var v = openVeils();
       if (v.length) {
         var top = v[v.length - 1];
-        top.dispatchEvent(new MouseEvent("click", { bubbles: true }));   // el clic en el fondo cierra la ventana
+        top.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         if (top.classList.contains("open")) top.classList.remove("open");
         return;
       }
@@ -386,7 +429,7 @@
     window.addEventListener("popstate", function (e) {
       if (silent) { silent = false; have = (e.state && e.state.sn) || 0; return; }
       var idx = (e.state && e.state.sn) || 0;
-      if (idx > have) { silent = true; history.go(have - idx); return; }   // «adelante»: se ignora
+      if (idx > have) { silent = true; history.go(have - idx); return; }
       var steps = have - idx; have = idx;
       for (var i = 0; i < steps; i++) stepBack();
       sync();
@@ -417,14 +460,14 @@
     document.addEventListener("visibilitychange", function () { document.visibilityState === "visible" ? want() : drop(); });
   }
 
-  /* ---- Menú «⋯» de la barra de la canción (móvil): solo abre/cierra; los botones siguen siendo los mismos ---- */
+  /* ---- Menú «⋯» de la barra de la canción (móvil) ---- */
   function songMore() {
     var btn = document.getElementById("songMoreBtn"), menu = document.getElementById("songMore"), song = document.getElementById("songScreen");
     if (!btn || !menu) return;
     var box = btn.parentElement;
     function set(on) { box.classList.toggle("more-open", !!on); btn.setAttribute("aria-expanded", on ? "true" : "false"); }
     btn.addEventListener("click", function (e) { e.stopPropagation(); set(!box.classList.contains("more-open")); });
-    menu.addEventListener("click", function () { setTimeout(function () { set(false); }, 0); });   // tras ejecutar la acción
+    menu.addEventListener("click", function () { setTimeout(function () { set(false); }, 0); });
     document.addEventListener("click", function (e) { if (box.classList.contains("more-open") && !menu.contains(e.target)) set(false); });
     document.addEventListener("keydown", function (e) { if (e.key === "Escape") set(false); });
     window.addEventListener("resize", function () { set(false); });
@@ -434,7 +477,7 @@
   function init() {
     scan();
     fixGreeting();
-    watchIcons();
+    watchDom();
     zoomNav();
     buildBg();
     watchModals();
@@ -445,17 +488,9 @@
     songMore();
     var gEl = document.getElementById("greeting");
     if (gEl) new MutationObserver(fixGreeting).observe(gEl, { childList: true, characterData: true, subtree: true });
-    // pestañas que se crean después (p. ej. el modal de cuenta vuelve a dibujar su HTML)
-    var pending = false;
-    obs = new MutationObserver(function () {
-      if (pending) return;
-      pending = true;
-      requestAnimationFrame(function () { pending = false; scan(); });
-    });
-    obs.observe(document.body, { childList: true, subtree: true });
     // los modales ocultos miden 0: se recolocan al abrir
     document.addEventListener("transitionend", function (e) {
-      if (e.target.classList && e.target.classList.contains("modal-veil")) scan();
+      if (e.target.classList && e.target.classList.contains("modal-veil")) scan(e.target);
     });
     window.addEventListener("resize", function () {
       document.querySelectorAll(GROUPS).forEach(function (g) { place(g, true); });

@@ -1,30 +1,43 @@
 /* ==========================================================================
-   Sonarium · Liquid Glass (capa de diseño)
+   Sonarium · Liquid Glass (capa de diseño optimizada estilo iOS)
    Se carga DESPUÉS de styles.css y lo reemplaza visualmente sin tocar app.js.
-   - Cristal translúcido con desenfoque profundo solo donde aporta (barras, modales, dock).
-   - Brillo especular en el borde (::before con máscara) + reflejo interior.
-   - Física "spring" (resorte) con linear() y respaldo cubic-bezier.
-   - Modo claro y oscuro con texto siempre legible.
-   - Respeta: data-contrast="alto", data-motion="reduced", prefers-reduced-motion.
+   - Cristal con curvatura especular, dispersión cromática sutil y reflejo interior.
+   - Desenfoque (backdrop-filter) solo en cápsulas flotantes y refracción óptica en escritorio.
+   - Física "spring" (resorte) 100% amigable con GPU, sin recalcular layout en bucle.
+   - Modo claro y oscuro con texto siempre nítido y legible.
+   - Respeta: data-contrast="alto", data-motion="reduced", prefers-reduced-motion y body.lite.
    ========================================================================== */
 
 html:root{
-  /* resortes (linear() generado con física de resorte amortiguado) */
+  /* resortes (linear() generado con física de resorte amortiguado, respaldo cubic-bezier) */
   --spring: cubic-bezier(.34,1.45,.64,1);
   --spring-soft: cubic-bezier(.3,1.2,.5,1);
   --ease-out: cubic-bezier(.22,.9,.28,1);
-  --lg-blur: 28px;
+  --lg-blur: 22px;
   --lg-sat: 1.8;
   --lg-radius: 24px;
 
-  /* superficie de cristal (oscuro) */
-  --lg-surface: linear-gradient(160deg, rgba(255,255,255,.16), rgba(255,255,255,.05) 48%, rgba(255,255,255,.09));
-  --lg-surface-strong: linear-gradient(160deg, rgba(60,66,110,.62), rgba(26,30,66,.58));
+  /* superficie de cristal (oscuro): brillo convexo superior + dispersión cromática sutil */
+  --lg-surface:
+    radial-gradient(125% 105% at 50% -22%, rgba(255,255,255,.26), rgba(255,255,255,0) 52%),
+    linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.045) 48%, rgba(255,255,255,.10));
+  --lg-surface-strong:
+    radial-gradient(120% 100% at 50% -20%, rgba(255,255,255,.22), rgba(255,255,255,0) 50%),
+    linear-gradient(160deg, rgba(60,66,112,.68), rgba(26,30,66,.62));
+  --lg-dock-bg:
+    radial-gradient(130% 110% at 50% -28%, rgba(255,255,255,.28), rgba(255,255,255,0) 50%),
+    linear-gradient(160deg, rgba(28,32,70,.68), rgba(12,15,38,.74));
   --lg-tint: rgba(22,26,58,.46);
-  --lg-rim-a: rgba(255,255,255,.70);
-  --lg-rim-b: rgba(255,255,255,.08);
-  --lg-rim-c: rgba(255,255,255,.26);
-  --lg-inner: inset 0 1px 0 rgba(255,255,255,.38), inset 0 -1px 0 rgba(255,255,255,.07), inset 0 0 22px rgba(255,255,255,.04);
+  --lg-rim-a: rgba(255,255,255,.76);
+  --lg-rim-b: rgba(255,255,255,.09);
+  --lg-rim-c: rgba(255,255,255,.30);
+  --lg-line: rgba(255,255,255,.16);
+  --lg-inner:
+    inset 0 1.2px .5px rgba(255,255,255,.46),
+    inset 0 -1px .5px rgba(255,255,255,.10),
+    inset 1.5px 0 2.5px -1px rgba(100,232,255,.20),
+    inset -1.5px 0 2.5px -1px rgba(200,148,255,.18),
+    inset 0 10px 22px -10px rgba(255,255,255,.06);
   --lg-drop: 0 18px 44px -18px rgba(0,0,0,.65), 0 2px 8px rgba(0,0,0,.25);
   --lg-hair: inset 0 0 0 1px rgba(255,255,255,.16);
   --lg-press: rgba(255,255,255,.14);
@@ -38,16 +51,28 @@ html:root{
 }
 
 html:root[data-theme="light"]{
-  --lg-surface: linear-gradient(160deg, rgba(255,255,255,.88), rgba(255,255,255,.52) 50%, rgba(255,255,255,.72));
-  --lg-surface-strong: linear-gradient(160deg, rgba(255,255,255,.90), rgba(244,246,255,.82));
+  --lg-surface:
+    radial-gradient(125% 105% at 50% -22%, rgba(255,255,255,.95), rgba(255,255,255,0) 55%),
+    linear-gradient(160deg, rgba(255,255,255,.88), rgba(255,255,255,.54) 50%, rgba(255,255,255,.74));
+  --lg-surface-strong:
+    linear-gradient(160deg, rgba(255,255,255,.94), rgba(244,246,255,.86));
+  --lg-dock-bg:
+    radial-gradient(130% 110% at 50% -28%, rgba(255,255,255,.98), rgba(255,255,255,0) 52%),
+    linear-gradient(160deg, rgba(255,255,255,.84), rgba(238,242,254,.80));
   --lg-tint: rgba(255,255,255,.62);
   --lg-rim-a: rgba(255,255,255,1);
   --lg-rim-b: rgba(36,42,96,.10);
-  --lg-rim-c: rgba(255,255,255,.75);
-  --lg-inner: inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(36,42,96,.07), inset 0 0 22px rgba(255,255,255,.35);
+  --lg-rim-c: rgba(255,255,255,.80);
+  --lg-line: rgba(36,42,96,.15);
+  --lg-inner:
+    inset 0 1.5px .5px rgba(255,255,255,.98),
+    inset 0 -1px .5px rgba(36,42,96,.07),
+    inset 1.5px 0 2.5px -1px rgba(80,195,255,.18),
+    inset -1.5px 0 2.5px -1px rgba(185,130,255,.15),
+    inset 0 10px 22px -10px rgba(255,255,255,.45);
   --lg-drop: 0 16px 38px -18px rgba(40,50,120,.34), 0 2px 8px rgba(40,50,120,.10);
-  --lg-hair: inset 0 0 0 1px rgba(36,42,96,.16);
-  --lg-press: rgba(36,42,96,.10);
+  --lg-hair: inset 0 0 0 1px rgba(36,42,96,.15);
+  --lg-press: rgba(36,42,96,.09);
   --lg-scrim: rgba(40,48,100,.28);
   --lg-solid: rgba(248,249,255,.98);
   --lg-modal-bg: linear-gradient(160deg, rgba(255,255,255,.99), rgba(244,246,255,.99));
@@ -73,8 +98,15 @@ html:root .tour-card{
   box-shadow:var(--lg-inner), var(--lg-drop);
   isolation:isolate;   /* el desenfoque se activa solo en pocas superficies: ver «RENDIMIENTO» más abajo */
 }
+/* cápsulas flotantes sobre contenido móvil: tinte óptico translúcido para máxima legibilidad y refracción */
+html:root .mobile-dock,
+html:root .scrollbar-dock,
+html:root .space-nav,
+html:root #toast{
+  background:var(--lg-dock-bg);
+}
 /* posición: se conserva la original; solo se garantiza ancla para el borde especular */
-:where(.glass, .modal){ position:relative; } /* especificidad 0: cualquier position propio (absolute/fixed) gana */
+:where(.glass, .modal){ position:relative; }
 
 /* Borde especular: degradado que brilla arriba-izquierda y abajo-derecha */
 html:root .glass::before,
@@ -92,11 +124,28 @@ html:root .side-inner::after{
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
 
-/* Barras de cabecera dentro del panel: sin blur anidado (ya está desenfocado) */
+/* Barras de cabecera dentro del panel: sin blur anidado */
 html:root .topbar{
   -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; background:transparent; position:relative;
 }
 html:root .topbar::before{ display:none; }
+
+/* Pastillas de tamaño, tono y capo en la vista de canción: acabado Liquid Glass coherente */
+html:root .size-pill,
+html:root .key-pill{
+  background:var(--lg-surface);
+  border:0;
+  box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 16px -10px rgba(0,0,0,.42);
+}
+html:root .size-pill button,
+html:root .key-pill button{
+  color:var(--lg-ink);
+  transition:transform .35s var(--spring), background-color .2s ease;
+}
+html:root .size-pill button:active,
+html:root .key-pill button:active{
+  transform:scale(.88); transition-duration:.1s;
+}
 
 /* ---------- Botones de cristal ---------- */
 html:root .glass-btn,
@@ -111,8 +160,7 @@ html:root .a-chip{
   border:0;
   color:var(--lg-ink);
   box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 16px -10px rgba(0,0,0,.45);
-  transition:transform .55s var(--spring), background .25s ease, box-shadow .3s ease, opacity .2s ease;
-  transform:translateZ(0);
+  transition:transform .5s var(--spring), background .25s ease, box-shadow .3s ease, opacity .2s ease;
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
@@ -137,9 +185,9 @@ html:root .a11y-seg button:active{
 html:root .glass-btn.primary,
 html:root .fchip.on,
 html:root .tpill.on{
-  background:linear-gradient(145deg, rgba(255,255,255,.38), rgba(255,255,255,0) 45%), linear-gradient(135deg, var(--teal), var(--violet));
+  background:linear-gradient(145deg, rgba(255,255,255,.42), rgba(255,255,255,0) 46%), linear-gradient(135deg, var(--teal), var(--violet));
   color:#06131a; font-weight:700;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.65), inset 0 -1px 0 rgba(0,0,0,.12), 0 10px 24px -10px var(--accent-soft);
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.72), inset 0 -1px 0 rgba(0,0,0,.14), 0 10px 24px -10px var(--accent-soft);
 }
 html:root .glass-btn.danger:hover{ background:linear-gradient(135deg, rgba(251,113,133,.45), rgba(251,113,133,.2)); }
 html:root .glass-btn:disabled{ opacity:.4; transform:none; }
@@ -148,11 +196,11 @@ html:root .glass-btn:disabled{ opacity:.4; transform:none; }
 html:root .card:not(.add-card){
   background:var(--lg-surface), var(--lg-tint);
   border:0;
-  box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(0,0,0,.5);   /* sombra corta: cientos de tarjetas */
-  transition:transform .6s var(--spring), box-shadow .35s ease;
+  box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(0,0,0,.5);   /* sombra corta: fluido con cientos de tarjetas */
+  transition:transform .5s var(--spring), box-shadow .35s ease;
 }
 html:root .card:hover{ transform:translateY(-4px) scale(1.012); }
-html:root .card:active{ transform:scale(.965); scale:1; transition-duration:.12s; }
+html:root .card:active{ transform:scale(.965); transition-duration:.12s; }
 html:root .card.add-card{ border:1.5px dashed var(--lg-rim-c); background:transparent; box-shadow:none; }
 html:root .card .t{ color:var(--lg-ink); }
 html:root .card .a{ color:var(--lg-ink-dim); opacity:1; }
@@ -164,7 +212,7 @@ html:root .lib-tabs,
 html:root .a11y-seg{
   position:relative; gap:2px; padding:4px; border-radius:999px;
   background:rgba(127,130,170,.18);
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.10);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.22), inset 0 -1px 0 rgba(255,255,255,.12);
 }
 html:root[data-theme="light"] .tabs,
 html:root[data-theme="light"] .tools-tabs,
@@ -174,17 +222,18 @@ html:root .tools-tabs, html:root .lib-tabs{ margin:0 22px 8px; }
 html:root .tab, html:root .tt, html:root .lt, html:root .a11y-seg button{
   position:relative; z-index:1; background:transparent !important; border:0 !important; box-shadow:none !important;
   color:var(--lg-ink-dim) !important;
-  transition:transform .5s var(--spring), color .25s ease;
+  transition:transform .45s var(--spring), color .22s ease;
 }
 html:root .tab.on, html:root .tt.on, html:root .lt.on, html:root .a11y-seg button.on{ color:var(--lg-ink) !important; font-weight:700; }
-/* deslizador de cristal (creado por liquid.js) */
+/* deslizador de cristal (creado por liquid.js): mueve X por GPU sin forzar layout en pestañas iguales */
 .lg-thumb{
   position:absolute; z-index:0; top:4px; bottom:4px; left:0; width:0; border-radius:999px; pointer-events:none;
   background:var(--lg-surface-strong);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 6px 16px -6px rgba(0,0,0,.45);
-  transition:transform .6s var(--spring), width .6s var(--spring), opacity .2s ease;
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.6), 0 6px 16px -6px rgba(0,0,0,.45);
+  will-change:transform;
+  transition:transform .55s var(--spring), width .28s var(--ease-out), opacity .2s ease;
 }
-.lg-thumb.no-anim{ transition:none; }
+.lg-thumb.no-anim{ transition:none !important; }
 html:root[data-theme="light"] .lg-thumb{ background:#fff; box-shadow:0 1px 0 #fff inset, 0 6px 14px -6px rgba(36,42,96,.35); }
 /* sin JS: respaldo con fondo en el activo */
 html:root .tabs:not(.lg-ready) .tab.on,
@@ -197,62 +246,68 @@ html:root .modal-veil{
   display:flex !important;
   visibility:hidden; opacity:0; pointer-events:none;
   background:var(--lg-scrim);
-  -webkit-backdrop-filter:blur(10px) saturate(1.3); backdrop-filter:blur(10px) saturate(1.3);
-  transition:opacity .3s ease, visibility 0s linear .35s;
+  transition:opacity .28s ease, visibility 0s linear .3s;
 }
-html:root .modal-veil.open{ visibility:visible; opacity:1; pointer-events:auto; transition:opacity .3s ease, visibility 0s; }
+html:root .modal-veil.open{ visibility:visible; opacity:1; pointer-events:auto; transition:opacity .28s ease, visibility 0s; }
 html:root .modal-veil, html:root .modal-veil.open,
-html:root .modal-veil .modal, html:root .modal-veil.open .modal{ animation:none; } /* solo manda la transición elástica */
+html:root .modal-veil .modal, html:root .modal-veil.open .modal{ animation:none; }
 html:root .modal, html:root[data-theme] .modal.glass{
   background:var(--lg-modal-bg);
-  transform:translateY(28px) scale(.92); opacity:0;
-  transition:transform .35s ease, opacity .25s ease;
+  transform:translateY(24px) scale(.94); opacity:0;
+  transition:transform .3s ease, opacity .22s ease;
   --lg-blur:34px;
 }
 html:root .modal-veil.open .modal{
   transform:none; opacity:1;
-  transition:transform .65s var(--spring), opacity .3s ease;
+  transition:transform .58s var(--spring), opacity .28s ease;
 }
-html:root .modal-head{ border-bottom:1px solid var(--lg-rim-b); background:transparent; }
-html:root .modal-foot{ border-top:1px solid var(--lg-rim-b); background:transparent; }
+html:root .modal-head{ border-bottom:1px solid var(--lg-line); background:transparent; }
+html:root .modal-foot{ border-top:1px solid var(--lg-line); background:transparent; }
 html:root .modal-head h3, html:root .modal-body{ color:var(--lg-ink); }
 /* campos de edición dentro de ventanas: nítidos */
 html:root .modal input[type=text], html:root .modal input[type=search], html:root .modal input[type=email],
 html:root .modal input[type=password], html:root .modal input[type=number], html:root .modal textarea, html:root .modal select{
-  background:var(--lg-field);
+  background-color:var(--lg-field);
 }
 
 /* ---------- Dock móvil, controles de lectura, toast ---------- */
-html:root .mobile-dock{ border-radius:999px; transition:transform .6s var(--spring), opacity .3s ease; }
+html:root .mobile-dock{ border-radius:999px; transition:transform .55s var(--spring), opacity .3s ease; }
 html:root .scrollbar-dock{ border-radius:999px; }
 html:root .scrollbar-dock button{
   background:var(--lg-surface); border:0; color:var(--lg-ink);
-  box-shadow:var(--lg-inner); transition:transform .5s var(--spring), background .25s ease;
+  box-shadow:var(--lg-inner); transition:transform .45s var(--spring), background .25s ease;
 }
 html:root .scrollbar-dock button.playing{ background:linear-gradient(135deg, var(--teal), var(--violet)); color:#06131a; }
 html:root #toast{
   border-radius:999px; color:var(--lg-ink); width:max-content; max-width:calc(100vw - 32px); text-align:center;
   transform:translate(-50%, 24px) scale(.9); opacity:0;
-  transition:transform .55s var(--spring), opacity .25s ease;
+  transition:transform .52s var(--spring), opacity .24s ease;
 }
 html:root #toast.show{ transform:translate(-50%, 0) scale(1); opacity:1; }
 
-/* ---------- Barra lateral expandible (escritorio) ---------- */
-html:root .side-inner{ border-radius:26px; transition:width .6s var(--spring), box-shadow .3s ease; }
+/* ---------- Barra lateral expandible (escritorio): curva limpia sin rebote de width ---------- */
+html:root .side-inner{
+  border-radius:26px;
+  transition:width .26s var(--ease-out), opacity .35s ease, transform .45s var(--spring-soft), box-shadow .3s ease;
+}
 html:root .side-inner .glass-btn:hover{ transform:translateX(2px) scale(1.03); }
 
-/* ---------- Campos y deslizadores ---------- */
+/* ---------- Campos y deslizadores (background-color preserva iconos de buscador y selectores) ---------- */
 html:root input[type=text], html:root input[type=search], html:root input[type=email],
 html:root input[type=password], html:root input[type=number], html:root textarea, html:root select{
-  background:rgba(127,130,170,.14); color:var(--lg-ink);
-  border:1px solid var(--lg-rim-b); border-radius:14px;
-  box-shadow:inset 0 1px 3px rgba(0,0,0,.18);
-  transition:box-shadow .3s var(--ease-out), border-color .25s ease, background .25s ease;
+  background-color:rgba(127,130,170,.14); color:var(--lg-ink);
+  border:1px solid var(--lg-line); border-radius:14px;
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.08);
+  transition:box-shadow .3s var(--ease-out), border-color .25s ease, background-color .25s ease;
 }
+html:root .sort-sel{ border-radius:999px; }
 html:root[data-theme="light"] input[type=text], html:root[data-theme="light"] input[type=search],
 html:root[data-theme="light"] input[type=email], html:root[data-theme="light"] input[type=password],
 html:root[data-theme="light"] input[type=number], html:root[data-theme="light"] textarea,
-html:root[data-theme="light"] select{ background:rgba(255,255,255,.72); box-shadow:inset 0 1px 3px rgba(36,42,96,.12); }
+html:root[data-theme="light"] select{
+  background-color:rgba(255,255,255,.76);
+  box-shadow:inset 0 1px 3px rgba(36,42,96,.11), inset 0 -1px 0 rgba(255,255,255,.8);
+}
 html:root input:focus, html:root textarea:focus, html:root select:focus{
   outline:none; border-color:var(--accent); box-shadow:0 0 0 4px var(--accent-soft);
 }
@@ -287,30 +342,6 @@ html:root[data-theme="light"] .lyrics-area{ color:#171b38; }
   }
 }
 
-/* Contraste alto: bordes firmes, cero transparencia */
-html:root[data-contrast="alto"] .glass, html:root[data-contrast="alto"] .modal,
-html:root[data-contrast="alto"] .mobile-dock, html:root[data-contrast="alto"] .scrollbar-dock,
-html:root[data-contrast="alto"] .side-inner, html:root[data-contrast="alto"] #toast,
-html:root[data-contrast="alto"] .chord-pop, html:root[data-contrast="alto"] .space-nav{
-  -webkit-backdrop-filter:none; backdrop-filter:none;
-  background:var(--lg-solid);
-  outline:2px solid var(--lg-ink); outline-offset:-2px;
-}
-
-/* Animaciones reducidas: sin rebotes ni desplazamientos */
-html:root[data-motion="reduced"] *,
-html:root[data-motion="reduced"] *::before,
-html:root[data-motion="reduced"] *::after{
-  animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
-}
-@media (prefers-reduced-motion: reduce){
-  html:root:not([data-motion="full"]) *,
-  html:root:not([data-motion="full"]) *::before,
-  html:root:not([data-motion="full"]) *::after{
-    animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
-  }
-}
-
 /* Resortes reales con linear() donde el navegador lo soporte */
 @supports (transition-timing-function: linear(0, 1)){
   html:root{
@@ -320,7 +351,7 @@ html:root[data-motion="reduced"] *::after{
 }
 
 /* Buscador: si el texto no cabe, termina en «…» */
-html:root .home-toolbar input#searchInput{ text-overflow:ellipsis; }
+html:root .home-toolbar input#searchInput{ text-overflow:ellipsis; border-radius:999px; }
 html:root .home-toolbar input#searchInput::placeholder{ text-overflow:ellipsis; }
 
 /* Icono del saludo (reemplaza al emoji) */
@@ -343,16 +374,14 @@ html:root .glass-btn.fav-btn.on{ color:#ffd166; }
 /* ==========================================================================
    Pantalla de bienvenida · Liquid Glass (siempre oscura, como antes)
    ========================================================================== */
-/* clave vectorial (la misma del icono): no depende de la tipografía del equipo */
 html:root #splash svg.sp-clef{
   display:block; height:min(17vmin, 100px); width:min(6.54vmin, 38.5px); overflow:visible; flex:none;
   filter:drop-shadow(0 0 14px var(--accent-soft)) drop-shadow(0 0 34px rgba(167,139,250,.4));
 }
-/* disco: cristal con tinte de marca y borde especular */
 html:root #splash .sp-disc{
   border:0; overflow:hidden;
   background:
-    radial-gradient(120% 90% at 30% 12%, rgba(255,255,255,.34), rgba(255,255,255,0) 46%),
+    radial-gradient(120% 90% at 30% 12%, rgba(255,255,255,.36), rgba(255,255,255,0) 46%),
     linear-gradient(150deg, rgba(47,216,196,.20), rgba(167,139,250,.16) 70%),
     rgba(255,255,255,.05);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.5), inset 0 -12px 26px rgba(0,0,0,.2), 0 24px 60px rgba(0,0,0,.5), 0 0 80px var(--accent-soft);
@@ -363,11 +392,9 @@ html:root #splash .sp-disc::before{
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
-/* cita: tarjeta de cristal flotante */
 html:root #splash .splash-quote{
   position:relative; padding:14px 24px 15px; border-radius:22px;
   background:linear-gradient(160deg, rgba(255,255,255,.12), rgba(255,255,255,.04) 55%, rgba(255,255,255,.08));
-  -webkit-backdrop-filter:blur(20px) saturate(1.6); backdrop-filter:blur(20px) saturate(1.6);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.28), 0 16px 40px -18px rgba(0,0,0,.6);
 }
 html:root #splash .splash-quote::before{
@@ -376,33 +403,27 @@ html:root #splash .splash-quote::before{
   -webkit-mask:linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
-/* «toca para continuar» y barra de progreso: cápsulas de cristal */
 html:root #splash .hint{
   padding:7px 16px; border-radius:999px; color:var(--ink-dim);
   background:rgba(255,255,255,.07); box-shadow:inset 0 1px 0 rgba(255,255,255,.22), inset 0 0 0 1px rgba(255,255,255,.08);
-  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
 }
 html:root #splash .sp-bar{
   height:5px; border-radius:999px; background:rgba(255,255,255,.12); overflow:hidden;
   box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
 }
 html:root #splash .sp-bar i{ border-radius:inherit; box-shadow:0 0 12px var(--accent-soft); }
-/* salida: se desvanece con un resorte suave */
 html:root #splash{ transition:opacity .8s ease, transform .95s var(--spring-soft), filter .8s ease; }
-/* sin desenfoque: fondos sólidos legibles */
 
 /* ---------- Ampliar al abrir (estilo iOS) ---------- */
 .lg-ghost{
   position:fixed; z-index:60; pointer-events:none; will-change:transform, opacity;
   background:var(--lg-surface-strong); box-shadow:var(--lg-inner), var(--lg-drop);
 }
-/* mientras la carpeta se amplía, las tarjetas no hacen su entrada en cascada (sería doble animación) */
 html:root #songGrid.lg-zoom .card{ animation:none; }
 
 /* ==========================================================================
-   Fondo nuevo (estilo RoboKids): estático + iconos que flotan con transform
+   Fondo estático + iconos que flotan solo con transform (GPU)
    ========================================================================== */
-/* se retira el fondo anterior: manchas gigantes desenfocadas que cambiaban de forma */
 html:root .aurora, html:root .cursor-light, html:root .grain{ display:none !important; }
 
 .lg-bg{
@@ -432,39 +453,123 @@ html:root[data-theme="light"] .lg-deco{ opacity:.2; }
   50%{ transform:translateY(-14px) rotate(calc(var(--rot,0deg) + 6deg)); }
 }
 @media (max-width:600px){ .lg-deco:nth-child(n+8){ display:none; } }
-/* se detiene cuando no se ve o no aporta: leyendo, con una ventana abierta o en modo escenario */
 body.song-open .lg-deco, body.lg-modal .lg-deco{ animation-play-state:paused; }
 body.stage .lg-bg{ display:none; }
 
-/* El panel grande ya no desenfoca lo que hay detrás: es lo más caro de pintar y el fondo es suave.
-   Conserva el cristal con tinte, brillo y borde especular. El desenfoque queda solo en dock, modales y avisos. */
+/* El panel grande conserva cristal, tinte y borde especular sin desenfocar toda la pantalla */
 html:root .app > .panel.glass{
   -webkit-backdrop-filter:none; backdrop-filter:none;
   background:var(--lg-surface), rgba(16,20,48,.46);
 }
-html:root[data-theme="light"] .app > .panel.glass{ background:linear-gradient(160deg, rgba(255,255,255,.62), rgba(255,255,255,.34) 50%, rgba(255,255,255,.5)), rgba(255,255,255,.18); }
+html:root[data-theme="light"] .app > .panel.glass{
+  background:linear-gradient(160deg, rgba(255,255,255,.66), rgba(255,255,255,.36) 50%, rgba(255,255,255,.54)), rgba(255,255,255,.20);
+}
 
 /* ==========================================================================
-   RENDIMIENTO · desenfoque solo donde cuenta
-   Antes había cientos de capas con backdrop-filter (botones de cada tarjeta, campos, selectores,
-   18 ventanas ocultas...). Ahora: todo en cero y se reactiva únicamente en superficies grandes,
-   pocas y visibles. El panel del inicio y las tarjetas no desenfocan.
+   RENDIMIENTO · desenfoque y lente óptico solo donde realmente suman
    ========================================================================== */
 html:root body *{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
 
-html:root .mobile-dock, html:root .scrollbar-dock, html:root .space-nav,
-html:root .side-inner, html:root .chord-pop, html:root .tour-card, html:root #toast.show{
-  -webkit-backdrop-filter:blur(22px) saturate(1.7) !important; backdrop-filter:blur(22px) saturate(1.7) !important;
+/* Cápsulas flotantes visibles: desenfoque limpio acelerado por GPU */
+html:root .mobile-dock,
+html:root .scrollbar-dock,
+html:root .space-nav,
+html:root .side-inner,
+html:root .chord-pop,
+html:root .tour-card,
+html:root #toast.show,
+html:root body.stage #stageBar.show,
+html:root #songScreen.reading .read-handle,
+html:root #projVeil.ctl .pj-ctl,
+html:root .metro-pill:not([hidden]){
+  -webkit-backdrop-filter:blur(20px) saturate(1.8) !important;
+  backdrop-filter:blur(20px) saturate(1.8) !important;
 }
-/* fondo de las ventanas: solo cuando están abiertas (un único desenfoque de pantalla, sin anidar) */
-html:root .modal-veil.open{
-  -webkit-backdrop-filter:blur(8px) saturate(1.25) !important; backdrop-filter:blur(8px) saturate(1.25) !important;
-}
-/* la ventana en sí es casi opaca: no necesita desenfoque ni refracción propios */
 
-/* la refracción de lente (#lgLens) es muy cara: solo en el dock flotante móvil, donde no hay contenido moviéndose detrás */
-html[data-lens="1"]:root .mobile-dock{
-  -webkit-backdrop-filter:url(#lgLens) blur(6px) saturate(1.7) !important; backdrop-filter:url(#lgLens) blur(6px) saturate(1.7) !important;
+/* Bienvenida: cristal activo únicamente mientras está en pantalla */
+html:root #splash:not(.fade-out) .sp-disc,
+html:root #splash:not(.fade-out) .splash-quote,
+html:root #splash:not(.fade-out) .hint{
+  -webkit-backdrop-filter:blur(18px) saturate(1.6) !important;
+  backdrop-filter:blur(18px) saturate(1.6) !important;
+}
+
+/* Velo de las ventanas (escritorio): un único desenfoque de fondo, sin anidar */
+html:root .modal-veil.open{
+  -webkit-backdrop-filter:blur(10px) saturate(1.25) !important;
+  backdrop-filter:blur(10px) saturate(1.25) !important;
+}
+
+/* Refracción óptica de lente (#lgLens estilo iOS):
+   Solo en equipos de escritorio (puntero fino), donde la GPU va sobrada y el borde
+   curva suavemente la letra al pasar detrás del dock. En celulares se omite para mantener 60 fps. */
+@media (hover:hover) and (pointer:fine){
+  html[data-lens="1"]:root :is(.scrollbar-dock, .space-nav, #toast.show){
+    -webkit-backdrop-filter:url(#lgLens) blur(14px) saturate(1.85) !important;
+    backdrop-filter:url(#lgLens) blur(14px) saturate(1.85) !important;
+  }
+}
+
+/* Celulares y tablets: fluidez máxima al hacer scroll y abrir ventanas */
+@media (hover:none), (pointer:coarse){
+  html:root .mobile-dock,
+  html:root .scrollbar-dock,
+  html:root .space-nav,
+  html:root #toast.show{
+    -webkit-backdrop-filter:blur(16px) saturate(1.75) !important;
+    backdrop-filter:blur(16px) saturate(1.75) !important;
+  }
+  html:root .modal-veil,
+  html:root .modal-veil.open,
+  html:root .modal,
+  html:root .modal.glass{
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  html:root .modal-veil.open{ background:rgba(6,8,26,.64); }
+  html:root[data-theme="light"] .modal-veil.open{ background:rgba(24,30,68,.38); }
+  html:root .modal::before{ display:none; }
+  html:root .modal,
+  html:root[data-theme] .modal.glass{
+    border:1px solid var(--lg-line);
+    box-shadow:0 10px 24px -10px rgba(0,0,0,.55);
+    transform:translateY(18px) scale(.97);
+  }
+  html:root .modal-veil.open .modal{
+    transform:none;
+    transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
+  }
+  html:root #accountVeil.open .modal{
+    transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
+  }
+}
+
+/* Contraste alto y modo ligero: prioridad total sobre cualquier desenfoque */
+html:root[data-contrast="alto"] body *,
+html:root body.lite *{
+  -webkit-backdrop-filter:none !important;
+  backdrop-filter:none !important;
+}
+html:root[data-contrast="alto"] .glass, html:root[data-contrast="alto"] .modal,
+html:root[data-contrast="alto"] .mobile-dock, html:root[data-contrast="alto"] .scrollbar-dock,
+html:root[data-contrast="alto"] .side-inner, html:root[data-contrast="alto"] #toast,
+html:root[data-contrast="alto"] .chord-pop, html:root[data-contrast="alto"] .space-nav{
+  background:var(--lg-solid);
+  outline:2px solid var(--lg-ink); outline-offset:-2px;
+}
+
+/* Animaciones reducidas: sin rebotes ni desplazamientos */
+html:root[data-motion="reduced"] *,
+html:root[data-motion="reduced"] *::before,
+html:root[data-motion="reduced"] *::after{
+  animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
+}
+@media (prefers-reduced-motion: reduce){
+  html:root:not([data-motion="full"]) *,
+  html:root:not([data-motion="full"]) *::before,
+  html:root:not([data-motion="full"]) *::after{
+    animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
+  }
 }
 
 /* ═════════ ANIMACIONES CUTE · cada botón con su gracia ═════════
@@ -524,21 +629,24 @@ html:root[data-motion="reduced"] [data-pop], html:root[data-motion="reduced"] [d
 
 /* ═════════ Tipografía tierna · Fraunces con puntas redondeadas (eje SOFT) ═════════ */
 html:root :is(.home-header .greet h1, .topbar h2, .modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, #splash .brand-name, .pr-song h2){
-  font-variation-settings:"SOFT" 100, "WONK" 1; font-optical-sizing:auto; }
+  font-variation-settings:"SOFT" 100, "WONK" 1; font-optical-sizing:auto;
+}
 
 /* ═════════ Cierre sin congelamiento: no se pinta lo que está fuera de pantalla ═════════ */
 html:root .song-grid .card:not(.add-card){ content-visibility:auto; contain-intrinsic-size:auto 250px; }
 html:root .song-grid.list .card:not(.add-card){ contain-intrinsic-size:auto 78px; }
-html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-inner), 0 6px 12px -9px rgba(40,50,120,.3); }
+html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(40,50,120,.28); }
 
 /* ═════════ Regreso: fundido cruzado único (la canción se disuelve sobre el inicio) ═════════ */
 html:root #homeScreen.lg-xfade{ animation:none !important; }
-html:root .lg-xfade-clone{ position:fixed; z-index:60; pointer-events:none; overflow:hidden; margin:0; animation:none !important;
-  background:var(--lg-modal-solid, var(--lg-solid, #1a1e42)); }
+html:root .lg-xfade-clone{
+  position:fixed; z-index:60; pointer-events:none; overflow:hidden; margin:0; animation:none !important;
+  will-change:opacity;
+  background:var(--lg-modal-solid, var(--lg-solid, #1a1e42));
+}
 html:root .lg-xfade-clone *{ animation:none !important; transition:none !important; }
 
-/* ═════════ Correcciones (nov 29) ═════════ */
-/* avatar centrado dentro de su cápsula en móvil: sin el margen negativo y con tamaño igual en ambos lados */
+/* ═════════ Ajustes de interfaz y legibilidad ═════════ */
 @media (max-width:640px){
   html:root .glass-btn.acct.on{ padding:5px; gap:0; width:44px; height:44px; justify-content:center; }
   html:root .glass-btn.acct.on .av-mini{ margin:0; width:32px; height:32px; font-size:17px; flex:none; }
@@ -547,32 +655,20 @@ html:root .lg-xfade-clone *{ animation:none !important; transition:none !importa
 /* una sola animación de entrada al llegar al Cuaderno: solo las tarjetas (no la pantalla entera) */
 html:root #homeScreen, html:root #songScreen{ animation:none !important; }
 html:root .song-grid .card:nth-child(-n+16){ animation:none; }
-html:root .song-grid.enter .card:nth-child(-n+16){ animation:lgPop .5s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 28ms); }
+html:root .song-grid.enter .card:nth-child(-n+16){ animation:lgPop .48s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 26ms); }
 html:root .song-grid.lg-zoom .card{ animation:none !important; }
 /* secciones de la búsqueda */
 html:root .search-head::after{ opacity:.7; }
 /* canciones largas: 2 o 3 columnas en cualquier pantalla con ancho suficiente (app.js decide cuántas) */
-html:root .lyrics-area #songRender[data-cols]{ max-width:none; column-count:var(--cols,1); column-width:auto; column-gap:30px; column-rule:1px solid var(--lg-hair, rgba(255,255,255,.1)); }
+html:root .lyrics-area #songRender[data-cols]{ max-width:none; column-count:var(--cols,1); column-width:auto; column-gap:30px; column-rule:1px solid var(--lg-line); }
 html:root .lyrics-area #songRender[data-cols] .song-line, html:root .lyrics-area #songRender[data-cols] .chorus{ break-inside:avoid; }
 html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area #songRender[data-cols] .section-title{ break-after:avoid; }
 
-/* Celulares y tablets: las ventanas se abren sin desenfocar toda la pantalla (era lo que más pesaba al abrir el menú) */
-@media (hover:none), (pointer:coarse){
-  html:root .modal-veil.open{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; background:rgba(6,8,26,.66); }
-  html:root[data-theme="light"] .modal-veil.open{ background:rgba(20,26,60,.42); }
-  /* ventanas ligeras en celular: borde simple (sin el degradado con máscara), sombra corta y entrada más breve */
-  html:root .modal::before{ display:none; }
-  html:root .modal, html:root[data-theme] .modal.glass{ border:1px solid var(--lg-hair, rgba(255,255,255,.16)); box-shadow:0 12px 28px -12px rgba(0,0,0,.55); transform:translateY(18px) scale(.97); }
-  html:root .modal-veil.open .modal{ transform:none; transition:transform .38s cubic-bezier(.2,.8,.2,1), opacity .25s ease; }
-}
-
-/* ═════════ Controles del navegador según el tema de la app (el meta ya permite oscuro y claro) ═════════ */
+/* ═════════ Controles del navegador según el tema de la app ═════════ */
 html:root[data-theme="dark"]{ color-scheme:dark; }
 html:root[data-theme="light"]{ color-scheme:light; }
 
-/* ═════════ Barra de la canción: acciones secundarias ═════════
-   Escritorio: todo visible como siempre (el contenedor no cuenta: display:contents) y se conserva el orden de antes.
-   Móvil (≤640px): se agrupan en un menú «⋯». Los botones conservan sus id y sus eventos. */
+/* ═════════ Barra de la canción: acciones secundarias ═════════ */
 html:root .more-btn{ display:none; }
 html:root .song-more{ display:contents; }
 html:root #favBtn{ order:1; }
@@ -581,15 +677,14 @@ html:root #spaceBtn, html:root #moveBtn, html:root #exportSongBtn, html:root #ed
   html:root .topbar .controls{ position:relative; }
   html:root .more-btn{ display:inline-flex; order:3; }
   html:root .topbar:has(.more-open){ position:relative; z-index:70; overflow:visible; }
-  html:root[data-theme="light"] .song-more{ border-color:rgba(36,42,96,.16); }
   html:root .controls.more-open .more-btn{ background:var(--lg-tint); }
   html:root .song-more{
     display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:60; min-width:236px; padding:8px;
     flex-direction:column; gap:2px; border-radius:22px; order:4;
-    background:var(--lg-modal-solid, #1a1e42); border:1px solid rgba(255,255,255,.18);
+    background:var(--lg-modal-solid, #1a1e42); border:1px solid var(--lg-line);
     box-shadow:0 18px 36px -14px rgba(0,0,0,.6);
   }
-  html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .28s var(--spring-soft, ease-out) both; transform-origin:100% 0; }
+  html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .26s var(--spring-soft, ease-out) both; transform-origin:100% 0; }
   html:root #songMore .glass-btn.icon-only{
     width:100%; height:46px; padding:0 14px; justify-content:flex-start; gap:12px; border-radius:14px;
     background:transparent; box-shadow:none; border:0; font-size:15px; font-weight:600; color:var(--lg-ink);
@@ -601,43 +696,39 @@ html:root #spaceBtn, html:root #moveBtn, html:root #exportSongBtn, html:root #ed
 }
 @keyframes lgMenuIn{ from{ opacity:0; transform:translateY(-6px) scale(.94); } to{ opacity:1; transform:none; } }
 
-/* ---------- Pulido final (v18): borde especular más nítido y contraste de texto ---------- */
+/* ---------- Contraste de texto en tarjetas y modales ---------- */
 html:root .glass-btn, html:root .card:not(.add-card), html:root .modal.glass{
   --lg-rim-top: rgba(255,255,255,.55);
 }
-html:root[data-theme="dark"] .card:not(.add-card) .title,
+html:root[data-theme="dark"] .card:not(.add-card) .t,
 html:root[data-theme="dark"] .modal.glass{ text-shadow:0 1px 0 rgba(0,0,0,.25); }
-html:root[data-theme="light"] .card:not(.add-card) .title{ color:#14173a; }
-html:root[data-theme="light"] .card:not(.add-card) .meta,
-html:root[data-theme="light"] .card:not(.add-card) .artist{ color:#3b3f6b; }
+html:root[data-theme="light"] .card:not(.add-card) .t{ color:#14173a; }
+html:root[data-theme="light"] .card:not(.add-card) .a{ color:#3b3f6b; }
 html:root[data-contrast="alto"] .glass-btn,
-html:root[data-contrast="alto"] .card:not(.add-card){ border-color:currentColor; }
+html:root[data-contrast="alto"] .card:not(.add-card){ border:1px solid currentColor; }
 
-/* ═════════ Carpetas en vista lista: el título de 2 líneas nunca se recorta ═════════ */
+/* ═════════ Carpetas en vista lista: título y subtítulo limpios ═════════ */
 html:root .song-grid.list .folder-card{
-  height:auto; min-height:64px; padding:12px 12px 12px 58px; align-items:center;
+  height:auto; min-height:60px; padding:10px 12px 10px 58px; align-items:center;
   content-visibility:visible; contain:none; overflow:visible;
 }
-html:root .song-grid.list .folder-card .txt{ padding:1px 0; }
-html:root .song-grid.list .folder-card .t{ line-height:1.28; padding:1px 0; overflow:hidden; }
-html:root .song-grid.list .folder-card .a{ margin-top:3px; line-height:1.3; }
-html:root .song-grid.list .folder-card .glow{ overflow:hidden; }
-
-/* ═════════ Celular: ventanas con fondo translúcido ligero, sin desenfoque y con sombra corta ═════════ */
-@media (hover:none), (pointer:coarse){
-  html:root .modal-veil, html:root .modal-veil.open,
-  html:root .modal, html:root .modal.glass{ -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
-  html:root .modal-veil.open{ background:rgba(6,8,26,.6); }
-  html:root .modal, html:root[data-theme] .modal.glass{ box-shadow:0 8px 18px -10px rgba(0,0,0,.55); }
-  html:root #accountVeil.open .modal{ transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .18s ease; }
+html:root .song-grid.list .folder-card .txt{ min-width:0; padding:1px 0; }
+html:root .song-grid.list .folder-card .t{
+  display:block; -webkit-line-clamp:unset; line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;
+  font-size:15.5px; line-height:1.3; padding:1px 0;
 }
+html:root .song-grid.list .folder-card .a{ margin-top:3px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:10.5px; line-height:1.3; }
+html:root .song-grid.list .folder-card .glow{ overflow:hidden; }
+@media (max-width:640px){ html:root .song-grid.list .folder-card .t{ font-size:15px; } }
 
 /* ═════════ Guía completa de uso ═════════ */
 html:root .guide-modal{ width:min(640px, calc(100vw - 24px)); max-height:min(86vh, 760px); display:flex; flex-direction:column; }
 html:root .guide-modal .modal-body{ overflow-y:auto; -webkit-overflow-scrolling:touch; overscroll-behavior:contain; padding:4px 18px 18px; }
+html:root .guide-modal .modal-body > *{ flex-shrink:0; }
 .gd-chips, .gd-dev{ display:flex; gap:6px; flex-wrap:wrap; margin:8px 0; }
-.gd-chips{ overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; padding-bottom:2px; }
+.gd-chips{ overflow-x:auto; flex-wrap:nowrap; scrollbar-width:none; padding-bottom:2px; min-height:40px; align-items:center; }
 .gd-chips::-webkit-scrollbar{ display:none; }
+.gd-dev{ margin-top:2px; }
 .gd-chip{
   flex:0 0 auto; padding:7px 13px; border-radius:999px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; color:inherit;
   background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); transition:transform .2s var(--spring, ease), background .2s ease;
@@ -656,15 +747,3 @@ html:root[data-theme="light"] .gd-chip{ background:rgba(36,42,96,.06); border-co
 html:root[data-theme="light"] .gd-item{ background:rgba(255,255,255,.6); border-color:rgba(36,42,96,.12); }
 html:root[data-theme="light"] .gd-ic{ background:rgba(36,42,96,.08); }
 @media (max-width:640px){ html:root .guide-modal .modal-body{ padding:2px 14px 14px; } }
-html:root .guide-modal .modal-body > *{ flex-shrink:0; }
-.gd-chips{ min-height:40px; align-items:center; }
-.gd-dev{ margin-top:2px; }
-
-/* Carpetas en lista: título y subtítulo en una línea, con «…» si no caben */
-html:root .song-grid.list .folder-card{ min-height:60px; padding:10px 12px 10px 58px; }
-html:root .song-grid.list .folder-card .txt{ min-width:0; }
-html:root .song-grid.list .folder-card .t{
-  display:block; -webkit-line-clamp:unset; line-clamp:unset; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:15.5px; line-height:1.3;
-}
-html:root .song-grid.list .folder-card .a{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-size:10.5px; }
-@media (max-width:640px){ html:root .song-grid.list .folder-card .t{ font-size:15px; } }
