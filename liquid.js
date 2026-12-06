@@ -1,9 +1,23 @@
-/* Sonarium · Liquid Glass — interacciones elásticas, iconos vectoriales y transiciones en GPU.
-   No depende de app.js: observa cambios puntuales sin bloquear el hilo principal ni forzar reflows. */
+/* Sonarium · Liquid Glass & iOS 27 Motion Engine (JS)
+   Interacciones elásticas, gota líquida en controles segmentados, morphing de navegación e iconos SF Symbols.
+   100% compositor GPU (transform / opacity), cero reflows síncronos en clics. */
 (function () {
   "use strict";
   var GROUPS = ".tabs, .tools-tabs, .lib-tabs, .a11y-seg";
   var ITEMS = ".tab, .tt, .lt, button";
+
+  function motionOK() {
+    var m = document.documentElement.getAttribute("data-motion");
+    if (m === "reduced") return false;
+    if (m !== "full" && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
+    return !document.body.classList.contains("lite");
+  }
+
+  function springVar(name, fallback) {
+    var v = getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+    try { if (v && CSS.supports("transition-timing-function", v)) return v; } catch (e) {}
+    return fallback || "cubic-bezier(.24,1.12,.36,1)";
+  }
 
   function active(g) { return g.querySelector(".on"); }
 
@@ -14,19 +28,31 @@
     var w = el ? el.offsetWidth : 0;
     if (!el || !w) { thumb.style.opacity = "0"; return; }
     var x = el.offsetLeft;
+    var prevX = thumb.__x;
+
     if (instant) {
       if (thumb.__raf) cancelAnimationFrame(thumb.__raf);
+      if (thumb.__wa) { try { thumb.__wa.cancel(); } catch (e) {} thumb.__wa = null; }
       thumb.classList.add("no-anim");
     }
     thumb.style.opacity = "1";
-    /* solo escribe width cuando cambia de verdad: en pestañas iguales solo se anima translate3d (100% GPU) */
     if (thumb.__w === undefined || Math.abs(thumb.__w - w) > 0.5) {
       thumb.__w = w;
       thumb.style.width = w + "px";
     }
-    if (thumb.__x !== x) {
+    if (prevX !== x) {
       thumb.__x = x;
       thumb.style.transform = "translate3d(" + x + "px,0,0)";
+      /* Estiramiento elástico de gota líquida estilo iOS 27 al deslizar entre pestañas */
+      if (!instant && prevX !== undefined && Math.abs(x - prevX) > 2 && thumb.animate && motionOK()) {
+        if (thumb.__wa) { try { thumb.__wa.cancel(); } catch (e) {} }
+        var midX = prevX + (x - prevX) * 0.58;
+        thumb.__wa = thumb.animate([
+          { transform: "translate3d(" + prevX + "px,0,0) scale(1, 1)" },
+          { transform: "translate3d(" + midX + "px,0,0) scale(1.065, 0.94)", offset: 0.36 },
+          { transform: "translate3d(" + x + "px,0,0) scale(1, 1)" }
+        ], { duration: 440, easing: springVar("--spring-bouncy", "cubic-bezier(.32,1.38,.48,1)") });
+      }
     }
     if (instant) {
       thumb.__raf = requestAnimationFrame(function () {
@@ -100,9 +126,7 @@
   }
 
 
-  /* ---- Iconos de controles (estilo SF Symbols: trazo fino, un solo color) ----
-     Sustituyen emojis al inicio del texto de botones y rótulos de la interfaz.
-     Solo actúan sobre controles (SEL), nunca sobre títulos de canciones, carpetas ni letras. */
+  /* ---- Iconos de controles (estilo SF Symbols: trazo fino, un solo color) ---- */
   var I = {
     trash:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
     down:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
@@ -137,12 +161,16 @@
     pause:'<path class="f" d="M8 5h3v14H8zM13 5h3v14h-3z"/>',
     stop:'<path class="f" d="M6.5 6.5h11v11h-11z"/>',
     blackout:'<rect class="f" x="5" y="5" width="14" height="14" rx="3.5"/>',
-    win:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/>'
+    win:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/>',
+    sync:'<path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-4.5h-4.5"/>',
+    bookopen:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',
+    help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.7 1.1c0 1.7-2.3 2.1-2.3 3.5"/><circle class="f" cx="12" cy="17.2" r=".7"/>',
+    share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>'
   };
   var CTRL = {"🗑":"trash","⬇":"down","⬆":"up","📄":"doc","🕒":"clock","🕘":"history","🔤":"text","🎤":"mic","🎙":"mic","🎼":"metro",
     "🌐":"globe","📁":"folder","⏱":"timer","←":"left","🎸":"guitar","📽":"projector","☆":"star","★":"starF","✎":"pencil","↩":"undo",
     "🏠":"home","✕":"x","☀":"sun","🌙":"moon","🔆":"sun","✨":"sparkle","🌓":"contrast","♩":"note","👆":"tap","💾":"save","🔗":"link",
-    "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout"};
+    "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout","⟳":"sync","📖":"bookopen","❔":"help","⇪":"share"};
   var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, " +
             ".pick-item[id^='mobile'], .fchip[data-ffav], .modal-head h3, #stageBar button, .pj-ctl button, .tab, .lt, .mobile-dock button, .card-actions button";
   var IGNORE = ".lyrics-area, .lg-ic, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
@@ -175,7 +203,6 @@
     for (var i = 0; i < list.length; i++) iconize(list[i]);
   }
 
-  /* Observador único y ligero: ignora afinador, metrónomo, letras y contadores en vivo */
   function watchDom() {
     iconizeIn(document.body);
     var iconQueue = new Set(), needScan = false, raf = 0;
@@ -217,44 +244,53 @@
   }
 
 
-  /* ---- Ampliar como al abrir una app en iOS (100% compositor GPU: solo transform y opacity) ---- */
+  /* ---- Coreografía de navegación estilo iOS 27 (SpringBoard Launch & Return + Jerarquía de Carpetas) ---- */
   function zoomNav() {
-    var home = document.getElementById("homeScreen"), song = document.getElementById("songScreen"), grid = document.getElementById("songGrid");
+    var home = document.getElementById("homeScreen"),
+        song = document.getElementById("songScreen"),
+        grid = document.getElementById("songGrid"),
+        songRender = document.getElementById("songRender");
     if (!home || !song || !grid || !song.animate) return;
-    var last = null, songRect = null, wasOpen = false;
+    var last = null, lastSongId = null, songRect = null, wasOpen = false;
 
-    function motionOK() {
-      var m = document.documentElement.getAttribute("data-motion");
-      if (m === "reduced") return false;
-      if (m !== "full" && window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches) return false;
-      return !document.body.classList.contains("lite");
-    }
-    function ease() {
-      var v = getComputedStyle(document.documentElement).getPropertyValue("--spring-soft").trim();
-      try { if (v && CSS.supports("transition-timing-function", v)) return v; } catch (e) {}
-      return "cubic-bezier(.3,1.15,.5,1)";
-    }
     function fresh() { return last && performance.now() - last.t < 700; }
 
+    /* Limpia el atributo direccional de paso entre canciones de un Espacio al terminar */
+    if (songRender) {
+      songRender.addEventListener("animationend", function (e) {
+        if (e.target === songRender && songRender.hasAttribute("data-spdir")) {
+          songRender.removeAttribute("data-spdir");
+        }
+      });
+    }
+
     document.addEventListener("click", function (e) {
+      var crumb = e.target.closest && e.target.closest(".crumb");
+      if (crumb && crumb.tagName === "BUTTON") {
+        last = { rect: null, t: performance.now(), kind: "crumb" };
+        return;
+      }
       var c = e.target.closest && e.target.closest(".song-card, .folder-card");
       if (!c || e.target.closest(".card-actions")) return;
+      var isFolder = c.classList.contains("folder-card");
+      if (!isFolder) lastSongId = c.getAttribute("data-id") || null;
       last = {
-        rect: c.getBoundingClientRect(), t: performance.now(),
-        kind: c.classList.contains("folder-card") ? "folder" : "song"
+        rect: c.getBoundingClientRect(),
+        t: performance.now(),
+        kind: isFolder ? "folder" : "song"
       };
     }, { capture: true, passive: true });
 
     function fromTo(elm, rect) {
       var b = elm.getBoundingClientRect();
       if (!b.width || !b.height) return null;
-      var s = Math.max(rect.width / b.width, 0.14);
+      var s = Math.max(rect.width / b.width, 0.16);
       var dx = rect.left + rect.width / 2 - (b.left + b.width / 2);
       var dy = rect.top + rect.height / 2 - (b.top + b.height / 2);
-      return { s: s, dx: dx, dy: dy };
+      return { s: s, dx: dx, dy: dy, b: b };
     }
 
-    // ---- abrir canción: solo transform + opacity (cero repintado de pantalla completa) ----
+    /* Abrir canción: expansión fluida desde la tarjeta + paralaje sutil en controles */
     function openZoom() {
       if (!motionOK() || !fresh() || last.kind !== "song") return;
       var m = fromTo(song, last.rect);
@@ -262,42 +298,89 @@
       last = null;
       var prev = song.style.overflow;
       song.style.overflow = "hidden";
+      var sp = springVar("--spring", "cubic-bezier(.24,1.12,.36,1)");
       var a = song.animate([
         { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + m.s + ")", opacity: 0 },
-        { opacity: 1, offset: 0.22 },
+        { opacity: 1, offset: 0.18 },
         { transform: "none", opacity: 1 }
-      ], { duration: 500, easing: ease() });
+      ], { duration: 470, easing: sp });
+      var dock = document.getElementById("scrollDock");
+      if (dock && dock.animate) {
+        dock.animate([
+          { transform: "translate3d(-50%, 18px, 0) scale(.92)", opacity: 0 },
+          { transform: "translate3d(-50%, 0, 0) scale(1)", opacity: 1 }
+        ], { duration: 480, easing: sp });
+      }
       a.onfinish = a.oncancel = function () { song.style.overflow = prev; };
     }
 
-    // ---- abrir carpeta: su contenido crece desde la carpeta ----
+    /* Navegar carpetas: hacia adentro crece desde la carpeta; con migas de pan asienta desde arriba */
     function folderZoom() {
-      if (!motionOK() || !fresh() || last.kind !== "folder" || home.style.display === "none") return;
+      if (!motionOK() || !fresh() || home.style.display === "none") return;
+      var kind = last.kind;
+      if (kind !== "folder" && kind !== "crumb") return;
+      var sp = springVar("--spring", "cubic-bezier(.24,1.12,.36,1)");
+      if (kind === "crumb") {
+        last = null;
+        grid.classList.add("lg-zoom");
+        var ac = grid.animate([
+          { transform: "scale(1.035)", opacity: 0 },
+          { transform: "none", opacity: 1 }
+        ], { duration: 340, easing: sp });
+        ac.onfinish = ac.oncancel = function () { grid.classList.remove("lg-zoom"); };
+        return;
+      }
       var m = fromTo(grid, last.rect);
       if (!m) return;
       last = null;
       grid.classList.add("lg-zoom");
       var a = grid.animate([
-        { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + Math.max(m.s, 0.48) + ")", opacity: 0 },
-        { opacity: 1, offset: 0.25 },
+        { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + Math.max(m.s, 0.5) + ")", opacity: 0 },
+        { opacity: 1, offset: 0.22 },
         { transform: "none", opacity: 1 }
-      ], { duration: 460, easing: ease() });
+      ], { duration: 440, easing: sp });
       a.onfinish = a.oncancel = function () { grid.classList.remove("lg-zoom"); };
     }
 
-    // ---- volver: UN solo fundido cruzado sobre el inicio ya dibujado ----
+    /* Volver al Cuaderno: repliegue fluido estilo SpringBoard hacia la tarjeta (si está a la vista) */
     function closeZoom() {
       if (!motionOK() || !songRect) return;
       var c = song.cloneNode(true);
-      // se conservan los id: los estilos de lectura dependen de #songScreen y #songRender
       c.className += " lg-xfade-clone";
       var pr = (song.parentElement || home).getBoundingClientRect();
       c.style.cssText = "display:flex;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px";
       document.body.appendChild(c);
       home.classList.add("lg-xfade");
       grid.classList.add("lg-zoom");
-      var a = c.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 230, easing: "cubic-bezier(.4,0,.2,1)" });
-      a.onfinish = a.oncancel = function () { c.remove(); home.classList.remove("lg-xfade"); grid.classList.remove("lg-zoom"); };
+
+      var endTransform = "scale(0.94)";
+      if (lastSongId && window.CSS && CSS.escape) {
+        var card = grid.querySelector('.song-card[data-id="' + CSS.escape(lastSongId) + '"]');
+        if (card) {
+          var cr = card.getBoundingClientRect();
+          if (cr.width > 0 && cr.bottom > 0 && cr.top < window.innerHeight) {
+            var dx = (cr.left + cr.width / 2 - (pr.left + pr.width / 2)) * 0.34;
+            var dy = (cr.top + cr.height / 2 - (pr.top + pr.height / 2)) * 0.34;
+            endTransform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(0.86)";
+          }
+        }
+      }
+
+      if (home.animate) {
+        home.animate([
+          { transform: "scale(0.98)", opacity: 0.88 },
+          { transform: "none", opacity: 1 }
+        ], { duration: 340, easing: springVar("--spring", "cubic-bezier(.24,1.12,.36,1)") });
+      }
+      var a = c.animate([
+        { transform: "none", opacity: 1 },
+        { transform: endTransform, opacity: 0 }
+      ], { duration: 270, easing: "cubic-bezier(.32,.72,0,1)" });
+      a.onfinish = a.oncancel = function () {
+        c.remove();
+        home.classList.remove("lg-xfade");
+        grid.classList.remove("lg-zoom");
+      };
       songRect = null;
     }
 
@@ -341,7 +424,7 @@
   }
 
 
-  /* ---- Marca en <body> cuando hay una ventana abierta (pausa el fondo) ---- */
+  /* ---- Marca en <body> cuando hay una ventana abierta (activa profundidad iOS 27 y pausa el fondo) ---- */
   function watchModals() {
     var veils = document.querySelectorAll(".modal-veil");
     function sync() { document.body.classList.toggle("lg-modal", !!document.querySelector(".modal-veil.open")); }
@@ -352,7 +435,7 @@
 
   /* Animación al tocar: sin offsetWidth síncrono para respuesta instantánea al clic */
   function popOnTap() {
-    var POP_SEL = "button, .card .fav, .chord-tag, .fchip, .space-chip, .a-chip, .choice-opt, .pick-item, .tab, .tt, .lt";
+    var POP_SEL = "button, .card .fav, .chord-tag, .fchip, .space-chip, .a-chip, .gd-chip, .choice-opt, .pick-item, .tab, .tt, .lt";
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest(POP_SEL);
       if (!b || b.disabled) return;
@@ -367,7 +450,7 @@
       } else {
         b.setAttribute("data-pop", "1");
       }
-      b.__pt = setTimeout(function () { b.removeAttribute("data-pop"); }, 720);
+      b.__pt = setTimeout(function () { b.removeAttribute("data-pop"); }, 680);
     }, { capture: true, passive: true });
   }
 
@@ -415,6 +498,11 @@
       var v = openVeils();
       if (v.length) {
         var top = v[v.length - 1];
+        if (top.id === "nbVeil") {
+          var nbClose = document.getElementById("nbClose");
+          if (nbClose) nbClose.click(); else top.classList.remove("open");
+          return;
+        }
         top.dispatchEvent(new MouseEvent("click", { bubbles: true }));
         if (top.classList.contains("open")) top.classList.remove("open");
         return;
@@ -488,7 +576,6 @@
     songMore();
     var gEl = document.getElementById("greeting");
     if (gEl) new MutationObserver(fixGreeting).observe(gEl, { childList: true, characterData: true, subtree: true });
-    // los modales ocultos miden 0: se recolocan al abrir
     document.addEventListener("transitionend", function (e) {
       if (e.target.classList && e.target.classList.contains("modal-veil")) scan(e.target);
     });

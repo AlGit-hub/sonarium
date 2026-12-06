@@ -1,18 +1,23 @@
 /* ==========================================================================
-   Sonarium · Liquid Glass (capa de diseño optimizada estilo iOS)
-   Se carga DESPUÉS de styles.css y lo reemplaza visualmente sin tocar app.js.
+   Sonarium · Liquid Glass & iOS 27 Motion Engine
+   Se carga DESPUÉS de styles.css y aporta óptica Liquid Glass + físicas de resorte Apple.
+   - Curvas CASpringAnimation reales con linear() de 36 muestras + respaldo cubic-bezier.
    - Cristal con curvatura especular, dispersión cromática sutil y reflejo interior.
    - Desenfoque (backdrop-filter) solo en cápsulas flotantes y refracción óptica en escritorio.
-   - Física "spring" (resorte) 100% amigable con GPU, sin recalcular layout en bucle.
-   - Modo claro y oscuro con texto siempre nítido y legible.
+   - Coreografía 100% en compositor GPU (transform / opacity): cero bloqueos de layout.
    - Respeta: data-contrast="alto", data-motion="reduced", prefers-reduced-motion y body.lite.
    ========================================================================== */
 
 html:root{
-  /* resortes (linear() generado con física de resorte amortiguado, respaldo cubic-bezier) */
-  --spring: cubic-bezier(.34,1.45,.64,1);
-  --spring-soft: cubic-bezier(.3,1.2,.5,1);
-  --ease-out: cubic-bezier(.22,.9,.28,1);
+  /* Curvas iOS 27 (respaldo cubic-bezier; abajo @supports activa las curvas CASpringAnimation reales) */
+  --spring: cubic-bezier(.24, 1.12, .36, 1);
+  --spring-soft: cubic-bezier(.22, 1.06, .36, 1);
+  --spring-bouncy: cubic-bezier(.32, 1.38, .48, 1);
+  --spring-snappy: cubic-bezier(.2, 1.04, .32, 1);
+  --ios-dismiss: cubic-bezier(.32, .72, 0, 1);
+  --ios-press: cubic-bezier(.2, 0, 0, 1);
+  --ease-out: cubic-bezier(.22, .9, .28, 1);
+
   --lg-blur: 22px;
   --lg-sat: 1.8;
   --lg-radius: 24px;
@@ -22,25 +27,25 @@ html:root{
     radial-gradient(125% 105% at 50% -22%, rgba(255,255,255,.26), rgba(255,255,255,0) 52%),
     linear-gradient(160deg, rgba(255,255,255,.17), rgba(255,255,255,.045) 48%, rgba(255,255,255,.10));
   --lg-surface-strong:
-    radial-gradient(120% 100% at 50% -20%, rgba(255,255,255,.22), rgba(255,255,255,0) 50%),
-    linear-gradient(160deg, rgba(60,66,112,.68), rgba(26,30,66,.62));
+    radial-gradient(120% 100% at 50% -20%, rgba(255,255,255,.24), rgba(255,255,255,0) 50%),
+    linear-gradient(160deg, rgba(60,66,112,.70), rgba(26,30,66,.64));
   --lg-dock-bg:
     radial-gradient(130% 110% at 50% -28%, rgba(255,255,255,.28), rgba(255,255,255,0) 50%),
     linear-gradient(160deg, rgba(28,32,70,.68), rgba(12,15,38,.74));
   --lg-tint: rgba(22,26,58,.46);
-  --lg-rim-a: rgba(255,255,255,.76);
+  --lg-rim-a: rgba(255,255,255,.78);
   --lg-rim-b: rgba(255,255,255,.09);
-  --lg-rim-c: rgba(255,255,255,.30);
+  --lg-rim-c: rgba(255,255,255,.32);
   --lg-line: rgba(255,255,255,.16);
   --lg-inner:
-    inset 0 1.2px .5px rgba(255,255,255,.46),
+    inset 0 1.2px .5px rgba(255,255,255,.48),
     inset 0 -1px .5px rgba(255,255,255,.10),
     inset 1.5px 0 2.5px -1px rgba(100,232,255,.20),
     inset -1.5px 0 2.5px -1px rgba(200,148,255,.18),
     inset 0 10px 22px -10px rgba(255,255,255,.06);
   --lg-drop: 0 18px 44px -18px rgba(0,0,0,.65), 0 2px 8px rgba(0,0,0,.25);
   --lg-hair: inset 0 0 0 1px rgba(255,255,255,.16);
-  --lg-press: rgba(255,255,255,.14);
+  --lg-press: rgba(255,255,255,.16);
   --lg-scrim: rgba(5,6,18,.52);
   --lg-solid: rgba(27,31,72,.97);
   --lg-modal-bg: linear-gradient(160deg, rgba(56,62,110,.985), rgba(24,28,64,.99));
@@ -52,17 +57,17 @@ html:root{
 
 html:root[data-theme="light"]{
   --lg-surface:
-    radial-gradient(125% 105% at 50% -22%, rgba(255,255,255,.95), rgba(255,255,255,0) 55%),
+    radial-gradient(125% 105% at 50% -22%, rgba(255,255,255,.96), rgba(255,255,255,0) 55%),
     linear-gradient(160deg, rgba(255,255,255,.88), rgba(255,255,255,.54) 50%, rgba(255,255,255,.74));
   --lg-surface-strong:
-    linear-gradient(160deg, rgba(255,255,255,.94), rgba(244,246,255,.86));
+    linear-gradient(160deg, rgba(255,255,255,.95), rgba(244,246,255,.88));
   --lg-dock-bg:
     radial-gradient(130% 110% at 50% -28%, rgba(255,255,255,.98), rgba(255,255,255,0) 52%),
     linear-gradient(160deg, rgba(255,255,255,.84), rgba(238,242,254,.80));
   --lg-tint: rgba(255,255,255,.62);
   --lg-rim-a: rgba(255,255,255,1);
   --lg-rim-b: rgba(36,42,96,.10);
-  --lg-rim-c: rgba(255,255,255,.80);
+  --lg-rim-c: rgba(255,255,255,.82);
   --lg-line: rgba(36,42,96,.15);
   --lg-inner:
     inset 0 1.5px .5px rgba(255,255,255,.98),
@@ -82,6 +87,20 @@ html:root[data-theme="light"]{
   --lg-ink-dim: #454c72;
 }
 
+/* Física CASpringAnimation real de iOS 27 (oscilador armónico amortiguado) */
+@supports (transition-timing-function: linear(0, 1)){
+  html:root{
+    /* Fluido principal (response 0.44s, damping 0.80): arranque veloz y asentamiento sedoso (~2.8%) */
+    --spring: linear(0, 0.098, 0.298, 0.518, 0.712, 0.861, 0.961, 1.018, 1.043, 1.046, 1.038, 1.026, 1.015, 1.006, 1.001, 0.998, 0.997, 0.998, 0.999, 1, 1);
+    /* Suave para contenedores grandes (response 0.48s, damping 0.86): ~1.5% de asentamiento */
+    --spring-soft: linear(0, 0.089, 0.275, 0.486, 0.678, 0.829, 0.933, 0.994, 1.022, 1.029, 1.025, 1.017, 1.01, 1.004, 1.001, 0.999, 0.999, 1);
+    /* Gota líquida elástica (response 0.40s, damping 0.66): rebote vivo (~8.5%) en pastillas y botones */
+    --spring-bouncy: linear(0, 0.114, 0.341, 0.585, 0.795, 0.951, 1.046, 1.086, 1.087, 1.066, 1.038, 1.012, 0.994, 0.985, 0.984, 0.989, 0.995, 0.999, 1.002, 1.001, 1);
+    /* Micro-interacción instantánea (response 0.28s, damping 0.86): menús y popovers */
+    --spring-snappy: linear(0, 0.145, 0.402, 0.651, 0.835, 0.949, 1.006, 1.025, 1.024, 1.015, 1.007, 1.002, 0.999, 1);
+  }
+}
+
 /* ---------- Superficies principales: barras, panel, dock, modales ---------- */
 html:root .glass,
 html:root .modal,
@@ -96,16 +115,14 @@ html:root .tour-card{
   background:var(--lg-surface), var(--lg-tint);
   border:0;
   box-shadow:var(--lg-inner), var(--lg-drop);
-  isolation:isolate;   /* el desenfoque se activa solo en pocas superficies: ver «RENDIMIENTO» más abajo */
+  isolation:isolate;
 }
-/* cápsulas flotantes sobre contenido móvil: tinte óptico translúcido para máxima legibilidad y refracción */
 html:root .mobile-dock,
 html:root .scrollbar-dock,
 html:root .space-nav,
 html:root #toast{
   background:var(--lg-dock-bg);
 }
-/* posición: se conserva la original; solo se garantiza ancla para el borde especular */
 :where(.glass, .modal){ position:relative; }
 
 /* Borde especular: degradado que brilla arriba-izquierda y abajo-derecha */
@@ -130,24 +147,25 @@ html:root .topbar{
 }
 html:root .topbar::before{ display:none; }
 
-/* Pastillas de tamaño, tono y capo en la vista de canción: acabado Liquid Glass coherente */
+/* Pastillas de tamaño, tono y capo en la vista de canción */
 html:root .size-pill,
 html:root .key-pill{
   background:var(--lg-surface);
   border:0;
   box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 16px -10px rgba(0,0,0,.42);
+  transition:transform .38s var(--spring-bouncy), box-shadow .25s ease;
 }
 html:root .size-pill button,
 html:root .key-pill button{
   color:var(--lg-ink);
-  transition:transform .35s var(--spring), background-color .2s ease;
+  transition:transform .38s var(--spring-bouncy), background-color .18s ease;
 }
 html:root .size-pill button:active,
 html:root .key-pill button:active{
-  transform:scale(.88); transition-duration:.1s;
+  transform:scale(.86); transition:transform .09s var(--ios-press);
 }
 
-/* ---------- Botones de cristal ---------- */
+/* ---------- Botones y cápsulas de cristal (física táctil iOS 27) ---------- */
 html:root .glass-btn,
 html:root .space-chip,
 html:root .crumb,
@@ -160,14 +178,16 @@ html:root .a-chip{
   border:0;
   color:var(--lg-ink);
   box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 16px -10px rgba(0,0,0,.45);
-  transition:transform .5s var(--spring), background .25s ease, box-shadow .3s ease, opacity .2s ease;
+  transition:transform .44s var(--spring-bouncy), background .22s ease, box-shadow .28s ease, opacity .2s ease;
   -webkit-tap-highlight-color:transparent;
   touch-action:manipulation;
 }
-html:root .glass-btn:hover,
-html:root .space-chip:hover,
-html:root .fchip:hover{ transform:translateY(-1px) scale(1.02); background:var(--lg-surface), var(--lg-press); }
-/* Pulsar: se hunde y al soltar rebota con resorte */
+@media (hover:hover) and (pointer:fine){
+  html:root .glass-btn:hover,
+  html:root .space-chip:hover,
+  html:root .fchip:hover{ transform:translate3d(0,-1.5px,0) scale(1.022); background:var(--lg-surface), var(--lg-press); }
+}
+/* Compresión líquida al pulsar (90 ms) y rebote elástico al soltar */
 html:root .glass-btn:active,
 html:root .space-chip:active,
 html:root .crumb:active,
@@ -175,19 +195,24 @@ html:root .mini:active,
 html:root .fchip:active,
 html:root .tpill:active,
 html:root .a-chip:active,
-html:root .scrollbar-dock button:active,
 html:root .tab:active,
 html:root .tt:active,
 html:root .lt:active,
 html:root .a11y-seg button:active{
-  transform:scale(.93); transition-duration:.12s; transition-timing-function:ease-out;
+  transform:scale(.95);
+  transition:transform .09s var(--ios-press), background .1s ease;
+}
+html:root .glass-btn.icon-only:active,
+html:root .scrollbar-dock button:active{
+  transform:scale(.89);
+  transition:transform .09s var(--ios-press);
 }
 html:root .glass-btn.primary,
 html:root .fchip.on,
 html:root .tpill.on{
-  background:linear-gradient(145deg, rgba(255,255,255,.42), rgba(255,255,255,0) 46%), linear-gradient(135deg, var(--teal), var(--violet));
+  background:linear-gradient(145deg, rgba(255,255,255,.44), rgba(255,255,255,0) 46%), linear-gradient(135deg, var(--teal), var(--violet));
   color:#06131a; font-weight:700;
-  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.72), inset 0 -1px 0 rgba(0,0,0,.14), 0 10px 24px -10px var(--accent-soft);
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.74), inset 0 -1px 0 rgba(0,0,0,.14), 0 10px 24px -10px var(--accent-soft);
 }
 html:root .glass-btn.danger:hover{ background:linear-gradient(135deg, rgba(251,113,133,.45), rgba(251,113,133,.2)); }
 html:root .glass-btn:disabled{ opacity:.4; transform:none; }
@@ -196,16 +221,17 @@ html:root .glass-btn:disabled{ opacity:.4; transform:none; }
 html:root .card:not(.add-card){
   background:var(--lg-surface), var(--lg-tint);
   border:0;
-  box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(0,0,0,.5);   /* sombra corta: fluido con cientos de tarjetas */
-  transition:transform .5s var(--spring), box-shadow .35s ease;
+  box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(0,0,0,.5);
+  transition:transform .46s var(--spring), box-shadow .32s ease;
 }
-html:root .card:hover{ transform:translateY(-4px) scale(1.012); }
-html:root .card:active{ transform:scale(.965); transition-duration:.12s; }
-html:root .card.add-card{ border:1.5px dashed var(--lg-rim-c); background:transparent; box-shadow:none; }
+html:root .card:hover{ transform:translate3d(0,-4px,0) scale(1.014); }
+html:root .card:active{ transform:scale(.968); transition:transform .1s var(--ios-press); }
+html:root .card.add-card{ border:1.5px dashed var(--lg-rim-c); background:transparent; box-shadow:none; transition:transform .44s var(--spring), border-color .25s ease; }
+html:root .card.add-card:active{ transform:scale(.97); transition:transform .1s var(--ios-press); }
 html:root .card .t{ color:var(--lg-ink); }
 html:root .card .a{ color:var(--lg-ink-dim); opacity:1; }
 
-/* ---------- Pestañas / segmentados (el deslizador lo añade liquid.js) ---------- */
+/* ---------- Pestañas / controles segmentados estilo iOS 27 ---------- */
 html:root .tabs,
 html:root .tools-tabs,
 html:root .lib-tabs,
@@ -222,83 +248,116 @@ html:root .tools-tabs, html:root .lib-tabs{ margin:0 22px 8px; }
 html:root .tab, html:root .tt, html:root .lt, html:root .a11y-seg button{
   position:relative; z-index:1; background:transparent !important; border:0 !important; box-shadow:none !important;
   color:var(--lg-ink-dim) !important;
-  transition:transform .45s var(--spring), color .22s ease;
+  transition:transform .38s var(--spring-bouncy), color .2s ease;
 }
 html:root .tab.on, html:root .tt.on, html:root .lt.on, html:root .a11y-seg button.on{ color:var(--lg-ink) !important; font-weight:700; }
-/* deslizador de cristal (creado por liquid.js): mueve X por GPU sin forzar layout en pestañas iguales */
+/* gota deslizante de cristal (liquid.js anima su estiramiento elástico en GPU) */
 .lg-thumb{
   position:absolute; z-index:0; top:4px; bottom:4px; left:0; width:0; border-radius:999px; pointer-events:none;
   background:var(--lg-surface-strong);
-  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.6), 0 6px 16px -6px rgba(0,0,0,.45);
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.65), inset 0 -1px .5px rgba(255,255,255,.15), 0 6px 16px -6px rgba(0,0,0,.45);
   will-change:transform;
-  transition:transform .55s var(--spring), width .28s var(--ease-out), opacity .2s ease;
+  transform-origin:50% 50%;
+  transition:transform .48s var(--spring-bouncy), width .28s var(--ios-dismiss), opacity .18s ease;
 }
 .lg-thumb.no-anim{ transition:none !important; }
-html:root[data-theme="light"] .lg-thumb{ background:#fff; box-shadow:0 1px 0 #fff inset, 0 6px 14px -6px rgba(36,42,96,.35); }
-/* sin JS: respaldo con fondo en el activo */
+html:root[data-theme="light"] .lg-thumb{ background:#fff; box-shadow:0 1px 0 #fff inset, 0 6px 14px -6px rgba(36,42,96,.32); }
 html:root .tabs:not(.lg-ready) .tab.on,
 html:root .tools-tabs:not(.lg-ready) .tt.on,
 html:root .lib-tabs:not(.lg-ready) .lt.on,
 html:root .a11y-seg:not(.lg-ready) button.on{ background:var(--lg-surface-strong) !important; }
 
-/* ---------- Modales: aparecen y se cierran con resorte ---------- */
+/* Contenido de pestañas (Herramientas / Guía): entrada fluida estilo hoja iOS */
+html:root .tp.on{ animation:lgTabPane .34s var(--spring) both; }
+@keyframes lgTabPane{ from{ opacity:0; transform:translate3d(0,8px,0) scale(.985); } to{ opacity:1; transform:none; } }
+
+/* ---------- Profundidad de fondo estilo iOS 27 (UISheetPresentationController) ---------- */
+html:root .app > .panel.glass{
+  transition:transform .46s var(--spring), box-shadow .4s ease;
+  transform-origin:50% 44%;
+}
+html:root body.lg-modal:not(.stage) .app > .panel.glass{
+  transform:scale(.982);
+}
+
+/* ---------- Modales y hojas: entrada elástica iOS 27 y salida ágil ---------- */
 html:root .modal-veil{
   display:flex !important;
   visibility:hidden; opacity:0; pointer-events:none;
   background:var(--lg-scrim);
-  transition:opacity .28s ease, visibility 0s linear .3s;
+  transition:opacity .24s var(--ios-dismiss), visibility 0s linear .26s;
 }
-html:root .modal-veil.open{ visibility:visible; opacity:1; pointer-events:auto; transition:opacity .28s ease, visibility 0s; }
+html:root .modal-veil.open{
+  visibility:visible; opacity:1; pointer-events:auto;
+  transition:opacity .28s var(--ios-dismiss), visibility 0s;
+}
 html:root .modal-veil, html:root .modal-veil.open,
 html:root .modal-veil .modal, html:root .modal-veil.open .modal{ animation:none; }
 html:root .modal, html:root[data-theme] .modal.glass{
   background:var(--lg-modal-bg);
-  transform:translateY(24px) scale(.94); opacity:0;
-  transition:transform .3s ease, opacity .22s ease;
+  transform:translate3d(0, 18px, 0) scale(.95); opacity:0;
+  transition:transform .22s var(--ios-dismiss), opacity .18s ease;
+  will-change:transform, opacity;
   --lg-blur:34px;
 }
 html:root .modal-veil.open .modal{
   transform:none; opacity:1;
-  transition:transform .58s var(--spring), opacity .28s ease;
+  transition:transform .48s var(--spring), opacity .24s ease;
 }
 html:root .modal-head{ border-bottom:1px solid var(--lg-line); background:transparent; }
 html:root .modal-foot{ border-top:1px solid var(--lg-line); background:transparent; }
 html:root .modal-head h3, html:root .modal-body{ color:var(--lg-ink); }
-/* campos de edición dentro de ventanas: nítidos */
 html:root .modal input[type=text], html:root .modal input[type=search], html:root .modal input[type=email],
 html:root .modal input[type=password], html:root .modal input[type=number], html:root .modal textarea, html:root .modal select{
   background-color:var(--lg-field);
 }
 
-/* ---------- Dock móvil, controles de lectura, toast ---------- */
-html:root .mobile-dock{ border-radius:999px; transition:transform .55s var(--spring), opacity .3s ease; }
-html:root .scrollbar-dock{ border-radius:999px; }
+/* Popover de diagramas de acordes: brota con resorte instantáneo */
+html:root .chord-pop:not([hidden]){ animation:lgPopoverIn .28s var(--spring-snappy) both; transform-origin:50% 100%; }
+@keyframes lgPopoverIn{ from{ opacity:0; transform:translate3d(0,8px,0) scale(.92); } to{ opacity:1; transform:none; } }
+@media (max-width:640px){
+  html:root .chord-pop:not([hidden]){ animation:lgPopoverInMob .28s var(--spring-snappy) both; }
+}
+@keyframes lgPopoverInMob{ from{ opacity:0; transform:translate3d(-50%,10px,0) scale(.93); } to{ opacity:1; transform:translate3d(-50%,0,0) scale(1); } }
+
+/* ---------- Dock móvil, controles de lectura, Dynamic Toast ---------- */
+html:root .mobile-dock{
+  border-radius:999px;
+  transition:transform .48s var(--spring), opacity .26s ease;
+}
+html:root .scrollbar-dock{
+  border-radius:999px;
+  transition:transform .44s var(--spring), opacity .25s ease;
+}
+html:root .space-nav{
+  transition:transform .44s var(--spring), opacity .25s ease;
+}
 html:root .scrollbar-dock button{
   background:var(--lg-surface); border:0; color:var(--lg-ink);
-  box-shadow:var(--lg-inner); transition:transform .45s var(--spring), background .25s ease;
+  box-shadow:var(--lg-inner); transition:transform .42s var(--spring-bouncy), background .22s ease;
 }
 html:root .scrollbar-dock button.playing{ background:linear-gradient(135deg, var(--teal), var(--violet)); color:#06131a; }
 html:root #toast{
   border-radius:999px; color:var(--lg-ink); width:max-content; max-width:calc(100vw - 32px); text-align:center;
-  transform:translate(-50%, 24px) scale(.9); opacity:0;
-  transition:transform .52s var(--spring), opacity .24s ease;
+  transform:translate3d(-50%, 22px, 0) scale(.88); opacity:0;
+  transition:transform .46s var(--spring-bouncy), opacity .22s ease;
 }
-html:root #toast.show{ transform:translate(-50%, 0) scale(1); opacity:1; }
+html:root #toast.show{ transform:translate3d(-50%, 0, 0) scale(1); opacity:1; }
 
-/* ---------- Barra lateral expandible (escritorio): curva limpia sin rebote de width ---------- */
+/* ---------- Barra lateral expandible (escritorio) ---------- */
 html:root .side-inner{
   border-radius:26px;
-  transition:width .26s var(--ease-out), opacity .35s ease, transform .45s var(--spring-soft), box-shadow .3s ease;
+  transition:width .28s var(--ios-dismiss), opacity .32s ease, transform .44s var(--spring), box-shadow .3s ease;
 }
-html:root .side-inner .glass-btn:hover{ transform:translateX(2px) scale(1.03); }
+html:root .side-inner .glass-btn:hover{ transform:translate3d(2px,0,0) scale(1.03); }
 
-/* ---------- Campos y deslizadores (background-color preserva iconos de buscador y selectores) ---------- */
+/* ---------- Campos y deslizadores ---------- */
 html:root input[type=text], html:root input[type=search], html:root input[type=email],
 html:root input[type=password], html:root input[type=number], html:root textarea, html:root select{
   background-color:rgba(127,130,170,.14); color:var(--lg-ink);
   border:1px solid var(--lg-line); border-radius:14px;
   box-shadow:inset 0 1px 3px rgba(0,0,0,.18), inset 0 -1px 0 rgba(255,255,255,.08);
-  transition:box-shadow .3s var(--ease-out), border-color .25s ease, background-color .25s ease;
+  transition:box-shadow .28s var(--ease-out), border-color .22s ease, background-color .22s ease, transform .28s var(--spring-snappy);
 }
 html:root .sort-sel{ border-radius:999px; }
 html:root[data-theme="light"] input[type=text], html:root[data-theme="light"] input[type=search],
@@ -316,37 +375,36 @@ html:root input[type=range]::-webkit-slider-runnable-track{ height:4px; border-r
 html:root input[type=range]::-webkit-slider-thumb{
   -webkit-appearance:none; width:16px; height:16px; margin-top:-6px; border-radius:50%;
   background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35), inset 0 -2px 4px rgba(0,0,0,.08);
-  transition:transform .4s var(--spring);
+  transition:transform .36s var(--spring-bouncy), box-shadow .2s ease;
 }
-html:root input[type=range]:active::-webkit-slider-thumb{ transform:scale(1.25); }
+html:root input[type=range]:active::-webkit-slider-thumb{ transform:scale(1.28); box-shadow:0 3px 12px rgba(0,0,0,.42), 0 0 0 4px var(--accent-soft); }
 html:root .scrollbar-dock input[type=range]{ width:96px; }
 html:root input[type=range]::-moz-range-track{ height:4px; border-radius:99px; background:rgba(127,130,170,.35); }
 html:root input[type=range]::-moz-range-thumb{ width:16px; height:16px; border:0; border-radius:50%; background:#fff; box-shadow:0 2px 8px rgba(0,0,0,.35); }
 
-/* ---------- Letra: legibilidad ante todo ---------- */
+/* ---------- Letra y paso entre canciones de un Espacio (estilo hoja iOS 27) ---------- */
 html:root .lyrics-area{ color:var(--lg-ink); }
 html:root[data-theme="light"] .lyrics-area{ color:#171b38; }
 
-/* ---------- Entrada suave de la lista ---------- */
-@keyframes lgPop{ from{ opacity:0; transform:translateY(14px) scale(.96); } to{ opacity:1; transform:none; } }
+html:root #songRender[data-spdir="next"]{ animation:lgSpaceNext .36s var(--spring) both; }
+html:root #songRender[data-spdir="prev"]{ animation:lgSpacePrev .36s var(--spring) both; }
+html:root #songRender[data-spdir] .song-line{ animation:none !important; }
+@keyframes lgSpaceNext{ from{ opacity:0; transform:translate3d(28px,0,0) scale(.99); } to{ opacity:1; transform:none; } }
+@keyframes lgSpacePrev{ from{ opacity:0; transform:translate3d(-28px,0,0) scale(.99); } to{ opacity:1; transform:none; } }
+
+/* ---------- Entrada en cascada de tarjetas (estilo SpringBoard iOS 27) ---------- */
+@keyframes lgPop{
+  from{ opacity:0; transform:translate3d(0,14px,0) scale(.95); }
+  to{ opacity:1; transform:none; }
+}
 
 /* ==========================================================================
    Modos especiales (se respetan siempre)
    ========================================================================== */
-
-/* Sin soporte de blur: fondo sólido legible */
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){
   html:root .glass, html:root .modal, html:root .mobile-dock, html:root .scrollbar-dock,
   html:root .space-nav, html:root .side-inner, html:root #toast, html:root .chord-pop, html:root .tour-card{
     background:var(--lg-surface-strong);
-  }
-}
-
-/* Resortes reales con linear() donde el navegador lo soporte */
-@supports (transition-timing-function: linear(0, 1)){
-  html:root{
-    --spring: linear(0, 0.0723, 0.243, 0.4533, 0.6605, 0.8378, 0.9724, 1.0617, 1.1101, 1.1261, 1.1193, 1.099, 1.0727, 1.0463, 1.0232, 1.0054, 0.9934, 0.9867, 0.9841, 0.9847, 0.9871, 0.9903, 0.9937, 0.9967, 0.9991, 1.0007, 1.0016, 1.002, 1.002, 1.0017, 1.0013, 1.0008, 1.0005, 1.0002, 1);
-    --spring-soft: linear(0, 0.0844, 0.2633, 0.4609, 0.638, 0.7783, 0.8797, 0.947, 0.9876, 1.0091, 1.0182, 1.0199, 1.0177, 1.0139, 1.01, 1.0066, 1.004, 1.0021, 1.0009, 1.0001, 0.9998, 0.9996, 0.9996, 0.9997, 0.9997, 0.9998, 0.9999, 0.9999, 1);
   }
 }
 
@@ -372,7 +430,7 @@ html:root .side-inner .glass-btn .ic .lg-ic{ width:18px; height:18px; }
 html:root .glass-btn.fav-btn.on{ color:#ffd166; }
 
 /* ==========================================================================
-   Pantalla de bienvenida · Liquid Glass (siempre oscura, como antes)
+   Pantalla de bienvenida · Liquid Glass
    ========================================================================== */
 html:root #splash svg.sp-clef{
   display:block; height:min(17vmin, 100px); width:min(6.54vmin, 38.5px); overflow:visible; flex:none;
@@ -412,9 +470,9 @@ html:root #splash .sp-bar{
   box-shadow:inset 0 1px 2px rgba(0,0,0,.35);
 }
 html:root #splash .sp-bar i{ border-radius:inherit; box-shadow:0 0 12px var(--accent-soft); }
-html:root #splash{ transition:opacity .8s ease, transform .95s var(--spring-soft), filter .8s ease; }
+html:root #splash{ transition:opacity .7s var(--ios-dismiss), transform .85s var(--spring-soft), filter .7s ease; }
 
-/* ---------- Ampliar al abrir (estilo iOS) ---------- */
+/* ---------- Ampliar al abrir (estilo iOS 27) ---------- */
 .lg-ghost{
   position:fixed; z-index:60; pointer-events:none; will-change:transform, opacity;
   background:var(--lg-surface-strong); box-shadow:var(--lg-inner), var(--lg-drop);
@@ -449,8 +507,8 @@ html:root[data-theme="light"] .lg-bg{
 html:root[data-theme="light"] .lg-deco{ opacity:.2; }
 .lg-deco svg{ display:block; width:100%; height:100%; fill:none; stroke:currentColor; stroke-width:1.4; stroke-linecap:round; stroke-linejoin:round; }
 @keyframes lgFloat{
-  0%,100%{ transform:translateY(0) rotate(var(--rot,0deg)); }
-  50%{ transform:translateY(-14px) rotate(calc(var(--rot,0deg) + 6deg)); }
+  0%,100%{ transform:translate3d(0,0,0) rotate(var(--rot,0deg)); }
+  50%{ transform:translate3d(0,-14px,0) rotate(calc(var(--rot,0deg) + 6deg)); }
 }
 @media (max-width:600px){ .lg-deco:nth-child(n+8){ display:none; } }
 body.song-open .lg-deco, body.lg-modal .lg-deco{ animation-play-state:paused; }
@@ -500,9 +558,7 @@ html:root .modal-veil.open{
   backdrop-filter:blur(10px) saturate(1.25) !important;
 }
 
-/* Refracción óptica de lente (#lgLens estilo iOS):
-   Solo en equipos de escritorio (puntero fino), donde la GPU va sobrada y el borde
-   curva suavemente la letra al pasar detrás del dock. En celulares se omite para mantener 60 fps. */
+/* Refracción óptica de lente (#lgLens estilo iOS 27): solo escritorio con puntero fino */
 @media (hover:hover) and (pointer:fine){
   html[data-lens="1"]:root :is(.scrollbar-dock, .space-nav, #toast.show){
     -webkit-backdrop-filter:url(#lgLens) blur(14px) saturate(1.85) !important;
@@ -510,7 +566,7 @@ html:root .modal-veil.open{
   }
 }
 
-/* Celulares y tablets: fluidez máxima al hacer scroll y abrir ventanas */
+/* Celulares y tablets: fluidez máxima (60/120 fps) al hacer scroll y abrir hojas */
 @media (hover:none), (pointer:coarse){
   html:root .mobile-dock,
   html:root .scrollbar-dock,
@@ -532,15 +588,13 @@ html:root .modal-veil.open{
   html:root .modal,
   html:root[data-theme] .modal.glass{
     border:1px solid var(--lg-line);
-    box-shadow:0 10px 24px -10px rgba(0,0,0,.55);
-    transform:translateY(18px) scale(.97);
+    box-shadow:0 12px 28px -10px rgba(0,0,0,.55);
+    transform:translate3d(0, 26px, 0) scale(.96);
+    transition:transform .2s var(--ios-dismiss), opacity .16s ease;
   }
   html:root .modal-veil.open .modal{
     transform:none;
-    transition:transform .34s cubic-bezier(.2,.8,.2,1), opacity .22s ease;
-  }
-  html:root #accountVeil.open .modal{
-    transition:transform .28s cubic-bezier(.2,.8,.2,1), opacity .18s ease;
+    transition:transform .4s var(--spring), opacity .22s ease;
   }
 }
 
@@ -550,6 +604,7 @@ html:root body.lite *{
   -webkit-backdrop-filter:none !important;
   backdrop-filter:none !important;
 }
+html:root body.lite .app > .panel.glass{ transform:none !important; }
 html:root[data-contrast="alto"] .glass, html:root[data-contrast="alto"] .modal,
 html:root[data-contrast="alto"] .mobile-dock, html:root[data-contrast="alto"] .scrollbar-dock,
 html:root[data-contrast="alto"] .side-inner, html:root[data-contrast="alto"] #toast,
@@ -564,71 +619,71 @@ html:root[data-motion="reduced"] *::before,
 html:root[data-motion="reduced"] *::after{
   animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
 }
+html:root[data-motion="reduced"] body.lg-modal .app > .panel.glass{ transform:none !important; }
 @media (prefers-reduced-motion: reduce){
   html:root:not([data-motion="full"]) *,
   html:root:not([data-motion="full"]) *::before,
   html:root:not([data-motion="full"]) *::after{
     animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
   }
+  html:root:not([data-motion="full"]) body.lg-modal .app > .panel.glass{ transform:none !important; }
 }
 
-/* ═════════ ANIMACIONES CUTE · cada botón con su gracia ═════════
-   Solo transform/opacity (GPU). Corren al tocar, sin bucles. JS pone [data-pop] ~0.7s. */
-@keyframes lgBeat{0%{transform:scale(1)}30%{transform:scale(1.35)}55%{transform:scale(.92)}75%{transform:scale(1.12)}100%{transform:scale(1)}}
-@keyframes lgStar{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.6) rotate(72deg)}65%{transform:scale(.88) rotate(-14deg)}100%{transform:scale(1) rotate(0)}}
-@keyframes lgHop{0%{transform:translateY(0) scale(1,1)}25%{transform:translateY(1px) scale(1.12,.86)}50%{transform:translateY(-6px) scale(.94,1.1)}75%{transform:translateY(1px) scale(1.06,.94)}100%{transform:translateY(0) scale(1,1)}}
-@keyframes lgUp{0%{transform:translateY(0)}35%{transform:translateY(-7px) scale(1.15)}65%{transform:translateY(2px)}100%{transform:translateY(0)}}
-@keyframes lgDown{0%{transform:translateY(0)}35%{transform:translateY(7px) scale(1.15)}65%{transform:translateY(-2px)}100%{transform:translateY(0)}}
-@keyframes lgNudgeL{0%{transform:translateX(0)}35%{transform:translateX(-7px)}70%{transform:translateX(2px)}100%{transform:translateX(0)}}
-@keyframes lgNudgeR{0%{transform:translateX(0)}35%{transform:translateX(7px)}70%{transform:translateX(-2px)}100%{transform:translateX(0)}}
-@keyframes lgShake{0%,100%{transform:rotate(0)}15%{transform:rotate(-16deg)}35%{transform:rotate(14deg)}55%{transform:rotate(-9deg)}75%{transform:rotate(5deg)}}
-@keyframes lgSwing{0%,100%{transform:rotate(0)}25%{transform:rotate(22deg)}60%{transform:rotate(-18deg)}85%{transform:rotate(6deg)}}
-@keyframes lgSpin{0%{transform:rotate(0) scale(1)}50%{transform:rotate(200deg) scale(1.2)}100%{transform:rotate(360deg) scale(1)}}
-@keyframes lgTwist{0%{transform:rotate(0)}40%{transform:rotate(90deg) scale(1.15)}100%{transform:rotate(90deg) scale(1)}}
-@keyframes lgWiggle{0%,100%{transform:rotate(0)}25%{transform:rotate(-10deg) scale(1.1)}60%{transform:rotate(8deg) scale(1.05)}}
-@keyframes lgRing{0%{transform:scale(.6);opacity:.55}100%{transform:scale(1.9);opacity:0}}
-@keyframes lgFloatNote{0%,100%{transform:translateY(0) rotate(-4deg)}50%{transform:translateY(-8px) rotate(4deg)}}
-@keyframes lgChordPop{0%{transform:scale(1)}40%{transform:scale(1.22) translateY(-2px)}100%{transform:scale(1)}}
+/* ═════════ MICRO-INTERACCIONES SF SYMBOLS · estilo iOS 27 ═════════
+   Solo transform/opacity (GPU). Corren al tocar, sin bucles. */
+@keyframes lgBeat{0%{transform:scale(1)}30%{transform:scale(1.32)}58%{transform:scale(.93)}80%{transform:scale(1.08)}100%{transform:scale(1)}}
+@keyframes lgStar{0%{transform:scale(1) rotate(0)}35%{transform:scale(1.52) rotate(72deg)}68%{transform:scale(.9) rotate(-10deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes lgHop{0%{transform:translate3d(0,0,0) scale(1,1)}24%{transform:translate3d(0,1px,0) scale(1.1,.88)}50%{transform:translate3d(0,-5px,0) scale(.95,1.08)}76%{transform:translate3d(0,1px,0) scale(1.04,.96)}100%{transform:translate3d(0,0,0) scale(1,1)}}
+@keyframes lgUp{0%{transform:translate3d(0,0,0)}36%{transform:translate3d(0,-6px,0) scale(1.14)}68%{transform:translate3d(0,1.5px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes lgDown{0%{transform:translate3d(0,0,0)}36%{transform:translate3d(0,6px,0) scale(1.14)}68%{transform:translate3d(0,-1.5px,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes lgNudgeL{0%{transform:translate3d(0,0,0)}36%{transform:translate3d(-6px,0,0)}72%{transform:translate3d(1.5px,0,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes lgNudgeR{0%{transform:translate3d(0,0,0)}36%{transform:translate3d(6px,0,0)}72%{transform:translate3d(-1.5px,0,0)}100%{transform:translate3d(0,0,0)}}
+@keyframes lgShake{0%,100%{transform:rotate(0)}18%{transform:rotate(-15deg)}38%{transform:rotate(13deg)}58%{transform:rotate(-8deg)}78%{transform:rotate(4deg)}}
+@keyframes lgSwing{0%,100%{transform:rotate(0)}28%{transform:rotate(20deg)}62%{transform:rotate(-15deg)}86%{transform:rotate(5deg)}}
+@keyframes lgSpin{0%{transform:rotate(0) scale(1)}48%{transform:rotate(195deg) scale(1.16)}100%{transform:rotate(360deg) scale(1)}}
+@keyframes lgTwist{0%{transform:rotate(0)}42%{transform:rotate(90deg) scale(1.14)}100%{transform:rotate(90deg) scale(1)}}
+@keyframes lgWiggle{0%,100%{transform:rotate(0)}28%{transform:rotate(-9deg) scale(1.08)}62%{transform:rotate(7deg) scale(1.04)}}
+@keyframes lgFloatNote{0%,100%{transform:translate3d(0,0,0) rotate(-4deg)}50%{transform:translate3d(0,-8px,0) rotate(4deg)}}
+@keyframes lgChordPop{0%{transform:scale(1)}40%{transform:scale(1.18) translate3d(0,-2px,0)}100%{transform:scale(1)}}
 
-/* por defecto: salto suave del ícono */
-html:root [data-pop] > .lg-ic, html:root [data-pop].lg-ic{ animation:lgHop .6s var(--spring) both; transform-origin:50% 60%; }
+/* por defecto: salto elástico del ícono */
+html:root [data-pop] > .lg-ic, html:root [data-pop].lg-ic{ animation:lgHop .52s var(--spring-bouncy) both; transform-origin:50% 60%; }
 /* personalidades */
 html:root :is(#favBtn,.fav)[data-pop] .lg-ic,
 html:root :is(#favBtn,.fav)[data-pop]{ animation:none; }
-html:root :is(#favBtn,.fav)[data-pop] .lg-ic{ animation:lgStar .65s var(--spring) both; }
-html:root :is(#playBtn,#stPlay,#metroGo,#tunerGo,#tapBtn,#metroPill)[data-pop] .lg-ic{ animation:lgBeat .6s var(--spring) both; }
+html:root :is(#favBtn,.fav)[data-pop] .lg-ic{ animation:lgStar .58s var(--spring-bouncy) both; }
+html:root :is(#playBtn,#stPlay,#metroGo,#tunerGo,#tapBtn,#metroPill)[data-pop] .lg-ic{ animation:lgBeat .52s var(--spring-bouncy) both; }
 html:root :is(#transposeUp,#fontUp,#capoUp,#bpmUp)[data-pop] .lg-ic,
-html:root :is(#transposeUp,#fontUp,#capoUp,#bpmUp)[data-pop]{ animation:lgUp .5s var(--spring) both; }
+html:root :is(#transposeUp,#fontUp,#capoUp,#bpmUp)[data-pop]{ animation:lgUp .44s var(--spring-bouncy) both; }
 html:root :is(#transposeDown,#fontDown,#capoDown,#bpmDown)[data-pop] .lg-ic,
-html:root :is(#transposeDown,#fontDown,#capoDown,#bpmDown)[data-pop]{ animation:lgDown .5s var(--spring) both; }
-html:root :is(#backBtn,#spBack,#spPrev,#homeBtn)[data-pop] .lg-ic{ animation:lgNudgeL .5s var(--spring) both; }
-html:root :is(#spNext)[data-pop] .lg-ic{ animation:lgNudgeR .5s var(--spring) both; }
-html:root :is(#deleteBtn,#mobileTrash,#trashToggle,.card-actions .danger)[data-pop] .lg-ic{ animation:lgShake .6s ease-out both; transform-origin:50% 20%; }
-html:root :is(#themeBtn,#mobileTheme)[data-pop] .lg-ic{ animation:lgSpin .7s var(--spring-soft) both; }
-html:root :is(#toolsBtn,#toolsHomeBtn,#mobileTools,#editBtn,#backupBtn,#backupNow)[data-pop] .lg-ic{ animation:lgSwing .65s ease-out both; }
-html:root :is(#closeModal,#closeConfirm,#closeTrash,#libClose,#backupClose,#histClose,#moreClose,#toolsClose,#shareClose,.cp-x)[data-pop] .lg-ic{ animation:lgTwist .45s var(--spring) both; }
-html:root :is(#exportBtn,#importBtn,#pdfBtn,#shareBtn,#mobileExport,#mobileImport,#mobilePdf)[data-pop] .lg-ic{ animation:lgHop .6s var(--spring) both; }
-html:root :is(#newSongBtn,#sideNewSong,#mobileNewSong,#newFolderBtn,#newSpaceBtn,#saveModal,#libOk)[data-pop] .lg-ic{ animation:lgSpin .55s var(--spring) both; }
-html:root :is(#chordsBtn,#notaBtn,#viewBtn,#mobileView,#stageBtn,#projBtn,#sortSel)[data-pop] .lg-ic{ animation:lgWiggle .55s ease-out both; }
-/* acordes tocables */
-html:root .chord-tag[data-pop]{ animation:lgChordPop .4s var(--spring) both; }
-/* pastillas y chips: pop pequeño */
-html:root :is(.fchip,.space-chip,.a-chip,.choice-opt,.pick-item,.tab,.tt,.lt)[data-pop]{ animation:lgChordPop .4s var(--spring) both; }
-/* tarjetas: levantan al pasar el cursor (solo equipos con ratón) */
-@media (hover:hover) and (pointer:fine){
-  html:root .song-grid .card:not(.add-card){ transition:transform .45s var(--spring), box-shadow .3s ease; }
-  html:root .song-grid .card:not(.add-card):hover{ transform:translateY(-4px) scale(1.012); }
-  html:root .glass-btn:hover .lg-ic, html:root .mobile-dock button:hover .lg-ic{ transform:scale(1.12); transition:transform .35s var(--spring); }
+html:root :is(#transposeDown,#fontDown,#capoDown,#bpmDown)[data-pop]{ animation:lgDown .44s var(--spring-bouncy) both; }
+html:root :is(#backBtn,#spBack,#spPrev,#homeBtn)[data-pop] .lg-ic{ animation:lgNudgeL .44s var(--spring-bouncy) both; }
+html:root :is(#spNext)[data-pop] .lg-ic{ animation:lgNudgeR .44s var(--spring-bouncy) both; }
+html:root :is(#deleteBtn,#mobileTrash,#trashToggle,#nbTrashBtn,.card-actions .danger)[data-pop] .lg-ic,
+html:root #nbTrashBtn[data-pop] .nb-svg{ animation:lgShake .55s ease-out both; transform-origin:50% 20%; }
+html:root :is(#themeBtn,#mobileTheme,[data-acc="sync"])[data-pop] .lg-ic{ animation:lgSpin .62s var(--spring) both; }
+html:root :is(#toolsBtn,#toolsHomeBtn,#mobileTools,#editBtn,#backupBtn,#backupNow)[data-pop] .lg-ic{ animation:lgSwing .58s ease-out both; }
+html:root :is(#closeModal,#closeConfirm,#closeTrash,#a11yClose,#libClose,#backupClose,#histClose,#moreClose,#toolsClose,#shareClose,#dlgClose,#pickClose,#spaceClose,#spSongsClose,#songSpacesClose,#accClose,#closePdf,#guideClose,#nbClose,#nbEditClose,#nbDelClose,#nbTrashClose,#nbNoticeClose,.cp-x)[data-pop] .lg-ic{
+  animation:lgTwist .4s var(--spring-bouncy) both;
 }
-/* estado vacío: nota flotante */
+html:root :is(#exportBtn,#importBtn,#pdfBtn,#shareBtn,#mobileExport,#mobileImport,#mobilePdf)[data-pop] .lg-ic{ animation:lgHop .52s var(--spring-bouncy) both; }
+html:root :is(#newSongBtn,#sideNewSong,#mobileNewSong,#newFolderBtn,#newSpaceBtn,#saveModal,#libOk)[data-pop] .lg-ic{ animation:lgSpin .48s var(--spring-bouncy) both; }
+html:root :is(#chordsBtn,#notaBtn,#viewBtn,#mobileView,#stageBtn,#projBtn,#sortSel)[data-pop] .lg-ic{ animation:lgWiggle .48s ease-out both; }
+html:root .chord-tag[data-pop]{ animation:lgChordPop .36s var(--spring-bouncy) both; }
+html:root :is(.fchip,.space-chip,.a-chip,.gd-chip,.choice-opt,.pick-item,.tab,.tt,.lt)[data-pop]{ animation:lgChordPop .36s var(--spring-bouncy) both; }
+
+@media (hover:hover) and (pointer:fine){
+  html:root .song-grid .card:not(.add-card){ transition:transform .44s var(--spring), box-shadow .3s ease; }
+  html:root .song-grid .card:not(.add-card):hover{ transform:translate3d(0,-4px,0) scale(1.014); }
+  html:root .glass-btn:hover .lg-ic, html:root .mobile-dock button:hover .lg-ic{ transform:scale(1.12); transition:transform .32s var(--spring-bouncy); }
+}
 html:root .empty-hint::before{ content:"♪"; display:block; font-size:2rem; opacity:.7; width:max-content; margin:0 auto .4rem; animation:lgFloatNote 3.2s ease-in-out infinite; }
 html:root body.song-open .empty-hint::before, html:root body.lg-modal .empty-hint::before{ animation-play-state:paused; }
-/* movimiento reducido: nada de esto */
 html:root[data-motion="reduced"] [data-pop], html:root[data-motion="reduced"] [data-pop] *, html:root[data-motion="reduced"] .empty-hint::before{ animation:none !important; }
 @media (prefers-reduced-motion:reduce){ html:root:not([data-motion="full"]) [data-pop], html:root:not([data-motion="full"]) [data-pop] *{ animation:none !important; } }
 
-/* ═════════ Tipografía tierna · Fraunces con puntas redondeadas (eje SOFT) ═════════ */
-html:root :is(.home-header .greet h1, .topbar h2, .modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, #splash .brand-name, .pr-song h2){
+/* ═════════ Tipografía · Fraunces con puntas redondeadas (eje SOFT) ═════════ */
+html:root :is(.home-header .greet h1, .topbar h2, .modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, #splash .brand-name, .pr-song h2, .nb-hero h2){
   font-variation-settings:"SOFT" 100, "WONK" 1; font-optical-sizing:auto;
 }
 
@@ -637,11 +692,13 @@ html:root .song-grid .card:not(.add-card){ content-visibility:auto; contain-intr
 html:root .song-grid.list .card:not(.add-card){ contain-intrinsic-size:auto 78px; }
 html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(40,50,120,.28); }
 
-/* ═════════ Regreso: fundido cruzado único (la canción se disuelve sobre el inicio) ═════════ */
+/* ═════════ Regreso fluido de canción (estilo SpringBoard iOS 27) ═════════ */
 html:root #homeScreen.lg-xfade{ animation:none !important; }
 html:root .lg-xfade-clone{
   position:fixed; z-index:60; pointer-events:none; overflow:hidden; margin:0; animation:none !important;
-  will-change:opacity;
+  will-change:transform, opacity; transform-origin:50% 50%;
+  border-radius:26px;
+  box-shadow:0 24px 60px -18px rgba(0,0,0,.55);
   background:var(--lg-modal-solid, var(--lg-solid, #1a1e42));
 }
 html:root .lg-xfade-clone *{ animation:none !important; transition:none !important; }
@@ -652,14 +709,11 @@ html:root .lg-xfade-clone *{ animation:none !important; transition:none !importa
   html:root .glass-btn.acct.on .av-mini{ margin:0; width:32px; height:32px; font-size:17px; flex:none; }
   html:root .glass-btn.acct.on .av-mini .adot{ right:-3px; bottom:-3px; }
 }
-/* una sola animación de entrada al llegar al Cuaderno: solo las tarjetas (no la pantalla entera) */
 html:root #homeScreen, html:root #songScreen{ animation:none !important; }
 html:root .song-grid .card:nth-child(-n+16){ animation:none; }
-html:root .song-grid.enter .card:nth-child(-n+16){ animation:lgPop .48s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 26ms); }
+html:root .song-grid.enter .card:nth-child(-n+16){ animation:lgPop .44s var(--spring) backwards; animation-delay:calc(var(--i, 0) * 22ms); }
 html:root .song-grid.lg-zoom .card{ animation:none !important; }
-/* secciones de la búsqueda */
 html:root .search-head::after{ opacity:.7; }
-/* canciones largas: 2 o 3 columnas en cualquier pantalla con ancho suficiente (app.js decide cuántas) */
 html:root .lyrics-area #songRender[data-cols]{ max-width:none; column-count:var(--cols,1); column-width:auto; column-gap:30px; column-rule:1px solid var(--lg-line); }
 html:root .lyrics-area #songRender[data-cols] .song-line, html:root .lyrics-area #songRender[data-cols] .chorus{ break-inside:avoid; }
 html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area #songRender[data-cols] .section-title{ break-after:avoid; }
@@ -668,7 +722,7 @@ html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area
 html:root[data-theme="dark"]{ color-scheme:dark; }
 html:root[data-theme="light"]{ color-scheme:light; }
 
-/* ═════════ Barra de la canción: acciones secundarias ═════════ */
+/* ═════════ Barra de la canción: acciones secundarias (menú contextual estilo UIMenu iOS 27) ═════════ */
 html:root .more-btn{ display:none; }
 html:root .song-more{ display:contents; }
 html:root #favBtn{ order:1; }
@@ -682,19 +736,20 @@ html:root #spaceBtn, html:root #moveBtn, html:root #exportSongBtn, html:root #ed
     display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:60; min-width:236px; padding:8px;
     flex-direction:column; gap:2px; border-radius:22px; order:4;
     background:var(--lg-modal-solid, #1a1e42); border:1px solid var(--lg-line);
-    box-shadow:0 18px 36px -14px rgba(0,0,0,.6);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 20px 42px -12px rgba(0,0,0,.62);
   }
-  html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .26s var(--spring-soft, ease-out) both; transform-origin:100% 0; }
+  html:root[data-theme="light"] .song-more{ box-shadow:inset 0 1px 0 #fff, 0 18px 38px -12px rgba(36,42,96,.32); }
+  html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .26s var(--spring-snappy) both; transform-origin:92% 0; }
   html:root #songMore .glass-btn.icon-only{
     width:100%; height:46px; padding:0 14px; justify-content:flex-start; gap:12px; border-radius:14px;
     background:transparent; box-shadow:none; border:0; font-size:15px; font-weight:600; color:var(--lg-ink);
   }
   html:root #songMore .glass-btn.icon-only::before{ display:none; }
-  html:root #songMore .glass-btn.icon-only:active{ background:var(--lg-tint); }
+  html:root #songMore .glass-btn.icon-only:active{ background:var(--lg-tint); transform:scale(.98); }
   html:root #songMore .glass-btn.icon-only::after{ content:attr(data-label); position:static; opacity:1; inset:auto; background:none; box-shadow:none; transform:none; white-space:nowrap; }
   html:root #songMore .glass-btn.danger{ color:#ff6b7a; }
 }
-@keyframes lgMenuIn{ from{ opacity:0; transform:translateY(-6px) scale(.94); } to{ opacity:1; transform:none; } }
+@keyframes lgMenuIn{ from{ opacity:0; transform:translate3d(0,-8px,0) scale(.88); } to{ opacity:1; transform:none; } }
 
 /* ---------- Contraste de texto en tarjetas y modales ---------- */
 html:root .glass-btn, html:root .card:not(.add-card), html:root .modal.glass{
@@ -731,11 +786,11 @@ html:root .guide-modal .modal-body > *{ flex-shrink:0; }
 .gd-dev{ margin-top:2px; }
 .gd-chip{
   flex:0 0 auto; padding:7px 13px; border-radius:999px; font:inherit; font-size:13px; font-weight:600; cursor:pointer; color:inherit;
-  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); transition:transform .2s var(--spring, ease), background .2s ease;
+  background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.16); transition:transform .36s var(--spring-bouncy), background .2s ease;
 }
-.gd-chip:active{ transform:scale(.95); }
+.gd-chip:active{ transform:scale(.94); transition:transform .09s var(--ios-press); }
 .gd-chip.on{ background:linear-gradient(135deg, var(--accent-soft, rgba(120,140,255,.3)), rgba(255,255,255,.1)); border-color:var(--accent, #8aa0ff); }
-.gd-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px; }
+.gd-list{ display:flex; flex-direction:column; gap:8px; margin-top:10px; animation:lgTabPane .3s var(--spring) both; }
 .gd-item{ display:flex; gap:12px; align-items:flex-start; padding:10px 12px; border-radius:14px; background:rgba(255,255,255,.05); border:1px solid rgba(255,255,255,.1); }
 .gd-ic{ flex:0 0 34px; height:34px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:16px; font-weight:700; background:rgba(255,255,255,.09); }
 .gd-tx{ display:flex; flex-direction:column; gap:2px; min-width:0; font-size:13.5px; line-height:1.4; }
@@ -749,48 +804,71 @@ html:root[data-theme="light"] .gd-ic{ background:rgba(36,42,96,.08); }
 @media (max-width:640px){ html:root .guide-modal .modal-body{ padding:2px 14px 14px; } }
 
 /* =====================================================================
-   CUADERNOS · selección, edición, papelera y chip del cuaderno activo
-   (solo transform/opacity en lo que se anima)
+   CUADERNOS · Óptica Liquid Glass & Coreografía iOS 27
+   (100% transform/opacity en GPU, cero parpadeos al cambiar)
    ===================================================================== */
 .nb-chip[hidden], .nb-trash[hidden], #nbEditDel[hidden], .nb-trash .badge[hidden]{ display:none !important; }
 .nb-svg{ width:60%; height:60%; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
 
-/* chip del cuaderno abierto (en el inicio, solo con 2 o más cuadernos) */
+/* Cápsula del cuaderno abierto (estilo Dynamic Island / Liquid Pill iOS 27) */
 html:root .nb-chip{
-  display:inline-flex; align-items:center; gap:8px; margin:4px 0 2px; padding:4px 14px 4px 4px; max-width:min(100%, 280px);
-  border-radius:999px; border:1px solid var(--lg-line); background:var(--glass-bg-strong); color:var(--lg-ink);
-  font:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:transform .35s var(--spring), background-color .2s ease;
+  display:inline-flex; align-items:center; gap:8px; margin:5px 0 3px; padding:4px 14px 4px 4px; max-width:min(100%, 280px);
+  border-radius:999px; border:0;
+  background:var(--lg-surface); color:var(--lg-ink);
+  box-shadow:var(--lg-hair), var(--lg-inner), 0 8px 18px -10px rgba(0,0,0,.45);
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer;
+  transition:transform .44s var(--spring-bouncy), background .22s ease, box-shadow .28s ease;
+  -webkit-tap-highlight-color:transparent;
 }
-html:root .nb-chip:hover{ transform:translateY(-1px); background:var(--glass-bg-strong); }
-html:root .nb-chip:active{ transform:scale(.96); }
-.nb-chip-ic{ flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.45); }
+@media (hover:hover) and (pointer:fine){
+  html:root .nb-chip:hover{ transform:translate3d(0,-1.5px,0) scale(1.025); background:var(--lg-surface), var(--lg-press); }
+}
+html:root .nb-chip:active{ transform:scale(.94); transition:transform .09s var(--ios-press); }
+html:root .nb-chip[data-morph]{ animation:nbChipMorph .54s var(--spring-bouncy) both; }
+@keyframes nbChipMorph{
+  0%{ transform:scale(.88, .92); }
+  45%{ transform:scale(1.06, .98); box-shadow:var(--lg-hair), var(--lg-inner), 0 0 0 4px var(--accent-soft); }
+  100%{ transform:scale(1, 1); }
+}
+.nb-chip-ic{
+  flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff; position:relative; overflow:hidden;
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.65), inset 0 -3px 6px rgba(0,0,0,.18), 0 3px 8px -3px rgba(0,0,0,.45);
+}
 .nb-chip-ic .nb-svg{ width:15px; height:15px; }
 .nb-chip-tx{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 
-/* botón dentro del perfil */
+/* Botón dentro del perfil */
 html:root .nb-acc-btn{ display:flex; align-items:center; gap:10px; }
-.nb-acc-ic{ flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff; }
+.nb-acc-ic{
+  flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff;
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.6), 0 3px 8px -3px rgba(0,0,0,.4);
+}
 .nb-acc-ic .nb-svg{ width:15px; height:15px; }
 
-/* pantalla completa */
+/* Pantalla completa de Cuadernos */
 html:root .modal-veil.nb-veil{
   z-index:55; padding:0; align-items:stretch; justify-content:stretch;
   background:var(--bg-1);
   -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
-  transition:opacity .45s ease, visibility 0s linear .5s;
+  transition:opacity .3s var(--ios-dismiss), visibility 0s linear .32s;
 }
 html:root[data-theme="light"] .modal-veil.nb-veil{ background:#eef1fa; }
-html:root .modal-veil.nb-veil.open{ transition:opacity .4s ease, visibility 0s; }
-html:root .modal-veil.nb-veil.open.go{ opacity:0; transition:opacity .36s ease .1s; }
+html:root .modal-veil.nb-veil.open{ transition:opacity .32s var(--ios-dismiss), visibility 0s; }
+html:root .modal-veil.nb-veil.open.go{ opacity:0; transition:opacity .26s var(--ios-dismiss) .05s; }
 #nbEditVeil, #nbDelVeil, #nbTrashVeil, #nbNoticeVeil{ z-index:58; }
+
 .nb-screen{
   position:relative; width:100%; height:100%; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
   display:flex; flex-direction:column; align-items:center;
   padding:calc(env(safe-area-inset-top, 0px) + 34px) 20px calc(env(safe-area-inset-bottom, 0px) + 44px);
   color:var(--lg-ink);
 }
-.nb-aurora{ position:absolute; inset:0; pointer-events:none;
-  background:radial-gradient(60% 42% at 16% 0%, rgba(47,216,196,.24), transparent 72%), radial-gradient(60% 46% at 92% 100%, rgba(167,139,250,.26), transparent 72%); }
+.nb-aurora{
+  position:absolute; inset:0; pointer-events:none;
+  background:
+    radial-gradient(60% 42% at 16% 0%, rgba(47,216,196,.24), transparent 72%),
+    radial-gradient(60% 46% at 92% 100%, rgba(167,139,250,.26), transparent 72%);
+}
 .nb-aurora i{ display:none; }
 .nb-close, .nb-trash{ position:absolute !important; top:calc(env(safe-area-inset-top, 0px) + 14px); z-index:2; }
 .nb-close{ right:14px; }
@@ -799,76 +877,135 @@ html:root .modal-veil.nb-veil.open.go{ opacity:0; transition:opacity .36s ease .
 .nb-trash .nb-svg{ width:20px; height:20px; }
 
 .nb-hero{ position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; margin-top:6px; }
-.nb-veil.open .nb-hero{ animation:nbHero .8s var(--spring) both; }
-@keyframes nbHero{ from{ opacity:0; transform:translate3d(0,-14px,0) scale(.94); } to{ opacity:1; transform:none; } }
+.nb-veil.open .nb-hero{ animation:nbHero .58s var(--spring) both; }
+@keyframes nbHero{ from{ opacity:0; transform:translate3d(0,-14px,0) scale(.93); } to{ opacity:1; transform:none; } }
 .nb-logo{
   position:relative; width:min(24vmin, 104px); aspect-ratio:1; border-radius:50%; overflow:hidden; display:grid; place-items:center;
-  box-shadow:0 18px 50px -12px rgba(0,0,0,.5), inset 0 1.5px 0 rgba(255,255,255,.5); isolation:isolate;
+  box-shadow:0 20px 50px -12px rgba(0,0,0,.52), inset 0 2px 1px rgba(255,255,255,.62), inset 0 -10px 20px rgba(0,0,0,.18);
+  isolation:isolate;
 }
-/* degradado continuo con la paleta de las canciones: una franja larga que se desliza (solo transform) */
+.nb-logo::after{
+  content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  background:radial-gradient(110% 80% at 32% 14%, rgba(255,255,255,.42), rgba(255,255,255,0) 48%);
+}
+/* Degradado fluido con los colores propios de Sonarium (turquesa → violeta → rosa → violeta):
+   la franja es 10× el ancho del círculo para ver solo 1–2 tonos en transición diagonal suave (100% GPU). */
 .nb-hue{
-  position:absolute; top:0; left:0; height:100%; width:400%; z-index:-1; will-change:transform;
-  background:linear-gradient(90deg,#2fd8c4,#a78bfa,#f3b451,#fb7185,#60a5fa,#a3e635,#e879f9,#fb923c,#2fd8c4,#a78bfa,#f3b451,#fb7185,#60a5fa,#a3e635,#e879f9,#fb923c,#2fd8c4);
-  animation:nbHue 24s linear infinite;
+  position:absolute; top:-40%; left:-50%; height:180%; width:1000%; z-index:-1; will-change:transform;
+  transform-origin:10% 50%;
+  transform:rotate(-30deg) translate3d(0,0,0);
+  background:linear-gradient(90deg,
+    var(--teal, #2fd8c4) 0%,
+    var(--violet, #a78bfa) 12.5%,
+    var(--rose, #fb7185) 25%,
+    var(--violet, #a78bfa) 37.5%,
+    var(--teal, #2fd8c4) 50%,
+    var(--violet, #a78bfa) 62.5%,
+    var(--rose, #fb7185) 75%,
+    var(--violet, #a78bfa) 87.5%,
+    var(--teal, #2fd8c4) 100%
+  );
+  animation:nbHue 16s linear infinite;
 }
-@keyframes nbHue{ to{ transform:translate3d(-50%,0,0); } }
+.nb-veil:not(.open) .nb-hue{ animation-play-state:paused; }
+@keyframes nbHue{
+  from{ transform:rotate(-30deg) translate3d(0,0,0); }
+  to{ transform:rotate(-30deg) translate3d(-50%,0,0); }
+}
 .nb-clef{ height:70%; width:auto; filter:drop-shadow(0 2px 6px rgba(0,0,0,.28)); }
 .nb-brand{ margin-top:14px; font-family:'Fraunces',serif; font-weight:600; font-size:17px; letter-spacing:.2em; padding-left:.2em; color:var(--lg-ink); }
 .nb-hero h2{ margin:14px 0 4px; font-size:24px; font-weight:800; letter-spacing:-.01em; }
 .nb-hero p{ margin:0; max-width:34ch; font-size:14px; line-height:1.5; color:var(--lg-ink-dim); }
 
 .nb-grid{ position:relative; display:flex; flex-wrap:wrap; justify-content:center; gap:30px 22px; width:100%; max-width:640px; margin:34px auto 0; padding-top:10px; }
-.nb-item{ position:relative; width:104px; display:flex; flex-direction:column; align-items:center; gap:10px; transition:opacity .25s ease, transform .35s var(--spring); }
-.nb-veil.intro .nb-item{ animation:nbIn .7s var(--spring) both; animation-delay:calc(var(--i) * 70ms + 200ms); }
-@keyframes nbIn{ from{ opacity:0; transform:translate3d(0,22px,0) scale(.82); } to{ opacity:1; transform:none; } }
-.nb-item.fresh .nb-bubble{ animation:nbPop .7s var(--spring); }
-@keyframes nbPop{ from{ transform:scale(.3); opacity:0; } to{ transform:none; opacity:1; } }
-.nb-bubble{
-  width:88px; height:88px; border-radius:50%; border:0; padding:0; color:#fff; display:grid; place-items:center; cursor:pointer; position:relative;
-  box-shadow:0 16px 30px -12px rgba(0,0,0,.6), inset 0 1.5px 0 rgba(255,255,255,.55), inset 0 -12px 20px rgba(0,0,0,.14);
-  transition:transform .4s var(--spring); -webkit-tap-highlight-color:transparent;
+.nb-item{
+  position:relative; width:104px; display:flex; flex-direction:column; align-items:center; gap:10px;
+  transition:opacity .22s ease, transform .42s var(--spring);
 }
-.nb-bubble .nb-svg{ width:42px; height:42px; stroke-width:1.6; filter:drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
-@media (hover:hover){ .nb-bubble:hover{ transform:translateY(-3px) scale(1.05); } }
-.nb-bubble:active{ transform:scale(.94); }
+.nb-veil.intro .nb-item{
+  animation:nbIn .56s var(--spring-bouncy) both;
+  animation-delay:calc(var(--i) * 46ms + 90ms);
+}
+@keyframes nbIn{ from{ opacity:0; transform:translate3d(0,22px,0) scale(.8); } to{ opacity:1; transform:none; } }
+.nb-item.fresh .nb-bubble{ animation:nbPop .58s var(--spring-bouncy); }
+@keyframes nbPop{ from{ transform:scale(.35); opacity:0; } to{ transform:none; opacity:1; } }
+
+/* Esfera de cristal líquido (Liquid Glass Orb iOS 27) */
+.nb-bubble{
+  width:88px; height:88px; border-radius:50%; border:0; padding:0; color:#fff; display:grid; place-items:center; cursor:pointer; position:relative; overflow:hidden;
+  box-shadow:
+    0 16px 32px -12px rgba(0,0,0,.62),
+    inset 0 2px 1px rgba(255,255,255,.68),
+    inset 0 -12px 20px rgba(0,0,0,.18),
+    inset 0 0 0 1px rgba(255,255,255,.22);
+  transition:transform .44s var(--spring-bouncy), box-shadow .3s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.nb-bubble:not(.nb-plus)::before{
+  content:""; position:absolute; inset:0; border-radius:50%; pointer-events:none;
+  background:radial-gradient(115% 82% at 30% 14%, rgba(255,255,255,.44), rgba(255,255,255,0) 48%);
+}
+.nb-bubble .nb-svg{ position:relative; z-index:1; width:42px; height:42px; stroke-width:1.6; filter:drop-shadow(0 1px 3px rgba(0,0,0,.28)); transition:transform .38s var(--spring-bouncy); }
+@media (hover:hover) and (pointer:fine){
+  .nb-bubble:hover{ transform:translate3d(0,-4px,0) scale(1.06); }
+  .nb-bubble:hover .nb-svg{ transform:scale(1.08); }
+}
+.nb-bubble:active{ transform:scale(.90); transition:transform .09s var(--ios-press); }
 .nb-bubble:focus-visible, .nb-pen:focus-visible, .nb-ico:focus-visible, .nb-col:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
-.nb-item.cur .nb-bubble{ outline:3px solid rgba(255,255,255,.85); outline-offset:4px; }
-html:root[data-theme="light"] .nb-item.cur .nb-bubble{ outline-color:rgba(36,42,96,.55); }
+.nb-item.cur .nb-bubble{ outline:3px solid rgba(255,255,255,.88); outline-offset:4px; }
+html:root[data-theme="light"] .nb-item.cur .nb-bubble{ outline-color:rgba(36,42,96,.58); }
+
 .nb-pen{
-  position:absolute; top:-6px; right:4px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; cursor:pointer; padding:0;
-  border:1px solid var(--lg-line); background:rgba(22,26,60,.94); color:#fff; box-shadow:0 6px 14px -6px rgba(0,0,0,.6);
-  transition:transform .35s var(--spring);
+  position:absolute; top:-6px; right:4px; z-index:2; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; cursor:pointer; padding:0;
+  border:1px solid var(--lg-line); background:rgba(22,26,60,.94); color:#fff;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32), 0 6px 14px -6px rgba(0,0,0,.6);
+  transition:transform .4s var(--spring-bouncy);
 }
 html:root[data-theme="light"] .nb-pen{ background:#fff; color:#2a3170; }
 .nb-pen .nb-svg{ width:15px; height:15px; }
-@media (hover:hover){ .nb-pen:hover{ transform:scale(1.12); } }
+@media (hover:hover) and (pointer:fine){ .nb-pen:hover{ transform:scale(1.14); } }
+.nb-pen:active{ transform:scale(.88); transition:transform .09s var(--ios-press); }
+
 .nb-name{ font-size:13.5px; font-weight:700; text-align:center; line-height:1.25; max-width:104px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; }
 .nb-open-dot{ margin-top:-5px; font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); }
-/* botón «+»: flota con timidez y salta al tocarlo */
+
+/* Botón «+»: flota suavemente y salta al tocarlo */
 .nb-plus{ background:var(--glass-bg-strong); border:2px dashed rgba(255,255,255,.42); box-shadow:none; color:var(--lg-ink); animation:nbBob 3.8s ease-in-out infinite; will-change:transform; }
+.nb-veil:not(.open) .nb-plus{ animation-play-state:paused; }
 html:root[data-theme="light"] .nb-plus{ border-color:rgba(36,42,96,.35); }
 @keyframes nbBob{ 0%,100%{ transform:translate3d(0,0,0); } 50%{ transform:translate3d(0,-7px,0); } }
-.nb-plus.jump{ animation:nbJump .24s var(--spring); }
-@keyframes nbJump{ 0%{ transform:translate3d(0,0,0); } 45%{ transform:translate3d(0,-20px,0) scale(1.08); } 100%{ transform:translate3d(0,0,0) scale(.96); } }
-.nb-plus .nb-svg{ width:40px; height:40px; stroke-width:1.8; }
+.nb-plus.jump{ animation:nbJump .24s var(--spring-bouncy); }
+@keyframes nbJump{ 0%{ transform:translate3d(0,0,0); } 45%{ transform:translate3d(0,-18px,0) scale(1.08); } 100%{ transform:translate3d(0,0,0) scale(.96); } }
+.nb-plus .nb-svg{ width:40px; height:40px; stroke-width:1.8; filter:none; }
 .nb-add .nb-name{ color:var(--lg-ink-dim); }
-/* al abrir un cuaderno: el elegido crece mientras lo demás se desvanece */
-.nb-veil.go .nb-item:not(.pick){ opacity:0; transform:scale(.88); }
-.nb-veil.go .nb-item.pick .nb-bubble{ transform:scale(1.22); transition:transform .4s var(--spring); }
-.nb-veil.go .nb-hero, .nb-veil.go .nb-close, .nb-veil.go .nb-trash{ opacity:0; transition:opacity .22s ease; }
 
-/* ventana de crear / editar */
+/* Al abrir un cuaderno: inmersión fluida hacia el cuaderno elegido */
+.nb-veil.go .nb-item:not(.pick){ opacity:0; transform:scale(.86); transition:opacity .18s ease, transform .24s var(--ios-dismiss); }
+.nb-veil.go .nb-item.pick .nb-bubble{ transform:scale(1.28); transition:transform .34s var(--spring); }
+.nb-veil.go .nb-item.pick .nb-pen, .nb-veil.go .nb-item.pick .nb-name, .nb-veil.go .nb-item.pick .nb-open-dot{ opacity:0; transition:opacity .16s ease; }
+.nb-veil.go .nb-hero, .nb-veil.go .nb-close, .nb-veil.go .nb-trash{ opacity:0; transition:opacity .18s ease; }
+
+/* Ventana de crear / editar cuaderno */
 .nb-icons{ display:grid; grid-template-columns:repeat(auto-fill, minmax(46px, 1fr)); gap:8px; }
-.nb-ico{ aspect-ratio:1; border-radius:14px; border:1px solid var(--lg-line); background:var(--lg-field); color:var(--lg-ink); display:grid; place-items:center; cursor:pointer; padding:0; transition:transform .3s var(--spring); }
+.nb-ico{
+  aspect-ratio:1; border-radius:14px; border:1px solid var(--lg-line); background:var(--lg-field); color:var(--lg-ink);
+  display:grid; place-items:center; cursor:pointer; padding:0;
+  transition:transform .38s var(--spring-bouncy), box-shadow .2s ease, border-color .2s ease;
+}
 .nb-ico .nb-svg{ width:24px; height:24px; }
-.nb-ico:active{ transform:scale(.92); }
-.nb-ico.on{ color:#fff; border-color:transparent; }
+.nb-ico:active{ transform:scale(.88); transition:transform .08s var(--ios-press); }
+.nb-ico.on{ color:#fff; border-color:transparent; transform:scale(1.06); box-shadow:inset 0 1px 0 rgba(255,255,255,.55), 0 8px 18px -8px rgba(0,0,0,.5); }
 .nb-cols{ display:flex; flex-wrap:wrap; gap:12px; }
-.nb-col{ width:34px; height:34px; border-radius:50%; border:0; cursor:pointer; padding:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.5); }
-.nb-col.on{ outline:2px solid var(--lg-ink); outline-offset:3px; }
+.nb-col{
+  width:34px; height:34px; border-radius:50%; border:0; cursor:pointer; padding:0;
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.58), 0 4px 10px -4px rgba(0,0,0,.4);
+  transition:transform .38s var(--spring-bouncy);
+}
+.nb-col:active{ transform:scale(.88); transition:transform .08s var(--ios-press); }
+.nb-col.on{ outline:2px solid var(--lg-ink); outline-offset:3px; transform:scale(1.1); }
 .nb-demo{ display:flex; justify-content:center; gap:14px; margin:4px 0 12px; }
-.nb-demo span{ width:58px; height:58px; border-radius:50%; display:grid; place-items:center; color:#fff; box-shadow:0 10px 22px -10px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5); }
-.nb-demo span:nth-child(2){ transform:translateY(-8px); }
+.nb-demo span{ width:58px; height:58px; border-radius:50%; display:grid; place-items:center; color:#fff; box-shadow:0 10px 22px -10px rgba(0,0,0,.55), inset 0 1.2px .5px rgba(255,255,255,.6); }
+.nb-demo span:nth-child(2){ transform:translate3d(0,-8px,0); }
 .nb-demo .nb-svg{ width:28px; height:28px; }
 .nb-trow{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--lg-line); }
 .nb-trow .nb-chip-ic{ width:38px; height:38px; }

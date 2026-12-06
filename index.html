@@ -1,563 +1,720 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#0c1024">
-<meta name="color-scheme" content="dark light">
-<meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="Sonarium">
-<link rel="manifest" href="manifest.webmanifest">
-<link rel="canonical" href="https://www.sonarium.lat/">
-<title>Sonarium · Cancionero con acordes para todos</title>
-<meta name="description" content="Sonarium: un cancionero gratuito con acordes para guitarra, ukulele y piano. Transpón, organiza tu repertorio, proyecta la letra y comparte canciones, sin crear cuenta.">
-<meta property="og:type" content="website">
-<meta property="og:url" content="https://www.sonarium.lat/">
-<meta property="og:site_name" content="Sonarium">
-<meta property="og:image" content="https://www.sonarium.lat/og-image.png">
-<meta property="og:image:width" content="1200">
-<meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Sonarium, cancionero con acordes para todos">
-<meta property="og:locale" content="es_LA">
-<meta name="twitter:image" content="https://www.sonarium.lat/og-image.png">
-<meta property="og:title" content="Sonarium · Cancionero con acordes para todos">
-<meta property="og:description" content="Cancionero gratuito con acordes: transposición, diagramas, modo proyección, biblioteca compartida y uso sin internet.">
-<meta name="twitter:card" content="summary_large_image">
-<link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
-<link rel="icon" href="favicon.ico?v=3" sizes="any">
-<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
-<link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=3">
-<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
-<script>(function(){try{var t=localStorage.getItem("sonarium.tema")||"dark";var l=t==="light"||(t==="auto"&&window.matchMedia("(prefers-color-scheme: light)").matches);document.documentElement.setAttribute("data-theme",l?"light":"dark");var m=document.querySelector('meta[name="theme-color"]');if(m)m.content=l?"#eef1fa":"#0c1024";}catch(e){}try{var mo=localStorage.getItem("sonarium.movimiento")||"auto";var rd=mo==="reduced"||(mo==="auto"&&window.matchMedia("(prefers-reduced-motion: reduce)").matches);document.documentElement.setAttribute("data-motion",rd?"reduced":"full");document.documentElement.setAttribute("data-text",localStorage.getItem("sonarium.texto")||"0");document.documentElement.setAttribute("data-contrast",localStorage.getItem("sonarium.contraste")||"normal");}catch(e){document.documentElement.setAttribute("data-motion","full");}try{var ua=navigator.userAgent;if((/Chrome\//.test(ua)&&!/Edg\/|OPR\/|Firefox|FxiOS|CriOS/.test(ua)||/Edg\//.test(ua))&&window.matchMedia("(hover:hover) and (pointer:fine)").matches){document.documentElement.setAttribute("data-lens","1");}}catch(e){}})();</script>
-<link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=3">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="styles.css?v=12">
-<link rel="stylesheet" href="liquid.css?v=23">
-<!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
-<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments);};</script>
-<script defer src="/_vercel/insights/script.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0c1024">
+  <meta name="color-scheme" content="dark light">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Sonarium">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="canonical" href="https://www.sonarium.lat/">
+  <title>Sonarium · Cancionero con acordes para todos</title>
+  <meta name="description"
+    content="Sonarium: un cancionero gratuito con acordes para guitarra, ukulele y piano. Transpón, organiza tu repertorio, proyecta la letra y comparte canciones, sin crear cuenta.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://www.sonarium.lat/">
+  <meta property="og:site_name" content="Sonarium">
+  <meta property="og:image" content="https://www.sonarium.lat/og-image.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Sonarium, cancionero con acordes para todos">
+  <meta property="og:locale" content="es_LA">
+  <meta name="twitter:image" content="https://www.sonarium.lat/og-image.png">
+  <meta property="og:title" content="Sonarium · Cancionero con acordes para todos">
+  <meta property="og:description"
+    content="Cancionero gratuito con acordes: transposición, diagramas, modo proyección, biblioteca compartida y uso sin internet.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg?v=3">
+  <link rel="icon" href="favicon.ico?v=3" sizes="any">
+  <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
+  <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=3">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=4">
+  <script>(function () { try { var t = localStorage.getItem("sonarium.tema") || "dark"; var l = t === "light" || (t === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches); document.documentElement.setAttribute("data-theme", l ? "light" : "dark"); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = l ? "#eef1fa" : "#0c1024"; } catch (e) { } try { var mo = localStorage.getItem("sonarium.movimiento") || "auto"; var rd = mo === "reduced" || (mo === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches); document.documentElement.setAttribute("data-motion", rd ? "reduced" : "full"); document.documentElement.setAttribute("data-text", localStorage.getItem("sonarium.texto") || "0"); document.documentElement.setAttribute("data-contrast", localStorage.getItem("sonarium.contraste") || "normal"); } catch (e) { document.documentElement.setAttribute("data-motion", "full"); } try { var ua = navigator.userAgent; if ((/Chrome\//.test(ua) && !/Edg\/|OPR\/|Firefox|FxiOS|CriOS/.test(ua) || /Edg\//.test(ua)) && window.matchMedia("(hover:hover) and (pointer:fine)").matches) { document.documentElement.setAttribute("data-lens", "1"); } } catch (e) { } })();</script>
+  <link rel="icon" type="image/png" sizes="192x192" href="favicon-192.png?v=3">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link
+    href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=12">
+  <link rel="stylesheet" href="liquid.css?v=25">
+  <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
+  <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
+  <script defer src="/_vercel/insights/script.js"></script>
 </head>
+
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-  <defs>
-    <filter id="lgLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
-      <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"
-        href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='x'%3E%3Cstop offset='0' stop-color='rgb(255,0,0)'/%3E%3Cstop offset='.08' stop-color='rgb(176,0,0)'/%3E%3Cstop offset='.2' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='.8' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='.92' stop-color='rgb(80,0,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='rgb(0,255,0)'/%3E%3Cstop offset='.14' stop-color='rgb(0,176,0)'/%3E%3Cstop offset='.32' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='.68' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='.86' stop-color='rgb(0,80,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='200' height='100' fill='black'/%3E%3Crect width='200' height='100' fill='url(%23x)'/%3E%3Crect width='200' height='100' fill='url(%23y)' style='mix-blend-mode:screen'/%3E%3C/svg%3E"/>
-      <feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G"/>
-    </filter>
-  </defs>
-</svg>
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <defs>
+      <filter id="lgLens" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
+        <feImage x="0" y="0" width="100%" height="100%" preserveAspectRatio="none" result="map"
+          href="data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='100' viewBox='0 0 200 100' preserveAspectRatio='none'%3E%3Cdefs%3E%3ClinearGradient id='x'%3E%3Cstop offset='0' stop-color='rgb(255,0,0)'/%3E%3Cstop offset='.08' stop-color='rgb(176,0,0)'/%3E%3Cstop offset='.2' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='.8' stop-color='rgb(128,0,0)'/%3E%3Cstop offset='.92' stop-color='rgb(80,0,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3ClinearGradient id='y' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='rgb(0,255,0)'/%3E%3Cstop offset='.14' stop-color='rgb(0,176,0)'/%3E%3Cstop offset='.32' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='.68' stop-color='rgb(0,128,0)'/%3E%3Cstop offset='.86' stop-color='rgb(0,80,0)'/%3E%3Cstop offset='1' stop-color='rgb(0,0,0)'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='200' height='100' fill='black'/%3E%3Crect width='200' height='100' fill='url(%23x)'/%3E%3Crect width='200' height='100' fill='url(%23y)' style='mix-blend-mode:screen'/%3E%3C/svg%3E" />
+        <feDisplacementMap in="SourceGraphic" in2="map" scale="14" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
 
 
-<div id="splash">
-  <div class="sp-aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
-  <div class="sp-center">
-    <div class="sp-logo" aria-hidden="true">
-      <span class="sp-ring r1"></span><span class="sp-ring r2"></span><span class="sp-ring r3"></span>
-      <div class="sp-disc"><svg class="sp-clef" viewBox="90 -930 482 1251" aria-hidden="true"><defs><linearGradient id="spClefG" x1="0" y1="0" x2="0.6" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#bdf5ee"/><stop offset="1" stop-color="#cbb8ff"/></linearGradient></defs><path transform="scale(1 -1)" fill="url(#spClefG)" d="M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z"/></svg></div>
+  <div id="splash">
+    <div class="sp-aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>
+    <div class="sp-center">
+      <div class="sp-logo" aria-hidden="true">
+        <span class="sp-ring r1"></span><span class="sp-ring r2"></span><span class="sp-ring r3"></span>
+        <div class="sp-disc"><svg class="sp-clef" viewBox="90 -930 482 1251" aria-hidden="true">
+            <defs>
+              <linearGradient id="spClefG" x1="0" y1="0" x2="0.6" y2="1">
+                <stop offset="0" stop-color="#ffffff" />
+                <stop offset=".55" stop-color="#bdf5ee" />
+                <stop offset="1" stop-color="#cbb8ff" />
+              </linearGradient>
+            </defs>
+            <path transform="scale(1 -1)" fill="url(#spClefG)"
+              d="M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z" />
+          </svg></div>
+      </div>
+      <div class="brand-name" id="splashBrand" aria-label="Sonarium"></div>
+      <div class="sp-line" aria-hidden="true"></div>
+      <div class="splash-quote" id="splashQuote"></div>
     </div>
-    <div class="brand-name" id="splashBrand" aria-label="Sonarium"></div>
-    <div class="sp-line" aria-hidden="true"></div>
-    <div class="splash-quote" id="splashQuote"></div>
+    <div class="hint">toca para continuar</div>
+    <div class="sp-bar" aria-hidden="true"><i></i></div>
   </div>
-  <div class="hint">toca para continuar</div>
-  <div class="sp-bar" aria-hidden="true"><i></i></div>
-</div>
 
-<div class="aurora">
-  <div class="blob b1"></div>
-  <div class="blob b2"></div>
-  <div class="blob b3"></div>
-  <div class="blob b4"></div>
-  <div class="blob accent" id="accentBlob"></div>
-</div>
-
-<div class="app">
-  <div class="panel glass">
-
-    <!-- ============ HOME ============ -->
-    <div id="homeScreen">
-      <aside class="side-rail" id="sideRail" aria-label="Herramientas"><div class="side-inner" id="sideInner">
-        <button class="glass-btn side-static" id="sideNewSong" title="Nueva canción" type="button"><span class="ic">+</span><span class="lb">Nueva canción</span></button>
-        <div class="side-slot" id="sideSlot"></div>
-        <button class="glass-btn side-static" id="sideCollapse" title="Volver los botones arriba" type="button"><span class="ic"></span><span class="lb">Botones arriba</span></button>
-      </div></aside>
-      <div class="home-main">
-      <div class="home-header">
-        <div class="greet">
-          <div class="greet-row">
-            <h1 id="greeting">Hola 👋</h1>
-            <button class="glass-btn acct" id="accountBtn" title="Cuenta"><span class="adot"></span><span class="al">Iniciar sesión</span></button>
-          </div>
-          <button class="nb-chip" id="nbChip" type="button" hidden></button>
-          <p id="homeSub" class="home-sub"></p>
-        </div>
-        <div class="actions desktop-actions">
-          <div class="icon-btn-wrap">
-            <button class="glass-btn icon-only" id="trashToggle" title="Papelera"><span class="ic">🗑</span><span class="lb">Papelera</span></button>
-            <span class="badge" id="trashBadge" style="display:none;">0</span>
-          </div>
-          <button class="glass-btn" id="exportBtn" title="Exportar repertorio"><span class="ic">⬇</span><span class="lb">Exportar</span></button>
-          <button class="glass-btn" id="importBtn" title="Importar: respaldo .json o canciones en ChordPro / texto"><span class="ic">⬆</span><span class="lb">Importar</span></button>
-          <button class="glass-btn" id="pdfBtn" title="Importar canciones desde un PDF"><span class="ic">📄</span><span class="lb">Desde PDF</span></button>
-          <button class="glass-btn icon-only" id="sideToggle" title="Mover los botones a una barra lateral" aria-label="Mover los botones a una barra lateral" type="button"></button>
-          <input type="file" id="importFile" multiple accept=".json,.cho,.chordpro,.crd,.pro,.txt,application/json,text/plain" style="display:none">
-        </div>
-      </div>
-      <div class="home-toolbar">
-        <input type="search" id="searchInput" aria-label="Buscar canciones por título, artista o letra" placeholder="Buscar canción o artista…">
-        <select class="sort-sel" id="sortSel" title="Ordenar canciones" aria-label="Ordenar canciones">
-          <option value="recientes">Recientes</option>
-          <option value="alfa">A – Z</option>
-          <option value="artista">Artistas</option>
-        </select>
-        <button class="glass-btn primary desktop-actions" id="newSongBtn">+ Nueva canción</button>
-        <button class="glass-btn icon-only view-btn" id="viewBtn" title="Cambiar vista" aria-label="Cambiar vista"></button>
-        <button class="glass-btn icon-only tools-home-btn" id="themeBtn" title="Cambiar entre tema claro y oscuro" aria-label="Cambiar tema"></button>
-        <button class="glass-btn icon-only tools-home-btn" id="toolsHomeBtn" title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
-        <button class="glass-btn icon-only tools-home-btn" id="a11yBtn" title="Accesibilidad: tamaño del texto, contraste y animaciones" aria-label="Accesibilidad">Aa</button>
-        <button class="glass-btn icon-only tools-home-btn" id="libBtn" title="Biblioteca compartida: canciones de otras personas" aria-label="Biblioteca compartida">🌐</button>
-        <button class="glass-btn icon-only tools-home-btn" id="backupBtn" title="Copias de seguridad" aria-label="Copias de seguridad">🕘</button>
-        <button class="glass-btn" id="newFolderBtn" title="Crear una carpeta aquí"><span class="ic">📁</span><span class="lb">Carpeta</span></button>
-        <button class="glass-btn" id="newSpaceBtn" title="Espacio temporal para las canciones de un momento dado"><span class="ic">⏱</span><span class="lb">Espacio</span></button>
-      </div>
-      <div class="crumbs" id="crumbs"></div>
-      <div class="filter-row" id="filterRow"></div>
-      <div class="spaces-strip" id="spacesStrip"></div>
-      <div class="song-grid" id="songGrid"></div>
-      </div>
-    </div>
-
-    <!-- ============ SONG VIEW ============ -->
-    <div id="songScreen">
-      <div class="topbar">
-        <div class="left">
-          <button class="glass-btn icon-only" id="backBtn" title="Volver">←</button>
-          <div class="titles">
-            <h2 id="songTitle">—</h2>
-            <div class="artist" id="songArtist"></div>
-            <div class="song-tags" id="songTags"></div>
-          </div>
-        </div>
-        <div class="controls">
-          <div class="size-pill" title="Tamaño de letra">
-            <button id="fontDown">A−</button>
-            <span class="sz" id="fontSizeLabel">16</span>
-            <button id="fontUp">A+</button>
-          </div>
-          <button class="glass-btn icon-only chords-btn" id="chordsBtn" title="Ocultar acordes" aria-pressed="true">🎸</button>
-          <button class="glass-btn icon-only nota-btn" id="notaBtn" title="Cambiar entre cifrado americano (A B C) y Do Re Mi">ABC</button>
-          <div class="key-pill" title="Tono (sube o baja semitonos)">
-            <button id="transposeDown">−</button>
-            <span class="k" id="keyLabel">C</span>
-            <button id="transposeUp">+</button>
-          </div>
-          <div class="key-pill capo-pill" id="capoPill" title="Capo (cejilla)">
-            <button id="capoDown" aria-label="Quitar un traste de capo">−</button>
-            <span class="k" id="capoLabel">Sin capo</span>
-            <button id="capoUp" aria-label="Subir un traste de capo">+</button>
-          </div>
-          <button class="glass-btn icon-only more-btn" id="songMoreBtn" type="button" title="Más acciones" aria-label="Más acciones" aria-haspopup="menu" aria-expanded="false">⋯</button>
-          <button class="glass-btn icon-only fav-btn" id="favBtn" title="Marcar como favorita" aria-label="Favorita" aria-pressed="false">☆</button>
-          <div class="song-more" id="songMore" role="menu" aria-label="Más acciones de la canción">
-            <button class="glass-btn icon-only" id="stageBtn" data-label="Modo escenario" title="Modo escenario: letra grande y sin distracciones" aria-label="Modo escenario">🎤</button>
-            <button class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra" title="Proyectar la letra (sin acordes) en pantalla grande" aria-label="Proyectar la letra">📽️</button>
-            <button class="glass-btn icon-only" id="toolsBtn" data-label="Metrónomo y afinador" title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
-            <button class="glass-btn icon-only" id="spaceBtn" data-label="Agregar a un espacio" title="Agregar a un espacio temporal">⏱</button>
-            <button class="glass-btn icon-only" id="exportSongBtn" data-label="Descargar (.cho)" title="Descargar esta canción en formato ChordPro" aria-label="Descargar la canción">⬇</button>
-            <button class="glass-btn icon-only" id="moveBtn" data-label="Mover a otra carpeta" title="Mover a otra carpeta">📁</button>
-            <button class="glass-btn icon-only" id="editBtn" data-label="Editar" title="Editar">✎</button>
-            <button class="glass-btn icon-only danger" id="deleteBtn" data-label="Eliminar" title="Eliminar">🗑</button>
-          </div>
-        </div>
-      </div>
-
-      <button class="read-handle" id="readHandle" title="Mostrar controles" aria-label="Mostrar controles">▾</button>
-      <div class="lyrics-area" id="lyricsArea">
-        <div id="songRender"></div>
-      </div>
-
-      <div class="space-nav glass" id="spaceNav" style="display:none;">
-        <button id="spPrev" type="button" title="Canción anterior del espacio">‹ <span class="t">Anterior</span></button>
-        <button id="spBack" class="sp-back" type="button" title="Volver al espacio">↩ Espacio <b id="spPos"></b></button>
-        <button id="spNext" type="button" title="Siguiente canción del espacio"><span class="t">Siguiente</span> ›</button>
-      </div>
-      <div class="scrollbar-dock glass" id="scrollDock">
-        <button id="homeBtn" title="Inicio (Cuaderno)" aria-label="Ir al inicio">🏠</button>
-        <button id="playBtn" title="Reproducir / pausar auto-scroll">▶</button>
-        <input type="range" id="speedRange" min="1" max="10" value="4">
-        <span class="speed-label">velocidad <b id="speedVal">4</b></span>
-        <div class="speed-bubble" id="speedBubble">4</div>
-      </div>
-    </div>
-
+  <div class="aurora">
+    <div class="blob b1"></div>
+    <div class="blob b2"></div>
+    <div class="blob b3"></div>
+    <div class="blob b4"></div>
+    <div class="blob accent" id="accentBlob"></div>
   </div>
-</div>
 
-<div class="mobile-dock glass" id="mobileDock">
-  <button class="glass-btn icon-only" id="mobileTrash" title="Papelera">
-    <span class="icon-btn-wrap">🗑<span class="badge" id="mobileTrashBadge" style="display:none;">0</span></span>
-  </button>
-  <button class="glass-btn icon-only view-btn" id="mobileView" title="Cambiar vista" aria-label="Cambiar vista"></button>
-  <button class="glass-btn icon-only" id="mobileMore" title="Más opciones" aria-label="Más opciones">⋯</button>
-  <button class="glass-btn primary" id="mobileNewSong">+ Nueva canción</button>
-</div>
+  <div class="app">
+    <div class="panel glass">
 
-<!-- Modal: crear/editar canción -->
-<div class="modal-veil" id="modalVeil">
-  <div class="modal glass">
-    <div class="modal-head">
-      <h3 id="modalTitle">Nueva canción</h3>
-      <button class="glass-btn icon-only" id="closeModal">✕</button>
+      <!-- ============ HOME ============ -->
+      <div id="homeScreen">
+        <aside class="side-rail" id="sideRail" aria-label="Herramientas">
+          <div class="side-inner" id="sideInner">
+            <button class="glass-btn side-static" id="sideNewSong" title="Nueva canción" type="button"><span
+                class="ic">+</span><span class="lb">Nueva canción</span></button>
+            <div class="side-slot" id="sideSlot"></div>
+            <button class="glass-btn side-static" id="sideCollapse" title="Volver los botones arriba"
+              type="button"><span class="ic"></span><span class="lb">Botones arriba</span></button>
+          </div>
+        </aside>
+        <div class="home-main">
+          <div class="home-header">
+            <div class="greet">
+              <div class="greet-row">
+                <h1 id="greeting">Hola 👋</h1>
+                <button class="glass-btn acct" id="accountBtn" title="Cuenta"><span class="adot"></span><span
+                    class="al">Iniciar sesión</span></button>
+              </div>
+              <button class="nb-chip" id="nbChip" type="button" hidden></button>
+              <p id="homeSub" class="home-sub"></p>
+            </div>
+            <div class="actions desktop-actions">
+              <div class="icon-btn-wrap">
+                <button class="glass-btn icon-only" id="trashToggle" title="Papelera"><span class="ic">🗑</span><span
+                    class="lb">Papelera</span></button>
+                <span class="badge" id="trashBadge" style="display:none;">0</span>
+              </div>
+              <button class="glass-btn" id="exportBtn" title="Exportar repertorio"><span class="ic">⬇</span><span
+                  class="lb">Exportar</span></button>
+              <button class="glass-btn" id="importBtn"
+                title="Importar: respaldo .json o canciones en ChordPro / texto"><span class="ic">⬆</span><span
+                  class="lb">Importar</span></button>
+              <button class="glass-btn" id="pdfBtn" title="Importar canciones desde un PDF"><span
+                  class="ic">📄</span><span class="lb">Desde PDF</span></button>
+              <button class="glass-btn icon-only" id="sideToggle" title="Mover los botones a una barra lateral"
+                aria-label="Mover los botones a una barra lateral" type="button"></button>
+              <input type="file" id="importFile" multiple
+                accept=".json,.cho,.chordpro,.crd,.pro,.txt,application/json,text/plain" style="display:none">
+            </div>
+          </div>
+          <div class="home-toolbar">
+            <input type="search" id="searchInput" aria-label="Buscar canciones por título, artista o letra"
+              placeholder="Buscar canción o artista…">
+            <select class="sort-sel" id="sortSel" title="Ordenar canciones" aria-label="Ordenar canciones">
+              <option value="recientes">Recientes</option>
+              <option value="alfa">A – Z</option>
+              <option value="artista">Artistas</option>
+            </select>
+            <button class="glass-btn primary desktop-actions" id="newSongBtn">+ Nueva canción</button>
+            <button class="glass-btn icon-only view-btn" id="viewBtn" title="Cambiar vista"
+              aria-label="Cambiar vista"></button>
+            <button class="glass-btn icon-only tools-home-btn" id="themeBtn" title="Cambiar entre tema claro y oscuro"
+              aria-label="Cambiar tema"></button>
+            <button class="glass-btn icon-only tools-home-btn" id="toolsHomeBtn" title="Metrónomo y afinador"
+              aria-label="Metrónomo y afinador">🎼</button>
+            <button class="glass-btn icon-only tools-home-btn" id="a11yBtn"
+              title="Accesibilidad: tamaño del texto, contraste y animaciones" aria-label="Accesibilidad">Aa</button>
+            <button class="glass-btn icon-only tools-home-btn" id="libBtn"
+              title="Biblioteca compartida: canciones de otras personas" aria-label="Biblioteca compartida">🌐</button>
+            <button class="glass-btn icon-only tools-home-btn" id="backupBtn" title="Copias de seguridad"
+              aria-label="Copias de seguridad">🕘</button>
+            <button class="glass-btn" id="newFolderBtn" title="Crear una carpeta aquí"><span class="ic">📁</span><span
+                class="lb">Carpeta</span></button>
+            <button class="glass-btn" id="newSpaceBtn"
+              title="Espacio temporal para las canciones de un momento dado"><span class="ic">⏱</span><span
+                class="lb">Espacio</span></button>
+          </div>
+          <div class="crumbs" id="crumbs"></div>
+          <div class="filter-row" id="filterRow"></div>
+          <div class="spaces-strip" id="spacesStrip"></div>
+          <div class="song-grid" id="songGrid"></div>
+        </div>
+      </div>
+
+      <!-- ============ SONG VIEW ============ -->
+      <div id="songScreen">
+        <div class="topbar">
+          <div class="left">
+            <button class="glass-btn icon-only" id="backBtn" title="Volver">←</button>
+            <div class="titles">
+              <h2 id="songTitle">—</h2>
+              <div class="artist" id="songArtist"></div>
+              <div class="song-tags" id="songTags"></div>
+            </div>
+          </div>
+          <div class="controls">
+            <div class="size-pill" title="Tamaño de letra">
+              <button id="fontDown">A−</button>
+              <span class="sz" id="fontSizeLabel">16</span>
+              <button id="fontUp">A+</button>
+            </div>
+            <button class="glass-btn icon-only chords-btn" id="chordsBtn" title="Ocultar acordes"
+              aria-pressed="true">🎸</button>
+            <button class="glass-btn icon-only nota-btn" id="notaBtn"
+              title="Cambiar entre cifrado americano (A B C) y Do Re Mi">ABC</button>
+            <div class="key-pill" title="Tono (sube o baja semitonos)">
+              <button id="transposeDown">−</button>
+              <span class="k" id="keyLabel">C</span>
+              <button id="transposeUp">+</button>
+            </div>
+            <div class="key-pill capo-pill" id="capoPill" title="Capo (cejilla)">
+              <button id="capoDown" aria-label="Quitar un traste de capo">−</button>
+              <span class="k" id="capoLabel">Sin capo</span>
+              <button id="capoUp" aria-label="Subir un traste de capo">+</button>
+            </div>
+            <button class="glass-btn icon-only more-btn" id="songMoreBtn" type="button" title="Más acciones"
+              aria-label="Más acciones" aria-haspopup="menu" aria-expanded="false">⋯</button>
+            <button class="glass-btn icon-only fav-btn" id="favBtn" title="Marcar como favorita" aria-label="Favorita"
+              aria-pressed="false">☆</button>
+            <div class="song-more" id="songMore" role="menu" aria-label="Más acciones de la canción">
+              <button class="glass-btn icon-only" id="stageBtn" data-label="Modo escenario"
+                title="Modo escenario: letra grande y sin distracciones" aria-label="Modo escenario">🎤</button>
+              <button class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra"
+                title="Proyectar la letra (sin acordes) en pantalla grande" aria-label="Proyectar la letra">📽️</button>
+              <button class="glass-btn icon-only" id="toolsBtn" data-label="Metrónomo y afinador"
+                title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
+              <button class="glass-btn icon-only" id="spaceBtn" data-label="Agregar a un espacio"
+                title="Agregar a un espacio temporal">⏱</button>
+              <button class="glass-btn icon-only" id="exportSongBtn" data-label="Descargar (.cho)"
+                title="Descargar esta canción en formato ChordPro" aria-label="Descargar la canción">⬇</button>
+              <button class="glass-btn icon-only" id="moveBtn" data-label="Mover a otra carpeta"
+                title="Mover a otra carpeta">📁</button>
+              <button class="glass-btn icon-only" id="editBtn" data-label="Editar" title="Editar">✎</button>
+              <button class="glass-btn icon-only danger" id="deleteBtn" data-label="Eliminar"
+                title="Eliminar">🗑</button>
+            </div>
+          </div>
+        </div>
+
+        <button class="read-handle" id="readHandle" title="Mostrar controles" aria-label="Mostrar controles">▾</button>
+        <div class="lyrics-area" id="lyricsArea">
+          <div id="songRender"></div>
+        </div>
+
+        <div class="space-nav glass" id="spaceNav" style="display:none;">
+          <button id="spPrev" type="button" title="Canción anterior del espacio">‹ <span
+              class="t">Anterior</span></button>
+          <button id="spBack" class="sp-back" type="button" title="Volver al espacio">↩ Espacio <b
+              id="spPos"></b></button>
+          <button id="spNext" type="button" title="Siguiente canción del espacio"><span class="t">Siguiente</span>
+            ›</button>
+        </div>
+        <div class="scrollbar-dock glass" id="scrollDock">
+          <button id="homeBtn" title="Inicio (Cuaderno)" aria-label="Ir al inicio">🏠</button>
+          <button id="playBtn" title="Reproducir / pausar auto-scroll">▶</button>
+          <input type="range" id="speedRange" min="1" max="10" value="4">
+          <span class="speed-label">velocidad <b id="speedVal">4</b></span>
+          <div class="speed-bubble" id="speedBubble">4</div>
+        </div>
+      </div>
+
     </div>
-    <div class="modal-body">
-      <div class="row">
+  </div>
+
+  <div class="mobile-dock glass" id="mobileDock">
+    <button class="glass-btn icon-only" id="mobileTrash" title="Papelera">
+      <span class="icon-btn-wrap">🗑<span class="badge" id="mobileTrashBadge" style="display:none;">0</span></span>
+    </button>
+    <button class="glass-btn icon-only view-btn" id="mobileView" title="Cambiar vista"
+      aria-label="Cambiar vista"></button>
+    <button class="glass-btn icon-only" id="mobileMore" title="Más opciones" aria-label="Más opciones">⋯</button>
+    <button class="glass-btn primary" id="mobileNewSong">+ Nueva canción</button>
+  </div>
+
+  <!-- Modal: crear/editar canción -->
+  <div class="modal-veil" id="modalVeil">
+    <div class="modal glass">
+      <div class="modal-head">
+        <h3 id="modalTitle">Nueva canción</h3>
+        <button class="glass-btn icon-only" id="closeModal">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="row">
+          <div class="field">
+            <label for="fieldTitle">Título</label>
+            <input type="text" id="fieldTitle" placeholder="Nombre de la canción">
+            <div class="dup-hint" id="titleHint" hidden></div>
+          </div>
+          <div class="field">
+            <label for="fieldArtist">Artista</label>
+            <input type="text" id="fieldArtist" placeholder="Intérprete o autor" autocomplete="off">
+            <div class="hint">¿Varios? Sepáralos con coma, «y» o «&».</div>
+          </div>
+        </div>
         <div class="field">
-          <label for="fieldTitle">Título</label>
-          <input type="text" id="fieldTitle" placeholder="Nombre de la canción">
-          <div class="dup-hint" id="titleHint" hidden></div>
+          <label for="fieldTags">Etiquetas</label>
+          <input type="text" id="fieldTags" placeholder="alegre, jóvenes, entrada" autocomplete="off">
+          <div class="hint">Opcional. Sepáralas con coma; luego las usas como filtro en el inicio.</div>
+        </div>
+        <div class="row">
+          <div class="field" style="max-width:140px;">
+            <label for="fieldKey">Tono original</label>
+            <input type="text" id="fieldKey" placeholder="Ej: C, Am, G#">
+          </div>
+          <div class="field">
+            <label id="songColorLabel">Color de la canción</label>
+            <div class="swatches" id="swatches" role="group" aria-labelledby="songColorLabel"></div>
+          </div>
         </div>
         <div class="field">
-          <label for="fieldArtist">Artista</label>
-          <input type="text" id="fieldArtist" placeholder="Intérprete o autor" autocomplete="off">
-          <div class="hint">¿Varios? Sepáralos con coma, «y» o «&».</div>
+          <label for="fieldBody">Letra con acordes</label>
+          <textarea id="fieldBody"
+            placeholder="[C]Escribe aquí la letra&#10;y coloca los acordes entre corchetes&#10;justo antes de la sílaba donde [G]van"></textarea>
+          <div class="hint">Formato: escribe la letra normal y pon cada acorde entre corchetes justo antes de donde se
+            toca, por ejemplo <em>[Am]Vamos a [F]cantar [C]juntos</em>. Deja una línea vacía para separar secciones.
+          </div>
+          <button class="glass-btn" id="chorusBtn" type="button" style="margin-top:10px;"
+            title="Selecciona las líneas del coro y pulsa aquí">🔆 Marcar selección como coro</button>
+          <div class="hint">El coro se ve en <strong>negrita</strong> y con una barra de color. También puedes
+            escribirlo a mano al estilo ChordPro: una línea <code>{soc}</code> antes del coro y <code>{eoc}</code>
+            después. Con <code>{soc: Coro final}</code> cambias la etiqueta, y <code>{c: Estrofa 1}</code> pone un
+            título de sección.</div>
+          <button class="glass-btn" id="convertBtn" type="button" style="margin-top:10px;">✨ Convertir acordes sobre la
+            letra</button>
+          <button class="glass-btn" id="histBtn" type="button" style="margin-top:10px;">🕘 Versiones anteriores de esta
+            canción</button>
+          <div class="hint">¿Copiaste una canción con los acordes en la línea de arriba (como en un cancionero)? Pégala
+            aquí y pulsa el botón: coloca cada acorde entre corchetes en su lugar. Entiende C D E…, Do Re Mi… y la «-»
+            como menor (A- = Am). También sirve si los acordes ya están entre corchetes: cambia [D-] por [Dm]. Revisa el
+            resultado, a veces conviene ajustar la posición de algún acorde.</div>
         </div>
       </div>
-      <div class="field">
-        <label for="fieldTags">Etiquetas</label>
-        <input type="text" id="fieldTags" placeholder="alegre, jóvenes, entrada" autocomplete="off">
-        <div class="hint">Opcional. Sepáralas con coma; luego las usas como filtro en el inicio.</div>
+      <div class="modal-foot">
+        <button class="glass-btn" id="cancelModal">Cancelar</button>
+        <button class="glass-btn primary" id="saveModal">Guardar canción</button>
       </div>
-      <div class="row">
-        <div class="field" style="max-width:140px;">
-          <label for="fieldKey">Tono original</label>
-          <input type="text" id="fieldKey" placeholder="Ej: C, Am, G#">
+    </div>
+  </div>
+
+  <!-- Modal: confirmar eliminación -->
+  <div class="modal-veil" id="confirmVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3>Enviar a la papelera</h3>
+        <button class="glass-btn icon-only" id="closeConfirm">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="confirmText">¿Seguro que quieres eliminar esta canción? Se guardará en la papelera
+          12 días antes de borrarse para siempre.</p>
+      </div>
+      <div class="modal-foot">
+        <button class="glass-btn" id="cancelConfirm">Cancelar</button>
+        <button class="glass-btn danger" id="acceptConfirm">Enviar a la papelera</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: papelera -->
+  <div class="modal-veil" id="trashVeil">
+    <div class="modal glass">
+      <div class="modal-head">
+        <h3>Papelera</h3>
+        <button class="glass-btn icon-only" id="closeTrash">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" style="margin-bottom:4px;">Las canciones se eliminan para siempre 12 días después de
+          borrarlas.</p>
+        <div class="trash-list" id="trashList"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="glass-btn" id="closeTrash2">Cerrar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Accesibilidad -->
+  <div class="modal-veil" id="a11yVeil">
+    <div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
+      <div class="modal-head">
+        <h3 id="a11yTitle">Accesibilidad</h3><button class="glass-btn icon-only" id="a11yClose"
+          aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" style="gap:16px;">
+        <p class="bk-note">Ajusta Sonarium para que sea cómodo para ti. Se guarda en este dispositivo.</p>
+        <div class="a11y-group"><b>Tamaño del texto</b>
+          <div class="a11y-seg" role="group" aria-label="Tamaño del texto"><button type="button" data-a11y="texto"
+              data-v="0">Normal</button><button type="button" data-a11y="texto" data-v="1">Grande</button><button
+              type="button" data-a11y="texto" data-v="2">Muy grande</button></div>
         </div>
-        <div class="field">
-          <label id="songColorLabel">Color de la canción</label>
-          <div class="swatches" id="swatches" role="group" aria-labelledby="songColorLabel"></div>
+        <div class="a11y-group"><b>Contraste</b>
+          <div class="a11y-seg" role="group" aria-label="Contraste"><button type="button" data-a11y="contraste"
+              data-v="normal">Normal</button><button type="button" data-a11y="contraste" data-v="alto">Alto</button>
+          </div>
         </div>
-      </div>
-      <div class="field">
-        <label for="fieldBody">Letra con acordes</label>
-        <textarea id="fieldBody" placeholder="[C]Escribe aquí la letra&#10;y coloca los acordes entre corchetes&#10;justo antes de la sílaba donde [G]van"></textarea>
-        <div class="hint">Formato: escribe la letra normal y pon cada acorde entre corchetes justo antes de donde se toca, por ejemplo <em>[Am]Vamos a [F]cantar [C]juntos</em>. Deja una línea vacía para separar secciones.</div>
-        <button class="glass-btn" id="chorusBtn" type="button" style="margin-top:10px;" title="Selecciona las líneas del coro y pulsa aquí">🔆 Marcar selección como coro</button>
-        <div class="hint">El coro se ve en <strong>negrita</strong> y con una barra de color. También puedes escribirlo a mano al estilo ChordPro: una línea <code>{soc}</code> antes del coro y <code>{eoc}</code> después. Con <code>{soc: Coro final}</code> cambias la etiqueta, y <code>{c: Estrofa 1}</code> pone un título de sección.</div>
-        <button class="glass-btn" id="convertBtn" type="button" style="margin-top:10px;">✨ Convertir acordes sobre la letra</button>
-        <button class="glass-btn" id="histBtn" type="button" style="margin-top:10px;">🕘 Versiones anteriores de esta canción</button>
-        <div class="hint">¿Copiaste una canción con los acordes en la línea de arriba (como en un cancionero)? Pégala aquí y pulsa el botón: coloca cada acorde entre corchetes en su lugar. Entiende C D E…, Do Re Mi… y la «-» como menor (A- = Am). También sirve si los acordes ya están entre corchetes: cambia [D-] por [Dm]. Revisa el resultado, a veces conviene ajustar la posición de algún acorde.</div>
-      </div>
-    </div>
-    <div class="modal-foot">
-      <button class="glass-btn" id="cancelModal">Cancelar</button>
-      <button class="glass-btn primary" id="saveModal">Guardar canción</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: confirmar eliminación -->
-<div class="modal-veil" id="confirmVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head">
-      <h3>Enviar a la papelera</h3>
-      <button class="glass-btn icon-only" id="closeConfirm">✕</button>
-    </div>
-    <div class="modal-body">
-      <p class="confirm-text" id="confirmText">¿Seguro que quieres eliminar esta canción? Se guardará en la papelera 12 días antes de borrarse para siempre.</p>
-    </div>
-    <div class="modal-foot">
-      <button class="glass-btn" id="cancelConfirm">Cancelar</button>
-      <button class="glass-btn danger" id="acceptConfirm">Enviar a la papelera</button>
-    </div>
-  </div>
-</div>
-
-<!-- Modal: papelera -->
-<div class="modal-veil" id="trashVeil">
-  <div class="modal glass">
-    <div class="modal-head">
-      <h3>Papelera</h3>
-      <button class="glass-btn icon-only" id="closeTrash">✕</button>
-    </div>
-    <div class="modal-body">
-      <p class="confirm-text" style="margin-bottom:4px;">Las canciones se eliminan para siempre 12 días después de borrarlas.</p>
-      <div class="trash-list" id="trashList"></div>
-    </div>
-    <div class="modal-foot">
-      <button class="glass-btn" id="closeTrash2">Cerrar</button>
-    </div>
-  </div>
-</div>
-
-<!-- Accesibilidad -->
-<div class="modal-veil" id="a11yVeil">
-  <div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="a11yTitle">
-    <div class="modal-head"><h3 id="a11yTitle">Accesibilidad</h3><button class="glass-btn icon-only" id="a11yClose" aria-label="Cerrar">✕</button></div>
-    <div class="modal-body" style="gap:16px;">
-      <p class="bk-note">Ajusta Sonarium para que sea cómodo para ti. Se guarda en este dispositivo.</p>
-      <div class="a11y-group"><b>Tamaño del texto</b>
-        <div class="a11y-seg" role="group" aria-label="Tamaño del texto"><button type="button" data-a11y="texto" data-v="0">Normal</button><button type="button" data-a11y="texto" data-v="1">Grande</button><button type="button" data-a11y="texto" data-v="2">Muy grande</button></div></div>
-      <div class="a11y-group"><b>Contraste</b>
-        <div class="a11y-seg" role="group" aria-label="Contraste"><button type="button" data-a11y="contraste" data-v="normal">Normal</button><button type="button" data-a11y="contraste" data-v="alto">Alto</button></div></div>
-      <div class="a11y-group"><b>Animaciones</b>
-        <div class="a11y-seg" role="group" aria-label="Animaciones"><button type="button" data-a11y="movimiento" data-v="auto">Como el sistema</button><button type="button" data-a11y="movimiento" data-v="full">Completas</button><button type="button" data-a11y="movimiento" data-v="reduced">Reducidas</button></div>
-        <small>«Como el sistema» sigue la opción de reducir animaciones de tu celular o computador.</small></div>
-      <p class="bk-note">El tamaño de la letra de las canciones se ajusta aparte, dentro de cada canción.</p>
-    </div>
-  </div>
-</div>
-
-<!-- Biblioteca compartida -->
-<div class="modal-veil" id="libVeil">
-  <div class="modal glass" style="max-width:600px;">
-    <div class="modal-head"><h3>🌐 Biblioteca compartida</h3><button class="glass-btn icon-only" id="libClose" aria-label="Cerrar">✕</button></div>
-    <div class="lib-tabs"><button class="lt on" data-lt="ex" type="button">Explorar</button><button class="lt" data-lt="sh" type="button">Compartir una canción</button></div>
-    <div class="modal-body" style="gap:10px;">
-      <section id="libEx" style="display:flex;flex-direction:column;gap:10px;">
-        <input type="search" id="libSearch" class="lib-input" aria-label="Buscar en la biblioteca por título o artista" placeholder="Busca por título o artista…" autocomplete="off">
-        <div id="libMsg" class="bk-note"></div>
-        <div id="libRes" class="bk-list" style="max-height:52vh;"></div>
-      </section>
-      <section id="libSh" hidden style="display:flex;flex-direction:column;gap:10px;">
-        <p class="bk-note">Lo que compartas lo podrá ver y añadir <b>cualquier persona</b>. Comparte letras propias, de dominio público o con permiso de quien tenga los derechos. <a href="terminos.html" target="_blank" rel="noopener">Más información</a>.</p>
-        <select id="libPick" class="lib-input"></select>
-        <input type="text" id="libName" class="lib-input" maxlength="30" placeholder="Tu nombre (opcional, si no, «anónimo»)">
-        <label class="lib-check"><input type="checkbox" id="libOk"> <span>Confirmo que puedo compartir esta letra y acepto que sea pública.</span></label>
-        <button class="glass-btn primary" id="libPublish" type="button">Compartir con todos</button>
-        <div id="libShMsg" class="bk-note"></div>
-      </section>
-    </div>
-  </div>
-</div>
-
-<!-- Copias de seguridad -->
-<div class="modal-veil" id="backupVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3>Copias de seguridad</h3><button class="glass-btn icon-only" id="backupClose" aria-label="Cerrar">✕</button></div>
-    <div class="modal-body" style="gap:10px;">
-      <p class="bk-note">Sonarium guarda copias solas en este dispositivo (varias al día, y una por día las últimas dos semanas). Si algo sale mal, restaura una.</p>
-      <button class="glass-btn primary" id="backupNow" type="button">Guardar una copia ahora</button>
-      <div id="backupList" class="bk-list"></div>
-    </div>
-  </div>
-</div>
-
-<!-- Versiones anteriores de una canción -->
-<div class="modal-veil" id="histVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3>Versiones anteriores</h3><button class="glass-btn icon-only" id="histClose" aria-label="Cerrar">✕</button></div>
-    <div class="modal-body" style="gap:10px;"><div id="histList" class="bk-list"></div></div>
-  </div>
-</div>
-
-<!-- Más opciones (celular) -->
-<div class="modal-veil" id="moreVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3>Más opciones</h3><button class="glass-btn icon-only" id="moreClose">✕</button></div>
-    <div class="modal-body" id="moreList" style="gap:4px;">
-      <button class="pick-item" id="mobileTheme" type="button">🌓&nbsp; Cambiar tema claro / oscuro</button>
-      <button class="pick-item" id="mobileTools" type="button">🎼&nbsp; Metrónomo y afinador</button>
-      <a class="pick-item" id="mobileTerms" href="terminos.html" target="_blank" rel="noopener" style="text-decoration:none;display:block;">📄&nbsp; Términos y privacidad</a>
-      <button class="pick-item" id="mobileA11y" type="button">Aa&nbsp; Accesibilidad</button>
-      <button class="pick-item" id="mobileLib" type="button">🌐&nbsp; Biblioteca compartida</button>
-      <button class="pick-item" id="mobileBackup" type="button">🕘&nbsp; Copias de seguridad</button>
-      <button class="pick-item" id="mobileImport" type="button">⬆&nbsp; Importar repertorio</button>
-      <button class="pick-item" id="mobilePdf" type="button">📄&nbsp; Importar desde PDF</button>
-      <button class="pick-item" id="mobileExport" type="button">⬇&nbsp; Exportar repertorio</button>
-    </div>
-  </div>
-</div>
-
-<!-- Herramientas: metrónomo y afinador -->
-<div class="modal-veil" id="toolsVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3>Herramientas</h3><button class="glass-btn icon-only" id="toolsClose" aria-label="Cerrar">✕</button></div>
-    <div class="tools-tabs" role="tablist">
-      <button class="tt on" data-tt="metro" role="tab">♩ Metrónomo</button>
-      <button class="tt" data-tt="tuner" role="tab">🎙 Afinador</button>
-      <button class="tt" data-tt="ref" role="tab">🎸 Tonos</button>
-    </div>
-    <div class="modal-body tools-body">
-      <section class="tp on" id="tpMetro">
-        <div class="metro-big"><button id="bpmDown" aria-label="Bajar tempo">−</button><div><span id="bpmVal">100</span><small>BPM</small></div><button id="bpmUp" aria-label="Subir tempo">+</button></div>
-        <input type="range" id="bpmRange" min="40" max="220" value="100" aria-label="Tempo">
-        <div class="metro-dots" id="metroDots"></div>
-        <div class="metro-row">
-          <label>Compás
-            <select id="metroBeats"><option value="2">2/4</option><option value="3">3/4</option><option value="4" selected>4/4</option><option value="6">6/8</option></select>
-          </label>
-          <button class="glass-btn" id="tapBtn" type="button">👆 Marcar tempo</button>
+        <div class="a11y-group"><b>Animaciones</b>
+          <div class="a11y-seg" role="group" aria-label="Animaciones"><button type="button" data-a11y="movimiento"
+              data-v="auto">Como el sistema</button><button type="button" data-a11y="movimiento"
+              data-v="full">Completas</button><button type="button" data-a11y="movimiento"
+              data-v="reduced">Reducidas</button></div>
+          <small>«Como el sistema» sigue la opción de reducir animaciones de tu celular o computador.</small>
         </div>
-        <button class="glass-btn primary metro-go" id="metroGo" type="button">▶ Iniciar</button>
-        <button class="glass-btn" id="metroSave" type="button" style="display:none;">💾 Guardar este tempo en la canción</button>
-        <div class="hint" id="metroHint">Puedes cerrar esta ventana: el metrónomo sigue sonando y verás un botón flotante para detenerlo.</div>
-      </section>
-      <section class="tp" id="tpTuner">
-        <div class="tuner-note"><span id="tnNote">—</span><small id="tnHz">Pulsa «Activar» y toca una cuerda</small></div>
-        <div class="tuner-meter"><i id="tnNeedle"></i><b class="mid"></b></div>
-        <div class="tuner-cents" id="tnCents">&nbsp;</div>
-        <button class="glass-btn primary" id="tunerGo" type="button">🎙 Activar micrófono</button>
-        <div class="hint">El audio se analiza en tu dispositivo y no se graba ni se envía a ningún lado.</div>
-      </section>
-      <section class="tp" id="tpRef">
-        <div class="hint" style="margin:0 0 10px;">Toca una nota para oír el tono de referencia y afinar de oído. Vuelve a tocarla para detenerla.</div>
-        <div class="ref-grid" id="refGrid"></div>
-      </section>
-    </div>
-  </div>
-</div>
-<button class="metro-pill" id="metroPill" type="button" hidden title="Metrónomo sonando: toca para abrir">♩ <b id="metroPillBpm">100</b> <span id="metroPillStop" role="button" aria-label="Detener">■</span></button>
-
-<!-- Compartir un espacio -->
-<div class="modal-veil" id="shareVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3 id="shareTitle">Compartir espacio</h3><button class="glass-btn icon-only" id="shareClose" aria-label="Cerrar">✕</button></div>
-    <div class="modal-body" style="gap:14px;">
-      <div class="share-opt">
-        <div class="so-t">🔗 Enlace con las canciones</div>
-        <div class="so-d">Quien lo abra puede agregar el espacio y sus canciones (letra y acordes) a su Sonarium.</div>
-        <div class="so-b"><button class="glass-btn primary" id="shareLinkCopy" type="button">Copiar enlace</button><button class="glass-btn" id="shareLinkSend" type="button">Enviar…</button></div>
-        <div class="so-w" id="shareLinkWarn" hidden></div>
-      </div>
-      <div class="share-opt">
-        <div class="so-t">📝 Lista de canciones (texto)</div>
-        <div class="so-d">El orden de la misa para pegar en WhatsApp.</div>
-        <div class="so-b"><button class="glass-btn" id="shareTextCopy" type="button">Copiar texto</button><button class="glass-btn" id="shareWa" type="button">WhatsApp</button></div>
-      </div>
-      <div class="share-opt">
-        <div class="so-t">🖨 PDF o impresión</div>
-        <div class="so-d">Se abre la ventana de impresión: elige «Guardar como PDF» para enviarlo.</div>
-        <label class="check-inline" style="margin:2px 0 8px;"><input type="checkbox" id="shareLyrics" checked> Incluir letra y acordes (con tu tono y capo)</label>
-        <div class="so-b"><button class="glass-btn" id="sharePrint" type="button">Imprimir / PDF</button></div>
+        <p class="bk-note">El tamaño de la letra de las canciones se ajusta aparte, dentro de cada canción.</p>
       </div>
     </div>
   </div>
-</div>
-<div id="printRoot"></div>
 
-<div id="toast" role="status" aria-live="polite"></div>
-
-<!-- Diálogo genérico -->
-<div class="modal-veil" id="dlgVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3 id="dlgTitle"></h3><button class="glass-btn icon-only" id="dlgClose">✕</button></div>
-    <div class="modal-body">
-      <p class="confirm-text" id="dlgText"></p>
-      <div class="field" id="dlgField" style="display:none;"><input type="text" id="dlgInput"></div>
-      <button class="glass-btn" id="dlgExtra" type="button" style="display:none;align-self:flex-start;"></button>
+  <!-- Biblioteca compartida -->
+  <div class="modal-veil" id="libVeil">
+    <div class="modal glass" style="max-width:600px;">
+      <div class="modal-head">
+        <h3>🌐 Biblioteca compartida</h3><button class="glass-btn icon-only" id="libClose"
+          aria-label="Cerrar">✕</button>
+      </div>
+      <div class="lib-tabs"><button class="lt on" data-lt="ex" type="button">Explorar</button><button class="lt"
+          data-lt="sh" type="button">Compartir una canción</button></div>
+      <div class="modal-body" style="gap:10px;">
+        <section id="libEx" style="display:flex;flex-direction:column;gap:10px;">
+          <input type="search" id="libSearch" class="lib-input"
+            aria-label="Buscar en la biblioteca por título o artista" placeholder="Busca por título o artista…"
+            autocomplete="off">
+          <div id="libMsg" class="bk-note"></div>
+          <div id="libRes" class="bk-list" style="max-height:52vh;"></div>
+        </section>
+        <section id="libSh" hidden style="display:flex;flex-direction:column;gap:10px;">
+          <p class="bk-note">Lo que compartas lo podrá ver y añadir <b>cualquier persona</b>. Comparte letras propias,
+            de dominio público o con permiso de quien tenga los derechos. <a href="terminos.html" target="_blank"
+              rel="noopener">Más información</a>.</p>
+          <select id="libPick" class="lib-input"></select>
+          <input type="text" id="libName" class="lib-input" maxlength="30"
+            placeholder="Tu nombre (opcional, si no, «anónimo»)">
+          <label class="lib-check"><input type="checkbox" id="libOk"> <span>Confirmo que puedo compartir esta letra y
+              acepto que sea pública.</span></label>
+          <button class="glass-btn primary" id="libPublish" type="button">Compartir con todos</button>
+          <div id="libShMsg" class="bk-note"></div>
+        </section>
+      </div>
     </div>
-    <div class="modal-foot"><button class="glass-btn" id="dlgCancel">Cancelar</button><button class="glass-btn primary" id="dlgOk">Aceptar</button></div>
   </div>
-</div>
 
-<!-- Mover a… -->
-<div class="modal-veil" id="pickVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3 id="pickTitle">Mover a…</h3><button class="glass-btn icon-only" id="pickClose">✕</button></div>
-    <div class="modal-body"><div class="pick-list list-scroll" id="pickList"></div></div>
-    <div class="modal-foot"><button class="glass-btn" id="pickCancel">Cancelar</button></div>
+  <!-- Copias de seguridad -->
+  <div class="modal-veil" id="backupVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3>Copias de seguridad</h3><button class="glass-btn icon-only" id="backupClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <p class="bk-note">Sonarium guarda copias solas en este dispositivo (varias al día, y una por día las últimas
+          dos semanas). Si algo sale mal, restaura una.</p>
+        <button class="glass-btn primary" id="backupNow" type="button">Guardar una copia ahora</button>
+        <div id="backupList" class="bk-list"></div>
+      </div>
+    </div>
   </div>
-</div>
 
-<!-- Nuevo espacio temporal -->
-<div class="modal-veil" id="spaceVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3 id="spaceModalTitle">Nuevo espacio temporal</h3><button class="glass-btn icon-only" id="spaceClose">✕</button></div>
-    <div class="modal-body">
-      <p class="confirm-text">Reúne aquí las canciones que vas a tocar en un momento dado. Al vencer, el espacio desaparece solo; las canciones siguen en tu cuaderno.</p>
-      <div class="field"><label for="spaceName">Nombre</label><input type="text" id="spaceName" placeholder="Ej: Misa del domingo"></div>
-      <div class="field"><label id="durationLabel" for="durD">Duración</label>
-        <div class="dur-row" role="group" aria-labelledby="durationLabel">
-          <div class="dur-col"><button type="button" data-dstep="D:1" aria-label="Más días">▲</button><input type="number" id="durD" min="0" max="90" inputmode="numeric" aria-label="Duración en días"><button type="button" data-dstep="D:-1" aria-label="Menos días">▼</button><span>días</span></div>
-          <div class="dur-col"><button type="button" data-dstep="H:1" aria-label="Más horas">▲</button><input type="number" id="durH" min="0" max="999" inputmode="numeric" aria-label="Duración en horas"><button type="button" data-dstep="H:-1" aria-label="Menos horas">▼</button><span>horas</span></div>
-          <div class="dur-col"><button type="button" data-dstep="M:5" aria-label="Más minutos">▲</button><input type="number" id="durM" min="0" max="999" inputmode="numeric" aria-label="Duración en minutos"><button type="button" data-dstep="M:-5" aria-label="Menos minutos">▼</button><span>min</span></div>
+  <!-- Versiones anteriores de una canción -->
+  <div class="modal-veil" id="histVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3>Versiones anteriores</h3><button class="glass-btn icon-only" id="histClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" style="gap:10px;">
+        <div id="histList" class="bk-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Más opciones (celular) -->
+  <div class="modal-veil" id="moreVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3>Más opciones</h3><button class="glass-btn icon-only" id="moreClose">✕</button>
+      </div>
+      <div class="modal-body" id="moreList" style="gap:4px;">
+        <button class="pick-item" id="mobileTheme" type="button">🌓&nbsp; Cambiar tema claro / oscuro</button>
+        <button class="pick-item" id="mobileTools" type="button">🎼&nbsp; Metrónomo y afinador</button>
+        <a class="pick-item" id="mobileTerms" href="terminos.html" target="_blank" rel="noopener"
+          style="text-decoration:none;display:block;">📄&nbsp; Términos y privacidad</a>
+        <button class="pick-item" id="mobileA11y" type="button">Aa&nbsp; Accesibilidad</button>
+        <button class="pick-item" id="mobileLib" type="button">🌐&nbsp; Biblioteca compartida</button>
+        <button class="pick-item" id="mobileBackup" type="button">🕘&nbsp; Copias de seguridad</button>
+        <button class="pick-item" id="mobileImport" type="button">⬆&nbsp; Importar repertorio</button>
+        <button class="pick-item" id="mobilePdf" type="button">📄&nbsp; Importar desde PDF</button>
+        <button class="pick-item" id="mobileExport" type="button">⬇&nbsp; Exportar repertorio</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Herramientas: metrónomo y afinador -->
+  <div class="modal-veil" id="toolsVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3>Herramientas</h3><button class="glass-btn icon-only" id="toolsClose" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="tools-tabs" role="tablist">
+        <button class="tt on" data-tt="metro" role="tab">♩ Metrónomo</button>
+        <button class="tt" data-tt="tuner" role="tab">🎙 Afinador</button>
+        <button class="tt" data-tt="ref" role="tab">🎸 Tonos</button>
+      </div>
+      <div class="modal-body tools-body">
+        <section class="tp on" id="tpMetro">
+          <div class="metro-big"><button id="bpmDown" aria-label="Bajar tempo">−</button>
+            <div><span id="bpmVal">100</span><small>BPM</small></div><button id="bpmUp"
+              aria-label="Subir tempo">+</button>
+          </div>
+          <input type="range" id="bpmRange" min="40" max="220" value="100" aria-label="Tempo">
+          <div class="metro-dots" id="metroDots"></div>
+          <div class="metro-row">
+            <label>Compás
+              <select id="metroBeats">
+                <option value="2">2/4</option>
+                <option value="3">3/4</option>
+                <option value="4" selected>4/4</option>
+                <option value="6">6/8</option>
+              </select>
+            </label>
+            <button class="glass-btn" id="tapBtn" type="button">👆 Marcar tempo</button>
+          </div>
+          <button class="glass-btn primary metro-go" id="metroGo" type="button">▶ Iniciar</button>
+          <button class="glass-btn" id="metroSave" type="button" style="display:none;">💾 Guardar este tempo en la
+            canción</button>
+          <div class="hint" id="metroHint">Puedes cerrar esta ventana: el metrónomo sigue sonando y verás un botón
+            flotante para detenerlo.</div>
+        </section>
+        <section class="tp" id="tpTuner">
+          <div class="tuner-note"><span id="tnNote">—</span><small id="tnHz">Pulsa «Activar» y toca una cuerda</small>
+          </div>
+          <div class="tuner-meter"><i id="tnNeedle"></i><b class="mid"></b></div>
+          <div class="tuner-cents" id="tnCents">&nbsp;</div>
+          <button class="glass-btn primary" id="tunerGo" type="button">🎙 Activar micrófono</button>
+          <div class="hint">El audio se analiza en tu dispositivo y no se graba ni se envía a ningún lado.</div>
+        </section>
+        <section class="tp" id="tpRef">
+          <div class="hint" style="margin:0 0 10px;">Toca una nota para oír el tono de referencia y afinar de oído.
+            Vuelve a tocarla para detenerla.</div>
+          <div class="ref-grid" id="refGrid"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+  <button class="metro-pill" id="metroPill" type="button" hidden title="Metrónomo sonando: toca para abrir">♩ <b
+      id="metroPillBpm">100</b> <span id="metroPillStop" role="button" aria-label="Detener">■</span></button>
+
+  <!-- Compartir un espacio -->
+  <div class="modal-veil" id="shareVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3 id="shareTitle">Compartir espacio</h3><button class="glass-btn icon-only" id="shareClose"
+          aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" style="gap:14px;">
+        <div class="share-opt">
+          <div class="so-t">🔗 Enlace con las canciones</div>
+          <div class="so-d">Quien lo abra puede agregar el espacio y sus canciones (letra y acordes) a su Sonarium.
+          </div>
+          <div class="so-b"><button class="glass-btn primary" id="shareLinkCopy" type="button">Copiar
+              enlace</button><button class="glass-btn" id="shareLinkSend" type="button">Enviar…</button></div>
+          <div class="so-w" id="shareLinkWarn" hidden></div>
         </div>
-        <div class="dur-presets">
-          <button type="button" class="mini" data-dpre="60">1 h</button><button type="button" class="mini" data-dpre="720">12 h</button><button type="button" class="mini" data-dpre="1440">1 día</button><button type="button" class="mini" data-dpre="2880">2 días</button><button type="button" class="mini" data-dpre="10080">1 semana</button>
+        <div class="share-opt">
+          <div class="so-t">📝 Lista de canciones (texto)</div>
+          <div class="so-d">El orden de la misa para pegar en WhatsApp.</div>
+          <div class="so-b"><button class="glass-btn" id="shareTextCopy" type="button">Copiar texto</button><button
+              class="glass-btn" id="shareWa" type="button">WhatsApp</button></div>
         </div>
-        <div class="hint" id="spaceWhen" style="margin-top:10px;"></div>
-      </div>
-      <div class="field"><label for="spaceUntil">O elige el día y la hora exactos</label>
-        <input type="datetime-local" id="spaceUntil">
-        <div class="hint">El tiempo se cuenta desde este momento. Después puedes extenderlo cuando quieras (máximo 90 días).</div>
-      </div>
-    </div>
-    <div class="modal-foot"><button class="glass-btn" id="spaceCancel">Cancelar</button><button class="glass-btn primary" id="spaceCreate">Crear espacio</button></div>
-  </div>
-</div>
-
-<!-- Agregar canciones a un espacio -->
-<div class="modal-veil" id="spaceSongsVeil">
-  <div class="modal glass">
-    <div class="modal-head"><h3>Canciones del espacio</h3><button class="glass-btn icon-only" id="spSongsClose">✕</button></div>
-    <div class="modal-body">
-      <div class="field"><input type="text" id="spSongsSearch" placeholder="Buscar canción..."></div>
-      <div class="list-scroll" id="spSongsList"></div>
-    </div>
-    <div class="modal-foot"><button class="glass-btn" id="spSongsCancel">Cancelar</button><button class="glass-btn primary" id="spSongsSave">Guardar</button></div>
-  </div>
-</div>
-
-<!-- Espacios de una canción -->
-<div class="modal-veil" id="songSpacesVeil">
-  <div class="modal glass narrow">
-    <div class="modal-head"><h3>Agregar a un espacio</h3><button class="glass-btn icon-only" id="songSpacesClose">✕</button></div>
-    <div class="modal-body">
-      <div class="list-scroll" id="songSpacesList"></div>
-      <button class="glass-btn" id="songSpacesNew" type="button" style="align-self:flex-start;">+ Nuevo espacio con esta canción</button>
-    </div>
-    <div class="modal-foot"><button class="glass-btn primary" id="songSpacesDone">Listo</button></div>
-  </div>
-</div>
-
-<!-- Cuenta -->
-<div class="modal-veil" id="accountVeil">
-  <div class="modal glass" style="max-width:520px;">
-    <div class="modal-head"><h3>Tu cuenta</h3><button class="glass-btn icon-only" id="accClose">✕</button></div>
-    <div class="modal-body" id="accBody"></div>
-    <div class="modal-foot"><button class="glass-btn" id="accDone">Cerrar</button></div>
-  </div>
-</div>
-
-<!-- Modal: importar desde PDF -->
-<div class="modal-veil" id="pdfVeil">
-  <div class="modal glass" style="max-width:680px;">
-    <div class="modal-head">
-      <h3>Importar desde PDF</h3>
-      <button class="glass-btn icon-only" id="closePdf">✕</button>
-    </div>
-    <div class="modal-body">
-      <p class="confirm-text">El PDF se lee en tu navegador; no se sube a ningún servidor. Elige el archivo y el rango de páginas, revisa cada canción y marca las que quieras guardar. Los acordes se convierten solos a formato <em>[C]</em>.</p>
-      <div class="row">
-        <div class="field" style="flex:2;">
-          <label for="pdfFile">Archivo PDF</label>
-          <input type="file" id="pdfFile" accept="application/pdf">
-        </div>
-        <div class="field" style="max-width:90px;">
-          <label for="pdfFrom">Desde pág.</label>
-          <input type="number" id="pdfFrom" min="1" value="1">
-        </div>
-        <div class="field" style="max-width:90px;">
-          <label for="pdfTo">Hasta pág.</label>
-          <input type="number" id="pdfTo" min="1" value="10">
+        <div class="share-opt">
+          <div class="so-t">🖨 PDF o impresión</div>
+          <div class="so-d">Se abre la ventana de impresión: elige «Guardar como PDF» para enviarlo.</div>
+          <label class="check-inline" style="margin:2px 0 8px;"><input type="checkbox" id="shareLyrics" checked> Incluir
+            letra y acordes (con tu tono y capo)</label>
+          <div class="so-b"><button class="glass-btn" id="sharePrint" type="button">Imprimir / PDF</button></div>
         </div>
       </div>
-      <button class="glass-btn primary" id="pdfRead" type="button" style="align-self:flex-start;">Leer páginas</button>
-      <div class="confirm-text" id="pdfStatus"></div>
-      <div id="pdfList" style="display:flex;flex-direction:column;gap:12px;"></div>
-    </div>
-    <div class="modal-foot">
-      <button class="glass-btn" id="cancelPdf">Cerrar</button>
-      <button class="glass-btn primary" id="pdfSave" disabled>Guardar seleccionadas</button>
     </div>
   </div>
-</div>
+  <div id="printRoot"></div>
 
-<script src="app.js?v=21"></script>
-<script src="liquid.js?v=14" defer></script>
+  <div id="toast" role="status" aria-live="polite"></div>
+
+  <!-- Diálogo genérico -->
+  <div class="modal-veil" id="dlgVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3 id="dlgTitle"></h3><button class="glass-btn icon-only" id="dlgClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text" id="dlgText"></p>
+        <div class="field" id="dlgField" style="display:none;"><input type="text" id="dlgInput"></div>
+        <button class="glass-btn" id="dlgExtra" type="button" style="display:none;align-self:flex-start;"></button>
+      </div>
+      <div class="modal-foot"><button class="glass-btn" id="dlgCancel">Cancelar</button><button
+          class="glass-btn primary" id="dlgOk">Aceptar</button></div>
+    </div>
+  </div>
+
+  <!-- Mover a… -->
+  <div class="modal-veil" id="pickVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3 id="pickTitle">Mover a…</h3><button class="glass-btn icon-only" id="pickClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="pick-list list-scroll" id="pickList"></div>
+      </div>
+      <div class="modal-foot"><button class="glass-btn" id="pickCancel">Cancelar</button></div>
+    </div>
+  </div>
+
+  <!-- Nuevo espacio temporal -->
+  <div class="modal-veil" id="spaceVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3 id="spaceModalTitle">Nuevo espacio temporal</h3><button class="glass-btn icon-only"
+          id="spaceClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">Reúne aquí las canciones que vas a tocar en un momento dado. Al vencer, el espacio
+          desaparece solo; las canciones siguen en tu cuaderno.</p>
+        <div class="field"><label for="spaceName">Nombre</label><input type="text" id="spaceName"
+            placeholder="Ej: Misa del domingo"></div>
+        <div class="field"><label id="durationLabel" for="durD">Duración</label>
+          <div class="dur-row" role="group" aria-labelledby="durationLabel">
+            <div class="dur-col"><button type="button" data-dstep="D:1" aria-label="Más días">▲</button><input
+                type="number" id="durD" min="0" max="90" inputmode="numeric" aria-label="Duración en días"><button
+                type="button" data-dstep="D:-1" aria-label="Menos días">▼</button><span>días</span></div>
+            <div class="dur-col"><button type="button" data-dstep="H:1" aria-label="Más horas">▲</button><input
+                type="number" id="durH" min="0" max="999" inputmode="numeric" aria-label="Duración en horas"><button
+                type="button" data-dstep="H:-1" aria-label="Menos horas">▼</button><span>horas</span></div>
+            <div class="dur-col"><button type="button" data-dstep="M:5" aria-label="Más minutos">▲</button><input
+                type="number" id="durM" min="0" max="999" inputmode="numeric" aria-label="Duración en minutos"><button
+                type="button" data-dstep="M:-5" aria-label="Menos minutos">▼</button><span>min</span></div>
+          </div>
+          <div class="dur-presets">
+            <button type="button" class="mini" data-dpre="60">1 h</button><button type="button" class="mini"
+              data-dpre="720">12 h</button><button type="button" class="mini" data-dpre="1440">1 día</button><button
+              type="button" class="mini" data-dpre="2880">2 días</button><button type="button" class="mini"
+              data-dpre="10080">1 semana</button>
+          </div>
+          <div class="hint" id="spaceWhen" style="margin-top:10px;"></div>
+        </div>
+        <div class="field"><label for="spaceUntil">O elige el día y la hora exactos</label>
+          <input type="datetime-local" id="spaceUntil">
+          <div class="hint">El tiempo se cuenta desde este momento. Después puedes extenderlo cuando quieras (máximo 90
+            días).</div>
+        </div>
+      </div>
+      <div class="modal-foot"><button class="glass-btn" id="spaceCancel">Cancelar</button><button
+          class="glass-btn primary" id="spaceCreate">Crear espacio</button></div>
+    </div>
+  </div>
+
+  <!-- Agregar canciones a un espacio -->
+  <div class="modal-veil" id="spaceSongsVeil">
+    <div class="modal glass">
+      <div class="modal-head">
+        <h3>Canciones del espacio</h3><button class="glass-btn icon-only" id="spSongsClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="field"><input type="text" id="spSongsSearch" placeholder="Buscar canción..."></div>
+        <div class="list-scroll" id="spSongsList"></div>
+      </div>
+      <div class="modal-foot"><button class="glass-btn" id="spSongsCancel">Cancelar</button><button
+          class="glass-btn primary" id="spSongsSave">Guardar</button></div>
+    </div>
+  </div>
+
+  <!-- Espacios de una canción -->
+  <div class="modal-veil" id="songSpacesVeil">
+    <div class="modal glass narrow">
+      <div class="modal-head">
+        <h3>Agregar a un espacio</h3><button class="glass-btn icon-only" id="songSpacesClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="list-scroll" id="songSpacesList"></div>
+        <button class="glass-btn" id="songSpacesNew" type="button" style="align-self:flex-start;">+ Nuevo espacio con
+          esta canción</button>
+      </div>
+      <div class="modal-foot"><button class="glass-btn primary" id="songSpacesDone">Listo</button></div>
+    </div>
+  </div>
+
+  <!-- Cuenta -->
+  <div class="modal-veil" id="accountVeil">
+    <div class="modal glass" style="max-width:520px;">
+      <div class="modal-head">
+        <h3>Tu cuenta</h3><button class="glass-btn icon-only" id="accClose">✕</button>
+      </div>
+      <div class="modal-body" id="accBody"></div>
+      <div class="modal-foot"><button class="glass-btn" id="accDone">Cerrar</button></div>
+    </div>
+  </div>
+
+  <!-- Modal: importar desde PDF -->
+  <div class="modal-veil" id="pdfVeil">
+    <div class="modal glass" style="max-width:680px;">
+      <div class="modal-head">
+        <h3>Importar desde PDF</h3>
+        <button class="glass-btn icon-only" id="closePdf">✕</button>
+      </div>
+      <div class="modal-body">
+        <p class="confirm-text">El PDF se lee en tu navegador; no se sube a ningún servidor. Elige el archivo y el rango
+          de páginas, revisa cada canción y marca las que quieras guardar. Los acordes se convierten solos a formato
+          <em>[C]</em>.</p>
+        <div class="row">
+          <div class="field" style="flex:2;">
+            <label for="pdfFile">Archivo PDF</label>
+            <input type="file" id="pdfFile" accept="application/pdf">
+          </div>
+          <div class="field" style="max-width:90px;">
+            <label for="pdfFrom">Desde pág.</label>
+            <input type="number" id="pdfFrom" min="1" value="1">
+          </div>
+          <div class="field" style="max-width:90px;">
+            <label for="pdfTo">Hasta pág.</label>
+            <input type="number" id="pdfTo" min="1" value="10">
+          </div>
+        </div>
+        <button class="glass-btn primary" id="pdfRead" type="button" style="align-self:flex-start;">Leer
+          páginas</button>
+        <div class="confirm-text" id="pdfStatus"></div>
+        <div id="pdfList" style="display:flex;flex-direction:column;gap:12px;"></div>
+      </div>
+      <div class="modal-foot">
+        <button class="glass-btn" id="cancelPdf">Cerrar</button>
+        <button class="glass-btn primary" id="pdfSave" disabled>Guardar seleccionadas</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js?v=22"></script>
+  <script src="liquid.js?v=15" defer></script>
 </body>
+
 </html>

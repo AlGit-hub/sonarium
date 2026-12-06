@@ -635,7 +635,10 @@ service cloud.firestore {
     if(!merged) return;
     if(!local || canon(merged) !== canon(local)){
       if(active){ applyState(merged); refreshAfterSync(); }
-      else { nbWriteStored(id, merged); if(isMain) mainMeta = merged.meta || {}; }
+      else {
+        nbWriteStored(id, merged);
+        if(isMain){ mainMeta = merged.meta || {}; applyChordsPref(); if(typeof updateAccountChip === "function") updateAccountChip(); }
+      }
     }
     if(replace || !remote || canon(merged) !== canon(remote)){
       const pk = await packState(merged);
@@ -769,10 +772,19 @@ service cloud.firestore {
   }
   function endSession(wipe){
     clearTimeout(cloud.timer);
+    if(typeof BK !== "undefined" && BK) clearTimeout(BK.timer);
     cloud.user = null; cloud.aesKey = null; cloud.keyB64 = null; cloud.sal = null; cloud.verifier = null;
     cloud.wkey = null; cloud.wB64 = null; cloud.dirty.clear();
     try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
-    if(nbActive !== NB_MAIN){ writeLocal(); nbActive = NB_MAIN; nbx.active = NB_MAIN; mainMeta = null; nbSaveIdx(); loadState(); applyChordsPref(); loc = { type:"folder", id:null }; }
+    const wasOther = nbActive !== NB_MAIN;
+    if(wasOther){
+      writeLocal();
+      nbActive = NB_MAIN; nbx.active = NB_MAIN; mainMeta = null; nbSaveIdx();
+      if(typeof BK !== "undefined" && BK){ BK.lastData = ""; BK.last = 0; }
+      loadState(); applyChordsPref(); loc = { type:"folder", id:null };
+      filt.fav = false; filt.tag = null;
+      if(el && el.searchInput) el.searchInput.value = "";
+    }
     if(wipe){
       try{
         localStorage.removeItem(STATE_KEY); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SEEDED_KEY);
@@ -781,10 +793,22 @@ service cloud.firestore {
       }catch(e){}
       nbx.items = []; nbx.unlocked = false; nbx.active = NB_MAIN; nbx.main = { name:"Mi cuaderno", icon:"house", c:7, updatedAt:0 };
       songs = []; folders = []; spaces = []; tombs = []; meta = {};
+      if(typeof BK !== "undefined" && BK){ BK.lastData = ""; BK.last = 0; }
       loadState();
       applyChordsPref();
       loc = { type:"folder", id:null };
+      filt.fav = false; filt.tag = null;
+      if(el && el.searchInput) el.searchInput.value = "";
     }
+    if(wasOther || wipe){
+      document.documentElement.style.removeProperty("--accent");
+      document.documentElement.style.removeProperty("--accent-soft");
+      if(activeId !== null && typeof goHome === "function") goHome();
+      else if(typeof renderHome === "function") renderHome(true);
+      if(typeof updateTrashBadge === "function") updateTrashBadge();
+    }
+    if(typeof updateAccountChip === "function") updateAccountChip();
+    if(typeof nbUpdateUI === "function") nbUpdateUI();
     setStatus("off");
   }
   async function authSubmit(mode, usuarioRaw, clave, remember, chords, avatar){
@@ -2179,10 +2203,16 @@ service cloud.firestore {
     const blob = new Blob([JSON.stringify(currentState(), null, 2)], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
+    const curNb = typeof nbGet === "function" ? nbGet(nbActive) : null;
+    const dlName = (nbActive === NB_MAIN && (!curNb || curNb.name === "Mi cuaderno"))
+      ? "mi-cancionero.json"
+      : "sonarium-" + (slug((curNb && curNb.name) || "") || "mi-cancionero") + ".json";
     a.href = url;
-    a.download = "mi-cancionero.json";
+    a.download = dlName;
+    document.body.appendChild(a);
     a.click();
-    URL.revokeObjectURL(url);
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
   }
   /* Lee un archivo de texto (ChordPro .cho/.crd/.pro/.chordpro o .txt) y lo vuelve una canción */
   function songFromText(name, text){
@@ -2208,7 +2238,13 @@ service cloud.firestore {
   async function importSongs(files){
     files = Array.from(files && files.length !== undefined ? files : [files]);
     let n = 0, bad = 0;
-    const put = (arr, o) => { const i = arr.findIndex(x => x.id === o.id); if(i >= 0) arr[i] = o; else arr.push(o); };
+    const now = Date.now(), revived = new Set();
+    const put = (k, arr, o) => {
+      o.updatedAt = now;
+      revived.add(k + ":" + o.id);
+      const i = arr.findIndex(x => x.id === o.id);
+      if(i >= 0) arr[i] = o; else arr.push(o);
+    };
     for(const f of files){
       try{
         const text = await readFileText(f);
@@ -2216,15 +2252,16 @@ service cloud.firestore {
           const parsed = JSON.parse(text);
           const inc = Array.isArray(parsed) ? { songs: parsed } : parsed;
           if(!inc || !Array.isArray(inc.songs)) throw new Error("formato inválido");
-          (inc.folders || []).forEach(x => { if(x && x.id && x.name) put(folders, x); });
-          inc.songs.forEach(x => { if(x && x.id && x.title){ put(songs, x); n++; } });
-          (inc.spaces || []).forEach(sp => { if(sp && sp.id && sp.expiresAt) put(spaces, sp); });
+          (inc.folders || []).forEach(x => { if(x && x.id && x.name) put("f", folders, x); });
+          inc.songs.forEach(x => { if(x && x.id && x.title){ put("s", songs, x); n++; } });
+          (inc.spaces || []).forEach(sp => { if(sp && sp.id && sp.expiresAt) put("e", spaces, sp); });
         } else {
           const song = songFromText(f.name, text);
-          if(song){ songs.unshift(song); n++; } else bad++;
+          if(song){ song.updatedAt = now; songs.unshift(song); n++; } else bad++;
         }
       }catch(e){ bad++; }
     }
+    if(revived.size) tombs = tombs.filter(t => !revived.has(t.k + ":" + t.id));
     if(n){ persist(); goHome(); }
     if(!n) alert("No se pudo importar. Sirven los respaldos .json de Sonarium y los archivos de texto o ChordPro (.cho, .crd, .pro, .txt).");
     else toast("Se importaron " + n + (n === 1 ? " canción" : " canciones") + (bad ? " · " + bad + " no se pudieron leer" : ""));
@@ -3575,7 +3612,7 @@ service cloud.firestore {
     function setSemantics(){
       const top = topOpen();
       veils.forEach(veil => {
-        const dialog = veil.querySelector(".modal") || veil;
+        const dialog = veil.querySelector(".modal, .nb-screen") || veil;
         dialog.setAttribute("role", "dialog");
         dialog.setAttribute("aria-modal", veil === top ? "true" : "false");
         const heading = dialog.querySelector(".modal-head h3");
@@ -3721,36 +3758,13 @@ service cloud.firestore {
       if(raf) return;
       raf = requestAnimationFrame(() => {
         raf = 0;
-        const t = last.target.closest && last.target.closest(".card, .glass-btn, .space-chip, .mini");
+        const t = last.target.closest && last.target.closest(".card, .glass-btn, .space-chip, .mini, .nb-chip");
         if(!t) return;
         const r = t.getBoundingClientRect();
-        const x = last.clientX - r.left, y = last.clientY - r.top;
-        t.style.setProperty("--mx", x + "px");
-        t.style.setProperty("--my", y + "px");
-        if(t.classList.contains("card")){
-          t.style.setProperty("--ry", ((x / r.width) - .5) * 5 + "deg");
-          t.style.setProperty("--rx", -((y / r.height) - .5) * 5 + "deg");
-        }
+        t.style.setProperty("--mx", (last.clientX - r.left) + "px");
+        t.style.setProperty("--my", (last.clientY - r.top) + "px");
       });
     }, { passive:true });
-    document.addEventListener("pointerout", (e) => {
-      const c = e.target.closest && e.target.closest(".card");
-      if(c && !c.contains(e.relatedTarget)){ c.style.setProperty("--rx", "0deg"); c.style.setProperty("--ry", "0deg"); }
-    }, { passive:true });
-    const L = document.getElementById("cursorLight");
-    if(L){
-      let tx = innerWidth/2, ty = innerHeight/3, x = tx, y = ty, r2 = 0;
-      const tick = () => {
-        x += (tx - x) * .1; y += (ty - y) * .1;
-        L.style.transform = "translate(" + x + "px," + y + "px)";
-        r2 = (Math.abs(tx - x) + Math.abs(ty - y) > .5) ? requestAnimationFrame(tick) : 0;
-      };
-      window.addEventListener("pointermove", (e) => {
-        tx = e.clientX; ty = e.clientY; L.classList.add("on");
-        if(!r2) r2 = requestAnimationFrame(tick);
-      }, { passive:true });
-      document.addEventListener("pointerleave", () => L.classList.remove("on"));
-    }
   })();
 
   /* ---------------- modo ligero: eliminado ----------------
@@ -3808,6 +3822,7 @@ service cloud.firestore {
     const i = L.ids.indexOf(activeId) + dir;
     if(i < 0 || i >= L.ids.length) return;
     stopAutoScroll();
+    el.songRender.dataset.spdir = dir > 0 ? "next" : "prev";
     openSong(L.ids[i]);
   }
   function backToSpace(){
@@ -4682,6 +4697,7 @@ service cloud.firestore {
   function nbSwitch(id){
     if(id === nbActive) return;
     writeLocal();
+    clearTimeout(BK.timer);
     if(nbActive === NB_MAIN) mainMeta = meta;
     nbActive = id; nbx.active = id; nbSaveIdx();
     loadState();
@@ -4690,10 +4706,21 @@ service cloud.firestore {
     filt.fav = false; filt.tag = null;
     el.searchInput.value = "";
     BK.lastData = ""; BK.last = 0;
+    document.documentElement.style.removeProperty("--accent");
+    document.documentElement.style.removeProperty("--accent-soft");
     applyChordsPref();
     if(activeId !== null) goHome(); else renderHome(true);
     updateTrashBadge();
     nbUpdateUI();
+    const chip = nbById("nbChip");
+    if(chip && !chip.hidden){
+      chip.removeAttribute("data-morph");
+      requestAnimationFrame(() => {
+        chip.setAttribute("data-morph", "1");
+        clearTimeout(chip.__mt);
+        chip.__mt = setTimeout(() => chip.removeAttribute("data-morph"), 620);
+      });
+    }
     if(cloud.user) cloudPushSoon(500);
   }
 
@@ -4768,27 +4795,38 @@ service cloud.firestore {
     g.innerHTML = html;
     nbUpdateUI();
   }
+  let nbCloseT = 0;
   function nbOpenScreen(){
     if(!cloud.user){ toast("Los cuadernos son para quien tiene perfil · inicia sesión"); return; }
     if(!cloud.wkey){ toast("Cierra sesión y vuelve a entrar para activar los cuadernos"); return; }
+    clearTimeout(nbCloseT);
     nbRender();
     const v = nbById("nbVeil");
     v.classList.remove("go"); v.classList.add("intro", "open");
-    setTimeout(() => v.classList.remove("intro"), 1400);
+    setTimeout(() => v.classList.remove("intro"), 1100);
     setTimeout(() => { const b = document.querySelector("#nbGrid .nb-item.cur .nb-bubble"); if(b) b.focus({ preventScroll:true }); }, 60);
   }
-  function nbCloseScreen(){ nbById("nbVeil").classList.remove("open"); nbById("nbVeil").classList.remove("go"); }
+  function nbCloseScreen(){
+    const v = nbById("nbVeil");
+    v.classList.remove("open");
+    clearTimeout(nbCloseT);
+    nbCloseT = setTimeout(() => {
+      v.classList.remove("go");
+      v.querySelectorAll(".nb-item.pick").forEach(el => el.classList.remove("pick"));
+    }, 440);
+  }
   function nbOpenNotebook(id){
     const veil = nbById("nbVeil"), it = nbGet(id);
-    if(!it) return;
+    if(!it || veil.classList.contains("go")) return;
     const reduced = document.documentElement.getAttribute("data-motion") === "reduced";
     if(id === nbActive){ nbCloseScreen(); return; }
     veil.classList.add("go");
     const item = veil.querySelector('.nb-item[data-nbid="' + id + '"]'); if(item) item.classList.add("pick");
     setTimeout(() => {
-      nbSwitch(id); nbCloseScreen();
+      nbSwitch(id);
+      nbCloseScreen();
       toast("Cuaderno «" + it.name + "»");
-    }, reduced ? 0 : 380);
+    }, reduced ? 0 : 280);
   }
 
   /* ---- crear / editar ---- */
@@ -4950,7 +4988,9 @@ service cloud.firestore {
     if(e.target.id === id && id !== "nbVeil") nbById(id).classList.remove("open");
   }));
   document.addEventListener("keydown", (e) => {
-    if(e.key !== "Escape") return;
+    if(e.key !== "Escape" || e.defaultPrevented) return;
+    const dlg = document.getElementById("dlgVeil");
+    if(dlg && dlg.classList.contains("open")) return;
     for(const id of ["nbDelVeil", "nbEditVeil", "nbTrashVeil", "nbNoticeVeil"]){
       const v = nbById(id); if(v.classList.contains("open")){ v.classList.remove("open"); return; }
     }
