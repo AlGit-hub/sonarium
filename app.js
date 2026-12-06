@@ -63,6 +63,22 @@ y agrega las [G]tuyas [Am]aquí.`
     return n;
   })();
 
+  /* ---------------- cuadernos: índice local (qué cuadernos hay y cuál está abierto) ---------------- */
+  const NB_KEY = "sonarium.cuadernos", NB_MAIN = "main", NB_MAX = 10;
+  const nbx = (function(){
+    try{ const o = JSON.parse(localStorage.getItem(NB_KEY)); if(o && o.v === 1 && o.main && Array.isArray(o.items)) return o; }catch(e){}
+    return { v:1, active:"main", unlocked:false, main:{ name:"Mi cuaderno", icon:"house", c:7, updatedAt:0 }, items:[] };
+  })();
+  const nbStateKey = id => id === NB_MAIN ? "cancionero.estado.v3" : "cancionero.cuaderno." + id;
+  let nbActive = NB_MAIN;
+  let mainMeta = null;   // meta del cuaderno principal mientras está abierto otro (ahí viven las preferencias de la cuenta)
+  (function(){
+    // sin sesión guardada no hay cuadernos extra: se abre el principal
+    let has = false; try{ has = !!(localStorage.getItem("sonarium.sesion") || sessionStorage.getItem("sonarium.sesion")); }catch(e){}
+    const ok = nbx.active === NB_MAIN || nbx.items.some(x => x.id === nbx.active && !x.deletedAt && !x.purged);
+    nbActive = (has && ok) ? nbx.active : NB_MAIN;
+  })();
+
   /* ---------------- estado ---------------- */
   let songs = [], folders = [], spaces = [], tombs = [], meta = {};
   let loc = { type:"folder", id:null };       // dónde estás en el explorador
@@ -75,7 +91,7 @@ y agrega las [G]tuyas [Am]aquí.`
   let autoScroll = { playing:false, raf:null, lastTs:0, speed:4 };
   const lastSig = new Map();
 
-  const STATE_KEY = "cancionero.estado.v3";
+  const STATE_KEY = "cancionero.estado.v3";   // cuaderno principal (los demás: ver nbStateKey)
   const SPACE_OPTIONS = [
     { h:12,  label:"12 horas" },
     { h:24,  label:"1 día" },
@@ -131,7 +147,8 @@ y agrega las [G]tuyas [Am]aquí.`
   /* ---------------- almacenamiento local ---------------- */
   function loadState(){
     let st = null;
-    try{ const raw = localStorage.getItem(STATE_KEY); if(raw) st = JSON.parse(raw); }catch(e){ console.warn("Estado ilegible", e); }
+    try{ const raw = localStorage.getItem(nbStateKey(nbActive)); if(raw) st = JSON.parse(raw); }catch(e){ console.warn("Estado ilegible", e); }
+    if(!st && nbActive !== NB_MAIN) st = { songs:[], folders:[], spaces:[], tombs:[], meta:{ seedFolders:true } };
     if(!st){
       let old = null;
       try{
@@ -143,14 +160,15 @@ y agrega las [G]tuyas [Am]aquí.`
     songs = st.songs || []; folders = st.folders || []; spaces = st.spaces || [];
     tombs = st.tombs || []; meta = st.meta || {};
     [songs, folders, spaces].forEach(arr => arr.forEach(o => { if(!o.updatedAt) o.updatedAt = 1; }));
+    if(nbActive !== NB_MAIN) meta.seedFolders = true;
     if(!meta.seedFolders) seedFolders();
-    mergeBuiltins(songs);
+    if(nbActive === NB_MAIN) mergeBuiltins(songs);
     snapshotSigs();
     writeLocal();
   }
   function currentState(){ return { v:3, songs, folders, spaces, tombs, meta }; }
   function writeLocal(){
-    try{ localStorage.setItem(STATE_KEY, JSON.stringify(currentState())); }catch(e){ console.warn("No se pudo guardar", e); }
+    try{ localStorage.setItem(nbStateKey(nbActive), JSON.stringify(currentState())); }catch(e){ console.warn("No se pudo guardar", e); }
   }
   function sigOf(o){ const c = Object.assign({}, o); delete c.updatedAt; return JSON.stringify(c); }
   function snapshotSigs(){
@@ -181,7 +199,7 @@ y agrega las [G]tuyas [Am]aquí.`
   function persist(opts){
     stamp();
     writeLocal();
-    if(!(opts && opts.noSync)) cloudPushSoon();
+    if(!(opts && opts.noSync)){ cloud.dirty.add(nbActive); cloudPushSoon(); }
   }
   function applyState(st){
     songs = st.songs; folders = st.folders; spaces = st.spaces; tombs = st.tombs; meta = st.meta;
@@ -393,24 +411,63 @@ y agrega las [G]tuyas [Am]aquí.`
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Sonarium: un documento por cuaderno. Lo que no aparece aquí queda bloqueado.
+    // Sonarium: tu cuaderno principal. Lo que no aparece aquí queda bloqueado.
+    // Protección contra sobrescrituras: cada escritura debe traer «permiso», un valor
+    // que solo conoce quien tiene la clave, y fija el «sello» del siguiente permiso.
     match /cuadernos/{usuario} {
       allow get: if true;
       allow list: if false;
       allow delete: if false;
 
       allow create: if usuario.matches('^[a-z0-9._-]{3,24}$')
-        && request.resource.data.keys().hasOnly(['usuario','sal','verificador','datos','comp','version','actualizado'])
+        && request.resource.data.keys().hasOnly(['usuario','sal','verificador','datos','comp','version','actualizado','seq','sello'])
         && request.resource.data.usuario == usuario
         && request.resource.data.sal is string && request.resource.data.sal.size() < 64
         && request.resource.data.verificador is string && request.resource.data.verificador.size() < 64
-        && request.resource.data.datos is string && request.resource.data.datos.size() < 900000;
+        && request.resource.data.datos is string && request.resource.data.datos.size() < 900000
+        && (!('sello' in request.resource.data)
+            || (request.resource.data.seq == 0 && request.resource.data.sello is string && request.resource.data.sello.size() == 64));
 
-      allow update: if request.resource.data.keys().hasOnly(['usuario','sal','verificador','datos','comp','version','actualizado'])
+      allow update: if request.resource.data.keys().hasOnly(['usuario','sal','verificador','datos','comp','version','actualizado','seq','sello','permiso'])
         && request.resource.data.usuario == resource.data.usuario
         && request.resource.data.sal == resource.data.sal
         && request.resource.data.verificador == resource.data.verificador
-        && request.resource.data.datos is string && request.resource.data.datos.size() < 900000;
+        && request.resource.data.datos is string && request.resource.data.datos.size() < 900000
+        && selloValido();
+
+      // Cuentas antiguas (sin sello) se actualizan una vez; después exigen permiso.
+      function selloValido() {
+        let n = request.resource.data;
+        let p = resource.data;
+        return !('sello' in p)
+          ? (!('sello' in n) || (n.seq == 0 && !('permiso' in n) && n.sello is string && n.sello.size() == 64))
+          : (n.seq == p.seq + 1
+             && n.permiso is string && n.permiso.size() == 64
+             && hashing.sha256(n.permiso).toHexString().lower() == p.sello
+             && n.sello is string && n.sello.size() == 64);
+      }
+
+      // Cuadernos adicionales (y su índice): mismo sistema de permiso.
+      match /libros/{id} {
+        allow get: if true;
+        allow list: if false;
+        allow delete: if false;
+
+        allow create: if usuario.matches('^[a-z0-9._-]{3,24}$')
+          && id.matches('^[a-z0-9]{6,20}$')
+          && exists(/databases/$(database)/documents/cuadernos/$(usuario))
+          && request.resource.data.keys().hasOnly(['datos','comp','version','actualizado','seq','sello'])
+          && request.resource.data.datos is string && request.resource.data.datos.size() < 900000
+          && request.resource.data.seq == 0
+          && request.resource.data.sello is string && request.resource.data.sello.size() == 64;
+
+        allow update: if request.resource.data.keys().hasOnly(['datos','comp','version','actualizado','seq','sello','permiso'])
+          && request.resource.data.datos is string && request.resource.data.datos.size() < 900000
+          && request.resource.data.seq == resource.data.seq + 1
+          && request.resource.data.permiso is string && request.resource.data.permiso.size() == 64
+          && hashing.sha256(request.resource.data.permiso).toHexString().lower() == resource.data.sello
+          && request.resource.data.sello is string && request.resource.data.sello.size() == 64;
+      }
     }
 
     // Biblioteca compartida: cualquiera lee y puede publicar canciones nuevas (una por título+artista).
@@ -454,7 +511,8 @@ service cloud.firestore {
 }`;
 
   const cloud = { user:null, aesKey:null, keyB64:null, sal:null, verifier:null,
-                  db:null, fs:null, status:"off", msg:"", timer:null, busy:false, again:false, lastSync:0 };
+                  db:null, fs:null, status:"off", msg:"", timer:null, busy:false, again:false, againAll:false, lastSync:0,
+                  wkey:null, wB64:null, dirty:new Set(), needAll:true };
   const SESSION_KEY = "sonarium.sesion";
   const LOCK_KEY = "sonarium.intentos";
   const MAX_FAILS = 5, LOCK_MS = 5*60*1000;
@@ -493,8 +551,13 @@ service cloud.firestore {
   }
   async function kdf(clave, salU8){
     const km = await crypto.subtle.importKey("raw", te.encode(clave), "PBKDF2", false, ["deriveBits"]);
-    return new Uint8Array(await crypto.subtle.deriveBits({ name:"PBKDF2", salt:salU8, iterations:150000, hash:"SHA-256" }, km, 512));
+    return new Uint8Array(await crypto.subtle.deriveBits({ name:"PBKDF2", salt:salU8, iterations:150000, hash:"SHA-256" }, km, 768));
   }
+  const hmacFrom = u8 => crypto.subtle.importKey("raw", u8, { name:"HMAC", hash:"SHA-256" }, false, ["sign"]);
+  const hexOf = u8 => [...u8].map(x => x.toString(16).padStart(2, "0")).join("");
+  // «permiso» n del documento: solo lo puede calcular quien conoce la clave
+  async function permisoDe(docId, n){ return hexOf(new Uint8Array(await crypto.subtle.sign("HMAC", cloud.wkey, te.encode(docId + ":" + n)))); }
+  async function selloDe(docId, n){ return hexOf(new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(await permisoDe(docId, n))))); }
   function aesFrom(u8){ return crypto.subtle.importKey("raw", u8, "AES-GCM", false, ["encrypt","decrypt"]); }
   async function viaStream(u8, Ctor){
     return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Ctor("gzip"))).arrayBuffer());
@@ -523,45 +586,142 @@ service cloud.firestore {
     clearTimeout(cloud.timer);
     cloud.timer = setTimeout(() => cloudSync(), delay === undefined ? 1500 : delay);
   }
+  /* ---- escritura con permiso encadenado ---- */
+  async function cloudWrite(ref, docId, prev, body, isMain){
+    const data = Object.assign({}, body);
+    if(isMain){ data.usuario = cloud.user; data.sal = cloud.sal; data.verificador = cloud.verifier; }
+    if(cloud.wkey){
+      const upgrade = !prev || prev.sello === undefined;
+      const seq = upgrade ? 0 : (prev.seq || 0) + 1;
+      data.seq = seq;
+      data.sello = await selloDe(docId, seq + 1);
+      if(!upgrade) data.permiso = await permisoDe(docId, seq);
+    } else if(prev && prev.sello !== undefined){
+      throw new Error("Cierra sesión y vuelve a entrar para seguir sincronizando (tu cuenta ahora tiene protección extra).");
+    }
+    await cloud.fs.setDoc(ref, data);
+  }
+  const emptyState = st => !(st.songs || []).length && !(st.folders || []).length && !(st.spaces || []).length && !(st.tombs || []).length;
+  function nbReadStored(id){
+    try{
+      const raw = localStorage.getItem(nbStateKey(id)); if(!raw) return null;
+      const o = JSON.parse(raw);
+      return { v:3, songs:o.songs || [], folders:o.folders || [], spaces:o.spaces || [], tombs:o.tombs || [], meta:o.meta || {} };
+    }catch(e){ return null; }
+  }
+  function nbWriteStored(id, st){ try{ localStorage.setItem(nbStateKey(id), JSON.stringify(st)); }catch(e){ console.warn("No se pudo guardar", e); } }
+
+  // Sincroniza UN cuaderno (el principal vive en cuadernos/{usuario}; los demás en cuadernos/{usuario}/libros/{id})
+  async function syncNotebook(id, replace){
+    const { doc, getDoc } = cloud.fs;
+    const isMain = id === NB_MAIN;
+    const ref = isMain ? doc(cloud.db, FB_COLLECTION, cloud.user) : doc(cloud.db, FB_COLLECTION, cloud.user, "libros", id);
+    const docId = isMain ? "u:" + cloud.user : "l:" + cloud.user + ":" + id;
+    const snap = await getDoc(ref);
+    const active = id === nbActive;
+    const local = active ? currentState() : nbReadStored(id);
+    let remote = null, merged = local;
+    const d = snap.exists() ? snap.data() : null;
+    if(d){
+      if(isMain && d.verificador !== cloud.verifier) throw new Error("La clave cambió; vuelve a iniciar sesión.");
+      if(!replace || !local){
+        try{ remote = await unpackState(d.datos, d.comp); }
+        catch(e){ throw new Error("No pude leer el cuaderno de la nube (datos dañados). Puedes reemplazarlo con lo de este dispositivo desde tu cuenta."); }
+        if(!local) merged = remote;
+        else if(replace) merged = local;
+        else merged = (isMain ? isPristine(local) : emptyState(local)) ? remote : mergeStates(local, remote);
+      }
+    }
+    if(!merged) return;
+    if(!local || canon(merged) !== canon(local)){
+      if(active){ applyState(merged); refreshAfterSync(); }
+      else { nbWriteStored(id, merged); if(isMain) mainMeta = merged.meta || {}; }
+    }
+    if(replace || !remote || canon(merged) !== canon(remote)){
+      const pk = await packState(merged);
+      if(pk.datos.length > 880000) throw new Error("Un cuaderno es demasiado grande para la nube (límite ~1 MB).");
+      await cloudWrite(ref, docId, d, { datos:pk.datos, comp:pk.comp, version:3, actualizado:Date.now() }, isMain);
+    }
+    cloud.dirty.delete(id);
+  }
+
+  // Índice de cuadernos (nombres, íconos, papelera): documento cifrado «indice»
+  const idxData = () => ({ v:1, main:nbx.main, items:nbx.items });
+  const idxCanon = o => JSON.stringify({ m:o.main, i:[...o.items].sort((x, y) => x.id < y.id ? -1 : 1) });
+  function idxMerge(a, b){
+    const m = new Map();
+    [...a.items, ...b.items].forEach(it => { const p = m.get(it.id); if(!p || (it.updatedAt || 0) > (p.updatedAt || 0)) m.set(it.id, it); });
+    const limit = Date.now() - 60*DAY_MS;
+    return { v:1, main: ((b.main && b.main.updatedAt) || 0) > ((a.main && a.main.updatedAt) || 0) ? b.main : a.main,
+             items:[...m.values()].filter(it => !it.purged || (it.updatedAt || 0) > limit) };
+  }
+  async function syncIndex(replace){
+    const { doc, getDoc } = cloud.fs;
+    const ref = doc(cloud.db, FB_COLLECTION, cloud.user, "libros", "indice");
+    const docId = "l:" + cloud.user + ":indice";
+    const snap = await getDoc(ref);
+    const d = snap.exists() ? snap.data() : null;
+    let remote = null, merged = idxData();
+    if(d && !replace){
+      try{ remote = await unpackState(d.datos, d.comp); }catch(e){ throw new Error("No pude leer tus cuadernos de la nube."); }
+      merged = idxMerge(idxData(), remote);
+    }
+    if(idxCanon(merged) !== idxCanon(idxData())){
+      nbx.main = merged.main; nbx.items = merged.items;
+      if(nbx.items.some(x => !x.purged)) nbx.unlocked = true;
+      nbSaveIdx();
+    }
+    if(nbx.items.some(x => !x.purged) && !nbx.unlocked){ nbx.unlocked = true; nbSaveIdx(); }
+    const used = nbx.items.length || nbx.main.updatedAt;
+    if(used && (replace || !remote || idxCanon(merged) !== idxCanon(remote))){
+      const pk = await packState(merged);
+      await cloudWrite(ref, docId, d, { datos:pk.datos, comp:pk.comp, version:1, actualizado:Date.now() }, false);
+    }
+    cloud.dirty.delete("idx");
+  }
+
   async function cloudSync(opts){
     if(!cloud.user) return;
-    if(cloud.busy){ cloud.again = true; return; }
+    if(cloud.busy){ cloud.again = true; if(opts && (opts.all || opts.replace)) cloud.againAll = true; return; }
     cloud.busy = true; setStatus("sync");
     const replace = !!(opts && opts.replace);
+    const all = replace || !!(opts && opts.all) || cloud.needAll;
     try{
       if(!navigator.onLine) throw new Error("Sin conexión");
       await fbLoad();
-      const { doc, getDoc, setDoc } = cloud.fs;
-      const ref = doc(cloud.db, FB_COLLECTION, cloud.user);
-      const snap = await getDoc(ref);
-      const local = currentState();
-      let merged = local, remote = null;
-      if(snap.exists()){
-        const d = snap.data();
-        if(d.verificador !== cloud.verifier) throw new Error("La clave cambió; vuelve a iniciar sesión.");
-        if(!replace){
-          try{ remote = await unpackState(d.datos, d.comp); }
-          catch(e){ throw new Error("No pude leer el cuaderno de la nube (datos dañados). Puedes reemplazarlo con lo de este dispositivo desde tu cuenta."); }
-          merged = isPristine(local) ? remote : mergeStates(local, remote);
+      for(let attempt = 0; ; attempt++){
+        try{
+          if(all || nbActive === NB_MAIN || cloud.dirty.has(NB_MAIN)) await syncNotebook(NB_MAIN, replace);
+          if(cloud.wkey && (all || nbx.unlocked || cloud.dirty.has("idx"))){
+            await syncIndex(replace);
+            const ids = new Set(cloud.dirty); ids.delete(NB_MAIN); ids.delete("idx");
+            if(nbActive !== NB_MAIN) ids.add(nbActive);
+            if(all) nbx.items.forEach(x => { if(!x.purged) ids.add(x.id); });
+            for(const id of ids){
+              if(id === "idx") continue;
+              const it = nbx.items.find(x => x.id === id);
+              if(!it || it.purged) continue;
+              await syncNotebook(id, replace);
+            }
+            await nbAfterSync();
+          }
+          break;
+        }catch(e){
+          // otro dispositivo escribió justo antes: se vuelve a leer y se intenta de nuevo una vez
+          if(attempt === 0 && e && e.code === "permission-denied"){ await new Promise(r => setTimeout(r, 400)); continue; }
+          throw e;
         }
       }
-      const localChanged = canon(merged) !== canon(local);
-      if(localChanged){ applyState(merged); refreshAfterSync(); }
-      if(replace || !remote || canon(merged) !== canon(remote)){
-        const pk = await packState(merged);
-        if(pk.datos.length > 880000) throw new Error("El cuaderno es demasiado grande para la nube (límite ~1 MB).");
-        await setDoc(ref, { usuario:cloud.user, sal:cloud.sal, verificador:cloud.verifier,
-                            datos:pk.datos, comp:pk.comp, version:3, actualizado:Date.now() });
-      }
+      cloud.needAll = false;
       cloud.lastSync = Date.now();
       setStatus("ok");
     }catch(e){
       console.warn("Sync", e);
       const off = !navigator.onLine || /offline|network|unavailable|Failed to fetch/i.test(String(e && e.message));
-      setStatus(off ? "offline" : "error", off ? "Sin conexión; se sincronizará al volver." : (e && e.message) || String(e));
+      setStatus(off ? "offline" : "error", off ? "Sin conexión; se sincronizará al volver." : (e && e.code === "permission-denied" ? "La nube rechazó el cambio (otro dispositivo lo modificó a la vez). Toca «Sincronizar ahora»." : (e && e.message) || String(e)));
     }finally{
       cloud.busy = false;
-      if(cloud.again){ cloud.again = false; cloudPushSoon(300); }
+      if(cloud.again){ const aa = cloud.againAll; cloud.again = false; cloud.againAll = false; if(aa) cloud.needAll = true; cloudPushSoon(300); }
     }
   }
   function refreshAfterSync(){
@@ -582,11 +742,12 @@ service cloud.firestore {
       localStorage.setItem(LOCK_KEY, JSON.stringify(o));
     }catch(e){}
   }
-  async function startSession(user, salB64, verifier, keyBytes, remember){
+  async function startSession(user, salB64, verifier, keyBytes, wBytes, remember){
     cloud.user = user; cloud.sal = salB64; cloud.verifier = verifier;
     cloud.keyB64 = b64e(keyBytes);
     cloud.aesKey = await aesFrom(keyBytes);
-    const payload = JSON.stringify({ u:user, s:salB64, v:verifier, k:cloud.keyB64 });
+    cloud.wB64 = b64e(wBytes); cloud.wkey = await hmacFrom(wBytes); cloud.needAll = true;
+    const payload = JSON.stringify({ u:user, s:salB64, v:verifier, k:cloud.keyB64, w:cloud.wB64 });
     try{
       localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY);
       (remember ? localStorage : sessionStorage).setItem(SESSION_KEY, payload);
@@ -600,6 +761,8 @@ service cloud.firestore {
       const o = JSON.parse(raw);
       cloud.user = o.u; cloud.sal = o.s; cloud.verifier = o.v; cloud.keyB64 = o.k;
       cloud.aesKey = await aesFrom(b64d(o.k));
+      if(o.w){ cloud.wB64 = o.w; cloud.wkey = await hmacFrom(b64d(o.w)); }
+      cloud.needAll = true;
       setStatus("sync");
       cloudSync();
     }catch(e){ endSession(false); }
@@ -607,9 +770,16 @@ service cloud.firestore {
   function endSession(wipe){
     clearTimeout(cloud.timer);
     cloud.user = null; cloud.aesKey = null; cloud.keyB64 = null; cloud.sal = null; cloud.verifier = null;
+    cloud.wkey = null; cloud.wB64 = null; cloud.dirty.clear();
     try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
+    if(nbActive !== NB_MAIN){ writeLocal(); nbActive = NB_MAIN; nbx.active = NB_MAIN; mainMeta = null; nbSaveIdx(); loadState(); applyChordsPref(); loc = { type:"folder", id:null }; }
     if(wipe){
-      try{ localStorage.removeItem(STATE_KEY); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SEEDED_KEY); }catch(e){}
+      try{
+        localStorage.removeItem(STATE_KEY); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SEEDED_KEY);
+        nbx.items.forEach(x => localStorage.removeItem(nbStateKey(x.id)));
+        localStorage.removeItem(NB_KEY);
+      }catch(e){}
+      nbx.items = []; nbx.unlocked = false; nbx.active = NB_MAIN; nbx.main = { name:"Mi cuaderno", icon:"house", c:7, updatedAt:0 };
       songs = []; folders = []; spaces = []; tombs = []; meta = {};
       loadState();
       applyChordsPref();
@@ -640,12 +810,12 @@ service cloud.firestore {
         throw new Error("Usuario o clave incorrectos.");
       }
       setLock(usuario, null);
-      await startSession(usuario, d.sal, ver, bits.slice(32), remember);
+      await startSession(usuario, d.sal, ver, bits.slice(32, 64), bits.slice(64, 96), remember);
     } else {
       if(snap.exists()) throw new Error("Ese usuario ya existe. Elige otro o inicia sesión.");
       const salU8 = crypto.getRandomValues(new Uint8Array(16));
       const bits = await kdf(clave, salU8);
-      await startSession(usuario, b64e(salU8), b64e(bits.slice(0, 32)), bits.slice(32), remember);
+      await startSession(usuario, b64e(salU8), b64e(bits.slice(0, 32)), bits.slice(32, 64), bits.slice(64, 96), remember);
       meta.prefs = { chords, avatar, at: Date.now() };
       persist({ noSync:true });
       applyChordsPref();
@@ -1602,7 +1772,7 @@ service cloud.firestore {
     return '<figure class="quote-card"><blockquote>“' + escapeHtml(q[0]) + '”</blockquote><figcaption>— ' + escapeHtml(q[1]) + '</figcaption></figure>';
   }
   // Preferencia: ver acordes (músicos) o solo la letra (cantantes). Se guarda en el cuaderno y se sincroniza.
-  function showChords(){ return !(meta.prefs && meta.prefs.chords === false); }
+  function showChords(){ const p = prefsNow(); return !(p && p.chords === false); }
   function applyChordsPref(){
     const on = showChords();
     document.body.classList.toggle("no-chords", !on);
@@ -1610,7 +1780,22 @@ service cloud.firestore {
     if(b){ b.classList.toggle("off", !on); b.setAttribute("aria-pressed", String(on)); b.title = on ? "Ocultar acordes" : "Mostrar acordes"; }
     const c = document.getElementById("accShowChords"); if(c) c.checked = on;
   }
-  function setPref(patch){ meta.prefs = Object.assign({}, meta.prefs, patch, { at: Date.now() }); persist(); }
+  function mainMetaObj(){
+    if(nbActive === NB_MAIN) return meta;
+    if(!mainMeta){ try{ const st = JSON.parse(localStorage.getItem(STATE_KEY)); mainMeta = (st && st.meta) || {}; }catch(e){ mainMeta = {}; } }
+    return mainMeta;
+  }
+  const prefsNow = () => mainMetaObj().prefs;
+  function setPref(patch){
+    const m = mainMetaObj();
+    m.prefs = Object.assign({}, m.prefs, patch, { at: Date.now() });
+    if(nbActive === NB_MAIN){ persist(); return; }
+    try{   // el principal está guardado aparte: se le parcha la preferencia ahí
+      const raw = localStorage.getItem(STATE_KEY), st = raw ? JSON.parse(raw) : null;
+      if(st){ st.meta = st.meta || {}; st.meta.prefs = m.prefs; localStorage.setItem(STATE_KEY, JSON.stringify(st)); }
+    }catch(e){}
+    cloud.dirty.add(NB_MAIN); cloudPushSoon();
+  }
   /* ---------------- avatar (también es el favicon de la pestaña) ---------------- */
   const AVATARS = [
     { id:"guitarra", p:["M 13.41 10.59 C 14.83 12.00 14.12 13.84 12.21 13.91 C 10.87 13.98 10.87 15.11 10.59 16.24 C 9.88 18.36 6.34 19.07 4.22 16.95 C 1.96 14.69 2.81 11.29 5.07 10.73 C 6.56 10.37 7.47 10.59 8.18 9.31 C 9.03 7.90 12.14 9.31 13.41 10.59 Z","M 12.35 9.53 L 17.30 4.58M 17.09 2.95 L 18.93 4.79 L 17.52 6.20 L 15.68 4.36 Z","M6.81 13.06a1.300 1.300 0 1 0 2.600 0a1.300 1.300 0 1 0-2.600 0"], a:"#ff7eb3", b:"#8b5cf6" }, { id:"piano",   p:["M4 6.5A1.5 1.5 0 0 1 5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z","M4 11h16","M8.7 11v8","M12 11v8","M15.3 11v8"], a:"#5eead4", b:"#3b82f6" },
@@ -1710,7 +1895,7 @@ service cloud.firestore {
       document.head.appendChild(ln);
     }catch(e){}
   }
-  function myAvatar(){ return cloud.user && meta.prefs ? avById(meta.prefs.avatar) : null; }
+  function myAvatar(){ const p = prefsNow(); return cloud.user && p ? avById(p.avatar) : null; }
   function setChordsPref(on){
     setPref({ chords: !!on });
     applyChordsPref();
@@ -1746,9 +1931,9 @@ service cloud.firestore {
         '<div class="acc-user"><div class="acc-av"' + (myAvatar() ? ' style="background:' + avGrad(myAvatar()) + ';font-size:24px"' : "") + '>' + (myAvatar() ? avIcon(myAvatar()) : escapeHtml(cloud.user.slice(0,1).toUpperCase())) + '</div>' +
         '<div><div class="acc-name">' + escapeHtml(cloud.user) + '</div><div class="acc-status" id="accStatus"></div></div></div>' +
         '<p class="confirm-text">Tu cuaderno (canciones, carpetas y espacios temporales) se guarda cifrado en la nube y se sincroniza solo cuando haces cambios.</p>' +
-        '<div class="field"><label>Tu avatar <span class="hint-inline">(también es el ícono de la pestaña)</span></label>' + avatarsHtml(meta.prefs && meta.prefs.avatar) + '</div>' +
+        '<div class="field"><label>Tu avatar <span class="hint-inline">(también es el ícono de la pestaña)</span></label>' + avatarsHtml(prefsNow() && prefsNow().avatar) + '</div>' +
         '<label class="check-inline"><input type="checkbox" id="accShowChords"' + (showChords() ? " checked" : "") + '> Mostrar acordes en las canciones</label>' + themeRow() + liteRow() + installRow() +
-        '<div class="acc-btns"><button class="glass-btn primary" data-acc="sync">⟳ Sincronizar ahora</button>' +
+        '<div class="acc-btns">' + (nbCanUse() ? '<button class="glass-btn nb-acc-btn" data-acc="notebooks"><span class="nb-acc-ic" style="background:' + nbGrad((nbGet(nbActive) || nbGet(NB_MAIN)).c) + '">' + nbIcon((nbGet(nbActive) || nbGet(NB_MAIN)).icon) + '</span>Cuadernos</button>' : '') + '<button class="glass-btn primary" data-acc="sync">⟳ Sincronizar ahora</button>' +
         '<button class="glass-btn" data-acc="guide">📖 Guía completa de uso</button><button class="glass-btn" data-acc="tour">❔ Ver el recorrido otra vez</button>' +
         '<button class="glass-btn" data-acc="replace">Reemplazar la nube con este dispositivo</button>' +
         '<button class="glass-btn" data-acc="logout">Cerrar sesión</button>' +
@@ -1789,7 +1974,7 @@ service cloud.firestore {
     // recorrido guiado: solo cuando acaba de ingresar y cierra la ventana
     if(wasOpen && acc.fresh && cloud.user){
       acc.fresh = false;
-      if(!(meta.prefs && meta.prefs.tour)) setTimeout(() => startTour("casa"), 450);
+      if(!(prefsNow() && prefsNow().tour)) setTimeout(() => startTour("casa"), 450);
     }
   }
   /* ---------------- tema claro / oscuro ---------------- */
@@ -1856,10 +2041,11 @@ service cloud.firestore {
     else if(act === "install"){ if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; renderAccount(); }); } }
     else if(act === "tour"){ closeAccount(); setTimeout(() => startTour("casa"), 450); }
     else if(act === "guide"){ closeAccount(); setTimeout(() => openGuide(), 300); }
-    else if(act === "sync"){ cloudSync(); toast("Sincronizando…"); }
+    else if(act === "notebooks"){ closeAccount(); setTimeout(nbOpenScreen, 260); }
+    else if(act === "sync"){ cloudSync({ all:true }); toast("Sincronizando…"); }
     else if(act === "replace"){
       const ok = await askDialog({ title:"Reemplazar la nube", danger:true, ok:"Reemplazar",
-        text:"La nube quedará exactamente como lo que tienes en este dispositivo. Úsalo solo si el cuaderno de la nube se dañó o si lo que ves aquí es lo correcto." });
+        text:"La nube quedará exactamente como lo que tienes en este dispositivo (tus cuadernos incluidos). Úsalo solo si lo de la nube se dañó o si lo que ves aquí es lo correcto." });
       if(ok){ await cloudSync({ replace:true }); renderAccount(); }
     }
     else if(act === "logout"){ endSession(false); renderAccount(); toast("Sesión cerrada"); }
@@ -2526,7 +2712,7 @@ service cloud.firestore {
       }catch(e){ res(null); }
     }));
   }
-  const bkAll = () => bkTx("snaps", "readonly", st => st.getAll()).then(r => (r || []).sort((a, b) => b.at - a.at));
+  const bkAll = () => bkTx("snaps", "readonly", st => st.getAll()).then(r => (r || []).filter(x => (x.nb || NB_MAIN) === nbActive).sort((a, b) => b.at - a.at));
   function bkPayload(){ return JSON.stringify({ songs, folders, spaces }); }
   function bkPrune(){
     return bkAll().then(list => {
@@ -2545,7 +2731,7 @@ service cloud.firestore {
     const data = bkPayload();
     if(kind === "auto" && data === BK.lastData) return Promise.resolve(false);
     if(!songs.length && kind === "auto") return Promise.resolve(false);
-    const rec = { at: Date.now(), kind, label: label || "", ns: songs.filter(s => !s.trashedAt).length, nf: folders.length, ne: spaces.length, data };
+    const rec = { at: Date.now(), nb: nbActive, kind, label: label || "", ns: songs.filter(s => !s.trashedAt).length, nf: folders.length, ne: spaces.length, data };
     BK.last = rec.at; BK.lastData = data;
     return bkTx("snaps", "readwrite", st => st.put(rec)).then(() => bkPrune()).then(() => true);
   }
@@ -2554,7 +2740,7 @@ service cloud.firestore {
     BK.timer = setTimeout(() => { if(Date.now() - BK.last >= 15 * 60000) bkSnap("auto"); }, 25000);
   }
   document.addEventListener("visibilitychange", () => { if(document.hidden && Date.now() - BK.last >= 2 * 60000) bkSnap("auto"); });
-  const _persist0 = persist; persist = function(){ const r = _persist0.apply(this, arguments); bkSoon(); return r; };
+  const _persist0 = persist; persist = function(){ const r = _persist0.apply(this, arguments); bkSoon(); if(cloud.user && !nbx.unlocked && nbActive === NB_MAIN && songs.length > 50) nbCheckUnlock(); return r; };
   setTimeout(() => { bkAll().then(l => { BK.last = l.length ? l[0].at : 0; if(!l.length || Date.now() - BK.last > 6 * 3600e3) bkSnap("auto", "al abrir"); else BK.lastData = l[0].data; }); }, 6000);
 
   const fmtWhen = at => { const d = new Date(at); return d.toLocaleDateString("es", { day:"numeric", month:"short" }) + " · " + d.toLocaleTimeString("es", { hour:"2-digit", minute:"2-digit" }); };
@@ -4315,7 +4501,7 @@ service cloud.firestore {
     if(!tour.on) return;
     finishTour();
     if(tour.kind === "cancion" && activeId !== null) goHome();
-    if(cloud.user && !(meta.prefs && meta.prefs.tour)) setPref({ tour:true });
+    if(cloud.user && !(prefsNow() && prefsNow().tour)) setPref({ tour:true });
   }
   window.addEventListener("resize", () => { if(tour.on) showTourStep(tour.i); });
   document.addEventListener("keydown", (e) => {
@@ -4340,7 +4526,8 @@ service cloud.firestore {
       ["🎼","Metrónomo y afinador","Siempre a mano; el metrónomo puede seguir sonando mientras cantas.",null],
       ["🌓","Tema","Claro, oscuro o el del dispositivo.",null],
       ["⬇","Exportar e importar","Exporta todo como respaldo (.json). Importa ese respaldo o archivos ChordPro (.cho, .crd, .pro) y de texto (.txt), varios a la vez. «Desde PDF» extrae canciones de un PDF.",{ pc:"Están arriba, junto a los demás botones.", m:"Están en el botón ⋯ de la barra de abajo." }],
-      ["🛟","Copias de seguridad","Copias automáticas en este dispositivo e historial de versiones por canción.",null]
+      ["🛟","Copias de seguridad","Copias automáticas en este dispositivo e historial de versiones por canción (cada cuaderno tiene las suyas).",null],
+      ["Aa","Accesibilidad","Tamaño del texto, contraste alto y reducir animaciones. Se aplica a toda la página y se recuerda.",null]
     ]},
     { id:"cancion", n:"Canción", items:[
       ["←","Volver","Regresa al Cuaderno.",{ pc:"También con el botón 🏠 de abajo.", m:"También con el gesto o botón «Atrás» del celular y el botón 🏠." }],
@@ -4366,6 +4553,8 @@ service cloud.firestore {
     ]},
     { id:"nube", n:"Cuenta y nube", items:[
       ["☁","Sincronización","Tu Cuaderno se guarda cifrado en la nube y se sincroniza solo, para verlo en todos tus dispositivos.",null],
+      ["📓","Cuadernos","Con tu perfil puedes tener hasta 10 cuadernos, cada uno con sus propias canciones, carpetas y espacios. Aparece en Tu cuenta, arriba de «Sincronizar ahora», tras unas cuantas visitas o cuando tu repertorio crece (más de 50 canciones). Toca el «+» para crear uno, el lápiz para cambiar su nombre, ícono o color, y un cuaderno para abrirlo.",{ pc:"Con 2 o más cuadernos verás un botón con el nombre del abierto, bajo el saludo.", m:"Con 2 o más cuadernos verás un botón con el nombre del abierto, bajo el saludo." }],
+      ["♻️","Papelera de cuadernos","Un cuaderno eliminado se guarda 12 días y lo restauras desde la papelera de la pantalla de cuadernos. Para eliminar piden tu contraseña, el nombre del cuaderno y la frase «Eliminar cuaderno»; si tenía canciones, además se descarga una copia.",null],
       ["🙂","Avatar","Elige un ícono: también es el favicon de la pestaña y el ícono de la app instalada.",null],
       ["📲","Instalar la app","Instala Sonarium como app desde el menú del navegador o desde Tu cuenta. Funciona sin internet con lo que ya guardaste.",null],
       ["❔","Recorridos","En Tu cuenta puedes repetir el recorrido guiado del Cuaderno y el de la canción.",null]
@@ -4419,6 +4608,358 @@ service cloud.firestore {
     });
   })();
 
+  /* ================= CUADERNOS (varios cuadernos por cuenta) ================= */
+  const NB_CLEF = "M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z";
+  const NB_PAIRS = [[0,4],[1,6],[2,7],[3,1],[4,1],[5,0],[6,3],[7,3]];   // pares de colores de la paleta de canciones
+  const NB_ICONS = [
+    { id:"house", p:["M3 11 12 3l9 8","M5 10v10h14V10","M10 20v-6h4v6"] },
+    { id:"book", p:["M4 19.5V5a2 2 0 0 1 2-2h13v15H6a2 2 0 0 0-2 2z","M4 19.5A2 2 0 0 0 6 21h13v-3"] },
+    { id:"note", p:["M9 18V5l11-2v13","M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0z","M20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"] },
+    { id:"cross", p:["M12 3v18","M6.5 9h11"] },
+    { id:"heart", p:["M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"] },
+    { id:"star", p:["M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"] },
+    { id:"sun", p:["M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8z","M12 2v2","M12 20v2","M2 12h2","M20 12h2","M4.9 4.9l1.4 1.4","M17.7 17.7l1.4 1.4","M4.9 19.1l1.4-1.4","M17.7 6.3l1.4-1.4"] },
+    { id:"moon", p:["M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"] },
+    { id:"leaf", p:["M5 19c0-9 5-14 15-14 0 10-5 15-14 15","M5 19c3-4 6-6 9-8"] },
+    { id:"mic", p:["M12 3a3 3 0 0 0-3 3v5a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3z","M6 11a6 6 0 0 0 12 0","M12 17v4"] },
+    { id:"phones", p:["M4 15v-3a8 8 0 0 1 16 0v3","M4 15h3v5H5a1 1 0 0 1-1-1z","M20 15h-3v5h2a1 1 0 0 0 1-1z"] },
+    { id:"mark", p:["M6 3h12v18l-6-4-6 4z"] },
+    { id:"folder", p:["M3 6a1 1 0 0 1 1-1h5l2 2h8a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1z"] },
+    { id:"flame", p:["M12 3c1 4 5 5 5 10a5 5 0 0 1-10 0c0-2 1-3 2-4 0 2 1 3 2 3 0-3-1-5 1-9z"] },
+    { id:"bell", p:["M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z","M10 21h4"] },
+    { id:"users", p:["M9 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6z","M3 20a6 6 0 0 1 12 0","M16 5.4a3 3 0 0 1 0 5.2","M17 14a5 5 0 0 1 4 6"] }
+  ];
+  const NB_PEN = '<svg viewBox="0 0 24 24" class="nb-svg" aria-hidden="true"><path d="M4 20h4L19 9a2.1 2.1 0 0 0-3-3L5 17z"/><path d="M14.5 7.5l3 3"/></svg>';
+  const NB_PLUS = '<svg viewBox="0 0 24 24" class="nb-svg" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
+  const NB_BIN = '<svg viewBox="0 0 24 24" class="nb-svg" aria-hidden="true"><path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/></svg>';
+  const nbIcon = id => '<svg viewBox="0 0 24 24" class="nb-svg" aria-hidden="true">' + (NB_ICONS.find(x => x.id === id) || NB_ICONS[0]).p.map(d => '<path d="' + d + '"/>').join("") + '</svg>';
+  const nbGrad = c => { const pr = NB_PAIRS[(c || 0) % NB_PAIRS.length]; return "linear-gradient(135deg," + PALETTE[pr[0]].hex + "," + PALETTE[pr[1]].hex + ")"; };
+  const nbSaveIdx = () => { try{ localStorage.setItem(NB_KEY, JSON.stringify(nbx)); }catch(e){} };
+  const nbById = id => document.getElementById(id);
+  const nbAlive = () => nbx.items.filter(x => !x.deletedAt && !x.purged);
+  const nbList = () => [Object.assign({ id:NB_MAIN, isMain:true }, nbx.main)].concat(nbAlive().sort((a, b) => (a.ord || 0) - (b.ord || 0)));
+  const nbTrashed = () => nbx.items.filter(x => x.deletedAt && !x.purged);
+  const nbGet = id => id === NB_MAIN ? Object.assign({ id:NB_MAIN, isMain:true }, nbx.main) : nbx.items.find(x => x.id === id);
+  const nbCanUse = () => !!(cloud.user && nbx.unlocked);
+  const nbNorm = t => normTitle(t);
+
+  function nbMainSongCount(){
+    const arr = nbActive === NB_MAIN ? songs : ((nbReadStored(NB_MAIN) || {}).songs || []);
+    return arr.filter(s => !s.trashedAt).length;
+  }
+  // Desbloqueo: solo con cuenta; 5 visitas o más de 50 canciones; o ya hay cuadernos en la cuenta
+  function nbCheckUnlock(){
+    if(!cloud.user) return;
+    const p = prefsNow();
+    if(!nbx.unlocked && ((p && p.nbUnlocked) || visits >= 5 || nbMainSongCount() > 50 || nbAlive().length)){
+      nbx.unlocked = true; nbSaveIdx();
+    }
+    if(nbx.unlocked && !(p && p.nbUnlocked) && p) setPref({ nbUnlocked:true });
+    nbUpdateUI();
+  }
+  function nbUpdateUI(){
+    const chip = nbById("nbChip");
+    const list = nbList();
+    if(chip){
+      const show = nbCanUse() && list.length >= 2;
+      chip.hidden = !show;
+      if(show){
+        const cur = nbGet(nbActive) || nbGet(NB_MAIN);
+        const html = '<span class="nb-chip-ic" style="background:' + nbGrad(cur.c) + '">' + nbIcon(cur.icon) + '</span><span class="nb-chip-tx">' + escapeHtml(cur.name) + '</span>';
+        if(chip.dataset.h !== html){ chip.innerHTML = html; chip.dataset.h = html; }
+        chip.title = "Cuaderno abierto: " + cur.name + " · toca para cambiar";
+      }
+    }
+    const tb = nbById("nbTrashBtn");
+    if(tb){
+      const nT = nbTrashed().length;
+      tb.hidden = !(list.length >= 2 || nT > 0);
+      const bd = nbById("nbTrashBadge"); if(bd){ bd.hidden = !nT; bd.textContent = nT; }
+    }
+  }
+
+  /* ---- cambiar de cuaderno ---- */
+  function nbSwitch(id){
+    if(id === nbActive) return;
+    writeLocal();
+    if(nbActive === NB_MAIN) mainMeta = meta;
+    nbActive = id; nbx.active = id; nbSaveIdx();
+    loadState();
+    if(id === NB_MAIN) mainMeta = null;
+    loc = { type:"folder", id:null };
+    filt.fav = false; filt.tag = null;
+    el.searchInput.value = "";
+    BK.lastData = ""; BK.last = 0;
+    applyChordsPref();
+    if(activeId !== null) goHome(); else renderHome(true);
+    updateTrashBadge();
+    nbUpdateUI();
+    if(cloud.user) cloudPushSoon(500);
+  }
+
+  /* ---- limpieza de la papelera de cuadernos y estado tras sincronizar ---- */
+  async function nbEmptyCloud(id){
+    const { doc, getDoc } = cloud.fs;
+    const ref = doc(cloud.db, FB_COLLECTION, cloud.user, "libros", id), snap = await getDoc(ref);
+    if(!snap.exists()) return;
+    const pk = await packState({ v:3, songs:[], folders:[], spaces:[], tombs:[], meta:{} });
+    await cloudWrite(ref, "l:" + cloud.user + ":" + id, snap.data(), { datos:pk.datos, comp:pk.comp, version:3, actualizado:Date.now() }, false);
+  }
+  async function nbPurgeExpired(){
+    const now = Date.now(); let changed = false;
+    for(const it of nbx.items){
+      if(it.deletedAt && !it.purged && now - it.deletedAt >= TRASH_DAYS*DAY_MS){
+        try{ await nbEmptyCloud(it.id); }catch(e){ if(!(e && e.code === "permission-denied")) continue; }
+        it.purged = true; it.updatedAt = now; changed = true;
+        try{ localStorage.removeItem(nbStateKey(it.id)); }catch(e){}
+      }
+    }
+    if(changed){ nbSaveIdx(); cloud.dirty.add("idx"); cloud.again = true; }
+  }
+  async function nbAfterSync(){
+    await nbPurgeExpired();
+    if(nbActive !== NB_MAIN && !nbGet(nbActive)){ nbSwitch(NB_MAIN); }   // el cuaderno abierto ya no existe (borrado en otro equipo)
+    nbCheckUnlock();
+    if(nbById("nbVeil").classList.contains("open")) nbRender();
+  }
+
+  /* ---- pantalla de cuadernos ---- */
+  function nbBuild(){
+    const mk = (id, cls, html) => { const v = document.createElement("div"); v.className = "modal-veil " + cls; v.id = id; v.innerHTML = html; document.body.appendChild(v); return v; };
+    mk("nbVeil", "nb-veil", '<div class="nb-screen" role="dialog" aria-modal="true" aria-labelledby="nbTitle">' +
+      '<div class="nb-aurora" aria-hidden="true"><i></i><i></i></div>' +
+      '<button class="glass-btn icon-only nb-close" id="nbClose" type="button" aria-label="Cerrar">✕</button>' +
+      '<button class="glass-btn icon-only nb-trash" id="nbTrashBtn" type="button" aria-label="Papelera de cuadernos" title="Papelera de cuadernos" hidden>' + NB_BIN + '<span class="badge" id="nbTrashBadge" hidden>0</span></button>' +
+      '<div class="nb-hero"><div class="nb-logo" aria-hidden="true"><div class="nb-hue"></div><svg class="nb-clef" viewBox="90 -930 482 1251"><path transform="scale(1 -1)" fill="#fff" d="' + NB_CLEF + '"/></svg></div>' +
+      '<div class="nb-brand">SONARIUM</div><h2 id="nbTitle">Tus cuadernos</h2><p>Cada cuaderno guarda sus propias canciones, carpetas y espacios.</p></div>' +
+      '<div class="nb-grid" id="nbGrid"></div></div>');
+    mk("nbEditVeil", "", '<div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="nbEditTitle"><div class="modal-head"><h3 id="nbEditTitle">Nuevo cuaderno</h3><button class="glass-btn icon-only" id="nbEditClose" type="button" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body"><div class="field"><label>Ícono</label><div class="nb-icons" id="nbIcons"></div></div>' +
+      '<div class="field"><label for="nbName">Nombre</label><input type="text" id="nbName" maxlength="24" autocomplete="off" placeholder="Ej: Coro, Misa del domingo…"></div>' +
+      '<div class="field"><label>Color</label><div class="nb-cols" id="nbCols"></div></div><div class="acc-err" id="nbEditErr"></div></div>' +
+      '<div class="modal-foot"><button class="glass-btn danger" id="nbEditDel" type="button" style="margin-right:auto" hidden>Eliminar cuaderno…</button><button class="glass-btn" id="nbEditCancel" type="button">Cancelar</button><button class="glass-btn primary" id="nbEditOk" type="button">Crear</button></div></div>');
+    mk("nbDelVeil", "", '<div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="nbDelTitle"><div class="modal-head"><h3 id="nbDelTitle">Eliminar cuaderno</h3><button class="glass-btn icon-only" id="nbDelClose" type="button" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body"><p class="confirm-text" id="nbDelText"></p>' +
+      '<div class="field"><label for="nbDelPass">Tu contraseña</label><input type="password" id="nbDelPass" autocomplete="current-password"></div>' +
+      '<div class="field"><label for="nbDelName">Escribe el nombre del cuaderno</label><input type="text" id="nbDelName" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>' +
+      '<div class="field"><label for="nbDelPhrase">Escribe «Eliminar cuaderno»</label><input type="text" id="nbDelPhrase" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>' +
+      '<div class="acc-err" id="nbDelErr"></div></div>' +
+      '<div class="modal-foot"><button class="glass-btn" id="nbDelCancel" type="button">Cancelar</button><button class="glass-btn danger" id="nbDelOk" type="button">Eliminar</button></div></div>');
+    mk("nbTrashVeil", "", '<div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="nbTrashTitle"><div class="modal-head"><h3 id="nbTrashTitle">Papelera de cuadernos</h3><button class="glass-btn icon-only" id="nbTrashClose" type="button" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body" id="nbTrashBody"></div><div class="modal-foot"><button class="glass-btn" id="nbTrashDone" type="button">Cerrar</button></div></div>');
+    mk("nbNoticeVeil", "", '<div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="nbNoticeTitle"><div class="modal-head"><h3 id="nbNoticeTitle">Novedad: Cuadernos</h3><button class="glass-btn icon-only" id="nbNoticeClose" type="button" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body"><div class="nb-demo" aria-hidden="true"><span style="background:' + nbGrad(7) + '">' + nbIcon("house") + '</span><span style="background:' + nbGrad(1) + '">' + nbIcon("note") + '</span><span style="background:' + nbGrad(5) + '">' + nbIcon("book") + '</span></div>' +
+      '<p class="confirm-text">Ya puedes tener <strong>varios cuadernos</strong> en tu cuenta, cada uno con sus propias canciones, carpetas y espacios: uno para el coro, otro para la misa, otro para ti.</p>' +
+      '<p class="confirm-text">Los encuentras en tu perfil, justo arriba de «Sincronizar ahora».</p></div>' +
+      '<div class="modal-foot"><button class="glass-btn" id="nbNoticeLater" type="button">Ahora no</button><button class="glass-btn primary" id="nbNoticeGo" type="button">Ver mis cuadernos</button></div></div>');
+  }
+  nbBuild();
+
+  function nbRender(){
+    const list = nbList(), g = nbById("nbGrid");
+    let html = list.map((n, i) => {
+      const nm = escapeHtml(n.name);
+      return '<div class="nb-item' + (n.id === nbActive ? " cur" : "") + '" style="--i:' + i + '" data-nbid="' + n.id + '">' +
+        '<button class="nb-bubble" type="button" data-nbopen="' + n.id + '" style="background:' + nbGrad(n.c) + '" aria-label="Abrir ' + nm + '"' + (n.id === nbActive ? ' aria-current="true"' : "") + '>' + nbIcon(n.icon) + '</button>' +
+        '<button class="nb-pen" type="button" data-nbedit="' + n.id + '" aria-label="Editar ' + nm + '" title="Editar">' + NB_PEN + '</button>' +
+        '<span class="nb-name">' + nm + '</span>' + (n.id === nbActive ? '<span class="nb-open-dot">Abierto</span>' : "") + '</div>';
+    }).join("");
+    if(list.length < NB_MAX) html += '<div class="nb-item nb-add" style="--i:' + list.length + '"><button class="nb-bubble nb-plus" type="button" data-nbadd="1" aria-label="Nuevo cuaderno" title="Nuevo cuaderno">' + NB_PLUS + '</button><span class="nb-name">Nuevo</span></div>';
+    g.innerHTML = html;
+    nbUpdateUI();
+  }
+  function nbOpenScreen(){
+    if(!cloud.user){ toast("Los cuadernos son para quien tiene perfil · inicia sesión"); return; }
+    if(!cloud.wkey){ toast("Cierra sesión y vuelve a entrar para activar los cuadernos"); return; }
+    nbRender();
+    const v = nbById("nbVeil");
+    v.classList.remove("go"); v.classList.add("intro", "open");
+    setTimeout(() => v.classList.remove("intro"), 1400);
+    setTimeout(() => { const b = document.querySelector("#nbGrid .nb-item.cur .nb-bubble"); if(b) b.focus({ preventScroll:true }); }, 60);
+  }
+  function nbCloseScreen(){ nbById("nbVeil").classList.remove("open"); nbById("nbVeil").classList.remove("go"); }
+  function nbOpenNotebook(id){
+    const veil = nbById("nbVeil"), it = nbGet(id);
+    if(!it) return;
+    const reduced = document.documentElement.getAttribute("data-motion") === "reduced";
+    if(id === nbActive){ nbCloseScreen(); return; }
+    veil.classList.add("go");
+    const item = veil.querySelector('.nb-item[data-nbid="' + id + '"]'); if(item) item.classList.add("pick");
+    setTimeout(() => {
+      nbSwitch(id); nbCloseScreen();
+      toast("Cuaderno «" + it.name + "»");
+    }, reduced ? 0 : 380);
+  }
+
+  /* ---- crear / editar ---- */
+  const nbEd = { id:null, icon:"note", c:0 };
+  function nbOpenEdit(id){
+    nbEd.id = id || null;
+    const it = id ? nbGet(id) : null;
+    nbEd.icon = it ? it.icon : NB_ICONS[(nbAlive().length + 2) % NB_ICONS.length].id;
+    nbEd.c = it ? (it.c || 0) : (nbAlive().length + 1) % 8;
+    nbById("nbEditTitle").textContent = it ? "Editar cuaderno" : "Nuevo cuaderno";
+    nbById("nbName").value = it ? it.name : "";
+    nbById("nbEditOk").textContent = it ? "Guardar" : "Crear";
+    nbById("nbEditErr").textContent = "";
+    nbById("nbEditDel").hidden = !(it && !it.isMain && nbList().length >= 2);
+    nbPaintEdit();
+    nbById("nbEditVeil").classList.add("open");
+    setTimeout(() => nbById("nbName").focus(), 60);
+  }
+  function nbPaintEdit(){
+    nbById("nbIcons").innerHTML = NB_ICONS.map(x => '<button type="button" class="nb-ico' + (x.id === nbEd.icon ? " on" : "") + '" data-nbico="' + x.id + '" aria-pressed="' + (x.id === nbEd.icon) + '" aria-label="Ícono ' + x.id + '" style="' + (x.id === nbEd.icon ? "background:" + nbGrad(nbEd.c) : "") + '">' + nbIcon(x.id) + '</button>').join("");
+    nbById("nbCols").innerHTML = NB_PAIRS.map((_, c) => '<button type="button" class="nb-col' + (c === nbEd.c ? " on" : "") + '" data-nbcol="' + c + '" aria-pressed="' + (c === nbEd.c) + '" aria-label="Color ' + (c + 1) + '" style="background:' + nbGrad(c) + '"></button>').join("");
+  }
+  function nbSaveEdit(){
+    const name = nbById("nbName").value.trim().replace(/\s+/g, " "), err = nbById("nbEditErr");
+    if(!name){ err.textContent = "Ponle un nombre al cuaderno."; nbById("nbName").focus(); return; }
+    if(nbList().some(n => n.id !== nbEd.id && nbNorm(n.name) === nbNorm(name))){ err.textContent = "Ya tienes un cuaderno con ese nombre."; nbById("nbName").focus(); return; }
+    const now = Date.now();
+    if(nbEd.id === NB_MAIN){
+      nbx.main = Object.assign({}, nbx.main, { name, icon:nbEd.icon, c:nbEd.c, updatedAt:now });
+    } else if(nbEd.id){
+      const it = nbx.items.find(x => x.id === nbEd.id);
+      Object.assign(it, { name, icon:nbEd.icon, c:nbEd.c, updatedAt:now });
+    } else {
+      if(nbList().length >= NB_MAX){ err.textContent = "Llegaste al máximo de " + NB_MAX + " cuadernos."; return; }
+      const id = uid("n").toLowerCase().replace(/[^a-z0-9]/g, "");
+      nbx.items.push({ id, name, icon:nbEd.icon, c:nbEd.c, ord:Math.max(0, ...nbx.items.map(x => x.ord || 0)) + 1, createdAt:now, updatedAt:now });
+      nbEd.newId = id;
+    }
+    nbSaveIdx(); cloud.dirty.add("idx"); cloudPushSoon();
+    nbById("nbEditVeil").classList.remove("open");
+    nbRender();
+    if(nbEd.newId){
+      const it = document.querySelector('#nbGrid .nb-item[data-nbid="' + nbEd.newId + '"]');
+      if(it){ it.classList.add("fresh"); setTimeout(() => it.classList.remove("fresh"), 900); }
+      nbEd.newId = null;
+    }
+  }
+
+  /* ---- eliminar (con contraseña + nombre + frase) y papelera ---- */
+  async function nbCheckPassword(pass){
+    try{
+      if(!pass) return false;
+      const bits = await kdf(pass, b64d(cloud.sal));
+      return b64e(bits.slice(0, 32)) === cloud.verifier;
+    }catch(e){ return false; }
+  }
+  const nbDel = { id:null };
+  function nbOpenDelete(id){
+    const it = nbGet(id); if(!it || it.isMain) return;
+    nbDel.id = id;
+    nbById("nbDelText").textContent = "Vas a eliminar «" + it.name + "». Quedará en la papelera de cuadernos " + TRASH_DAYS + " días y podrás restaurarlo; después se borra para siempre.";
+    ["nbDelPass", "nbDelName", "nbDelPhrase"].forEach(k => nbById(k).value = "");
+    nbById("nbDelErr").textContent = "";
+    nbById("nbEditVeil").classList.remove("open");
+    nbById("nbDelVeil").classList.add("open");
+    setTimeout(() => nbById("nbDelPass").focus(), 60);
+  }
+  function nbDownloadBackup(it, st){
+    try{
+      const blob = new Blob([JSON.stringify(st, null, 2)], { type:"application/json" });
+      const url = URL.createObjectURL(blob), a = document.createElement("a");
+      a.href = url; a.download = "sonarium-" + (slug(it.name) || "cuaderno") + ".json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      return true;
+    }catch(e){ return false; }
+  }
+  async function nbConfirmDelete(){
+    const it = nbGet(nbDel.id), err = nbById("nbDelErr"), btn = nbById("nbDelOk");
+    if(!it) return;
+    if(nbNorm(nbById("nbDelName").value) !== nbNorm(it.name)){ err.textContent = "El nombre no coincide con el del cuaderno."; nbById("nbDelName").focus(); return; }
+    if(nbNorm(nbById("nbDelPhrase").value) !== nbNorm("Eliminar cuaderno")){ err.textContent = "Escribe la frase «Eliminar cuaderno»."; nbById("nbDelPhrase").focus(); return; }
+    btn.disabled = true; err.textContent = "Verificando…";
+    const ok = await nbCheckPassword(nbById("nbDelPass").value);
+    btn.disabled = false;
+    if(!ok){ err.textContent = "La contraseña no es correcta."; nbById("nbDelPass").focus(); return; }
+    err.textContent = "";
+    const st = it.id === nbActive ? currentState() : nbReadStored(it.id);
+    const nSongs = st ? st.songs.filter(s => !s.trashedAt).length : 0;
+    if(it.id === nbActive) nbSwitch(NB_MAIN);
+    const now = Date.now();
+    it.deletedAt = now; it.updatedAt = now;
+    nbSaveIdx(); cloud.dirty.add("idx"); cloudPushSoon();
+    nbById("nbDelVeil").classList.remove("open");
+    nbRender();
+    if(nSongs >= 2){
+      const got = nbDownloadBackup(it, st);
+      askDialog({ title:"Cuaderno en la papelera", ok:"Entendido",
+        text:"Vimos que eliminaste un cuaderno con canciones adentro. Recuerda que puedes restaurarlo durante los próximos " + TRASH_DAYS + " días" +
+          (got ? "; de igual forma descargamos una copia de sus canciones por si las necesitas." : ". Si quieres una copia de sus canciones, restáuralo y expórtalo desde ahí.") });
+    } else toast("«" + it.name + "» está en la papelera · " + TRASH_DAYS + " días para restaurarlo");
+  }
+  function nbRenderTrash(){
+    const body = nbById("nbTrashBody"), list = nbTrashed().sort((a, b) => b.deletedAt - a.deletedAt);
+    if(!list.length){ body.innerHTML = '<p class="confirm-text">No hay cuadernos en la papelera.</p>'; return; }
+    body.innerHTML = '<p class="confirm-text">Los cuadernos eliminados se guardan ' + TRASH_DAYS + ' días antes de borrarse para siempre.</p>' + list.map(it => {
+      const left = Math.max(1, Math.ceil((TRASH_DAYS*DAY_MS - (Date.now() - it.deletedAt)) / DAY_MS));
+      return '<div class="nb-trow"><span class="nb-chip-ic" style="background:' + nbGrad(it.c) + '">' + nbIcon(it.icon) + '</span><div class="nb-trow-t"><b>' + escapeHtml(it.name) + '</b><small>Se borra en ' + left + (left === 1 ? " día" : " días") + '</small></div><button class="glass-btn" type="button" data-nbrestore="' + it.id + '">Restaurar</button></div>';
+    }).join("");
+  }
+  function nbRestore(id){
+    const it = nbx.items.find(x => x.id === id); if(!it) return;
+    let name = it.name, k = 2;
+    while(nbList().some(n => nbNorm(n.name) === nbNorm(name))) name = it.name.slice(0, 20) + " (" + (k++) + ")";
+    if(nbList().length >= NB_MAX){ toast("Ya tienes " + NB_MAX + " cuadernos · elimina uno para restaurar este"); return; }
+    it.name = name; it.deletedAt = null; it.updatedAt = Date.now();
+    nbSaveIdx(); cloud.dirty.add("idx"); cloud.dirty.add(id); cloudPushSoon();
+    nbRenderTrash(); nbRender();
+    toast("Cuaderno «" + name + "» restaurado");
+  }
+
+  /* ---- aviso de novedad (una sola vez por cuenta) ---- */
+  function nbMaybeNotice(){
+    if(!nbCanUse() || !cloud.lastSync) return;
+    const p = prefsNow();
+    if(!p || p.nbNotice || activeId !== null || tour.on || document.getElementById("splash") || document.querySelector(".modal-veil.open")) return;
+    setPref({ nbNotice:true });
+    nbById("nbNoticeVeil").classList.add("open");
+  }
+  setInterval(nbMaybeNotice, 12000);
+
+  /* ---- eventos ---- */
+  nbById("nbClose").addEventListener("click", nbCloseScreen);
+  nbById("nbTrashBtn").addEventListener("click", () => { nbRenderTrash(); nbById("nbTrashVeil").classList.add("open"); });
+  nbById("nbTrashClose").addEventListener("click", () => nbById("nbTrashVeil").classList.remove("open"));
+  nbById("nbTrashDone").addEventListener("click", () => nbById("nbTrashVeil").classList.remove("open"));
+  nbById("nbTrashBody").addEventListener("click", (e) => { const b = e.target.closest("[data-nbrestore]"); if(b) nbRestore(b.dataset.nbrestore); });
+  nbById("nbGrid").addEventListener("click", (e) => {
+    const o = e.target.closest("[data-nbopen]"); if(o){ nbOpenNotebook(o.dataset.nbopen); return; }
+    const ed = e.target.closest("[data-nbedit]"); if(ed){ nbOpenEdit(ed.dataset.nbedit); return; }
+    const ad = e.target.closest("[data-nbadd]");
+    if(ad){ ad.classList.remove("jump"); void ad.offsetWidth; ad.classList.add("jump"); setTimeout(() => { ad.classList.remove("jump"); nbOpenEdit(null); }, 240); }
+  });
+  nbById("nbIcons").addEventListener("click", (e) => { const b = e.target.closest("[data-nbico]"); if(b){ nbEd.icon = b.dataset.nbico; nbPaintEdit(); } });
+  nbById("nbCols").addEventListener("click", (e) => { const b = e.target.closest("[data-nbcol]"); if(b){ nbEd.c = +b.dataset.nbcol; nbPaintEdit(); } });
+  nbById("nbEditOk").addEventListener("click", nbSaveEdit);
+  nbById("nbName").addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); nbSaveEdit(); } });
+  nbById("nbEditCancel").addEventListener("click", () => nbById("nbEditVeil").classList.remove("open"));
+  nbById("nbEditClose").addEventListener("click", () => nbById("nbEditVeil").classList.remove("open"));
+  nbById("nbEditDel").addEventListener("click", () => nbOpenDelete(nbEd.id));
+  nbById("nbDelOk").addEventListener("click", nbConfirmDelete);
+  ["nbDelPass", "nbDelName", "nbDelPhrase"].forEach(k => nbById(k).addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); nbConfirmDelete(); } }));
+  nbById("nbDelCancel").addEventListener("click", () => nbById("nbDelVeil").classList.remove("open"));
+  nbById("nbDelClose").addEventListener("click", () => nbById("nbDelVeil").classList.remove("open"));
+  nbById("nbNoticeLater").addEventListener("click", () => nbById("nbNoticeVeil").classList.remove("open"));
+  nbById("nbNoticeClose").addEventListener("click", () => nbById("nbNoticeVeil").classList.remove("open"));
+  nbById("nbNoticeGo").addEventListener("click", () => { nbById("nbNoticeVeil").classList.remove("open"); setTimeout(nbOpenScreen, 200); });
+  ["nbVeil", "nbEditVeil", "nbDelVeil", "nbTrashVeil", "nbNoticeVeil"].forEach(id => nbById(id).addEventListener("click", (e) => {
+    if(e.target.id === id && id !== "nbVeil") nbById(id).classList.remove("open");
+  }));
+  document.addEventListener("keydown", (e) => {
+    if(e.key !== "Escape") return;
+    for(const id of ["nbDelVeil", "nbEditVeil", "nbTrashVeil", "nbNoticeVeil"]){
+      const v = nbById(id); if(v.classList.contains("open")){ v.classList.remove("open"); return; }
+    }
+    if(nbById("nbVeil").classList.contains("open")) nbCloseScreen();
+  });
+  const nbChipEl = document.getElementById("nbChip");
+  if(nbChipEl) nbChipEl.addEventListener("click", nbOpenScreen);
+
+
   /* ---------------- primera carga ---------------- */
   loadState();
   applyChordsPref();
@@ -4428,6 +4969,7 @@ service cloud.firestore {
   goHome();
   updateAccountChip();
   restoreSession();
+  nbCheckUnlock();
   afterSplash(receiveShared);
   // sin internet: la página y tus canciones (guardadas en el dispositivo) siguen funcionando
   if("serviceWorker" in navigator && /^https?:$/.test(location.protocol)){

@@ -747,3 +747,136 @@ html:root[data-theme="light"] .gd-chip{ background:rgba(36,42,96,.06); border-co
 html:root[data-theme="light"] .gd-item{ background:rgba(255,255,255,.6); border-color:rgba(36,42,96,.12); }
 html:root[data-theme="light"] .gd-ic{ background:rgba(36,42,96,.08); }
 @media (max-width:640px){ html:root .guide-modal .modal-body{ padding:2px 14px 14px; } }
+
+/* =====================================================================
+   CUADERNOS · selección, edición, papelera y chip del cuaderno activo
+   (solo transform/opacity en lo que se anima)
+   ===================================================================== */
+.nb-chip[hidden], .nb-trash[hidden], #nbEditDel[hidden], .nb-trash .badge[hidden]{ display:none !important; }
+.nb-svg{ width:60%; height:60%; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
+
+/* chip del cuaderno abierto (en el inicio, solo con 2 o más cuadernos) */
+html:root .nb-chip{
+  display:inline-flex; align-items:center; gap:8px; margin:4px 0 2px; padding:4px 14px 4px 4px; max-width:min(100%, 280px);
+  border-radius:999px; border:1px solid var(--lg-line); background:var(--glass-bg-strong); color:var(--lg-ink);
+  font:inherit; font-size:13px; font-weight:700; cursor:pointer; transition:transform .35s var(--spring), background-color .2s ease;
+}
+html:root .nb-chip:hover{ transform:translateY(-1px); background:var(--glass-bg-strong); }
+html:root .nb-chip:active{ transform:scale(.96); }
+.nb-chip-ic{ flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff; box-shadow:inset 0 1px 0 rgba(255,255,255,.45); }
+.nb-chip-ic .nb-svg{ width:15px; height:15px; }
+.nb-chip-tx{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
+/* botón dentro del perfil */
+html:root .nb-acc-btn{ display:flex; align-items:center; gap:10px; }
+.nb-acc-ic{ flex:none; width:26px; height:26px; border-radius:50%; display:grid; place-items:center; color:#fff; }
+.nb-acc-ic .nb-svg{ width:15px; height:15px; }
+
+/* pantalla completa */
+html:root .modal-veil.nb-veil{
+  z-index:55; padding:0; align-items:stretch; justify-content:stretch;
+  background:var(--bg-1);
+  -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  transition:opacity .45s ease, visibility 0s linear .5s;
+}
+html:root[data-theme="light"] .modal-veil.nb-veil{ background:#eef1fa; }
+html:root .modal-veil.nb-veil.open{ transition:opacity .4s ease, visibility 0s; }
+html:root .modal-veil.nb-veil.open.go{ opacity:0; transition:opacity .36s ease .1s; }
+#nbEditVeil, #nbDelVeil, #nbTrashVeil, #nbNoticeVeil{ z-index:58; }
+.nb-screen{
+  position:relative; width:100%; height:100%; overflow-y:auto; overflow-x:hidden; -webkit-overflow-scrolling:touch;
+  display:flex; flex-direction:column; align-items:center;
+  padding:calc(env(safe-area-inset-top, 0px) + 34px) 20px calc(env(safe-area-inset-bottom, 0px) + 44px);
+  color:var(--lg-ink);
+}
+.nb-aurora{ position:absolute; inset:0; pointer-events:none;
+  background:radial-gradient(60% 42% at 16% 0%, rgba(47,216,196,.24), transparent 72%), radial-gradient(60% 46% at 92% 100%, rgba(167,139,250,.26), transparent 72%); }
+.nb-aurora i{ display:none; }
+.nb-close, .nb-trash{ position:absolute !important; top:calc(env(safe-area-inset-top, 0px) + 14px); z-index:2; }
+.nb-close{ right:14px; }
+.nb-trash{ left:14px; }
+.nb-trash .badge{ top:-4px; right:-4px; }
+.nb-trash .nb-svg{ width:20px; height:20px; }
+
+.nb-hero{ position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; margin-top:6px; }
+.nb-veil.open .nb-hero{ animation:nbHero .8s var(--spring) both; }
+@keyframes nbHero{ from{ opacity:0; transform:translate3d(0,-14px,0) scale(.94); } to{ opacity:1; transform:none; } }
+.nb-logo{
+  position:relative; width:min(24vmin, 104px); aspect-ratio:1; border-radius:50%; overflow:hidden; display:grid; place-items:center;
+  box-shadow:0 18px 50px -12px rgba(0,0,0,.5), inset 0 1.5px 0 rgba(255,255,255,.5); isolation:isolate;
+}
+/* degradado continuo con la paleta de las canciones: una franja larga que se desliza (solo transform) */
+.nb-hue{
+  position:absolute; top:0; left:0; height:100%; width:400%; z-index:-1; will-change:transform;
+  background:linear-gradient(90deg,#2fd8c4,#a78bfa,#f3b451,#fb7185,#60a5fa,#a3e635,#e879f9,#fb923c,#2fd8c4,#a78bfa,#f3b451,#fb7185,#60a5fa,#a3e635,#e879f9,#fb923c,#2fd8c4);
+  animation:nbHue 24s linear infinite;
+}
+@keyframes nbHue{ to{ transform:translate3d(-50%,0,0); } }
+.nb-clef{ height:70%; width:auto; filter:drop-shadow(0 2px 6px rgba(0,0,0,.28)); }
+.nb-brand{ margin-top:14px; font-family:'Fraunces',serif; font-weight:600; font-size:17px; letter-spacing:.2em; padding-left:.2em; color:var(--lg-ink); }
+.nb-hero h2{ margin:14px 0 4px; font-size:24px; font-weight:800; letter-spacing:-.01em; }
+.nb-hero p{ margin:0; max-width:34ch; font-size:14px; line-height:1.5; color:var(--lg-ink-dim); }
+
+.nb-grid{ position:relative; display:flex; flex-wrap:wrap; justify-content:center; gap:30px 22px; width:100%; max-width:640px; margin:34px auto 0; padding-top:10px; }
+.nb-item{ position:relative; width:104px; display:flex; flex-direction:column; align-items:center; gap:10px; transition:opacity .25s ease, transform .35s var(--spring); }
+.nb-veil.intro .nb-item{ animation:nbIn .7s var(--spring) both; animation-delay:calc(var(--i) * 70ms + 200ms); }
+@keyframes nbIn{ from{ opacity:0; transform:translate3d(0,22px,0) scale(.82); } to{ opacity:1; transform:none; } }
+.nb-item.fresh .nb-bubble{ animation:nbPop .7s var(--spring); }
+@keyframes nbPop{ from{ transform:scale(.3); opacity:0; } to{ transform:none; opacity:1; } }
+.nb-bubble{
+  width:88px; height:88px; border-radius:50%; border:0; padding:0; color:#fff; display:grid; place-items:center; cursor:pointer; position:relative;
+  box-shadow:0 16px 30px -12px rgba(0,0,0,.6), inset 0 1.5px 0 rgba(255,255,255,.55), inset 0 -12px 20px rgba(0,0,0,.14);
+  transition:transform .4s var(--spring); -webkit-tap-highlight-color:transparent;
+}
+.nb-bubble .nb-svg{ width:42px; height:42px; stroke-width:1.6; filter:drop-shadow(0 1px 2px rgba(0,0,0,.25)); }
+@media (hover:hover){ .nb-bubble:hover{ transform:translateY(-3px) scale(1.05); } }
+.nb-bubble:active{ transform:scale(.94); }
+.nb-bubble:focus-visible, .nb-pen:focus-visible, .nb-ico:focus-visible, .nb-col:focus-visible{ outline:3px solid var(--accent); outline-offset:3px; }
+.nb-item.cur .nb-bubble{ outline:3px solid rgba(255,255,255,.85); outline-offset:4px; }
+html:root[data-theme="light"] .nb-item.cur .nb-bubble{ outline-color:rgba(36,42,96,.55); }
+.nb-pen{
+  position:absolute; top:-6px; right:4px; width:30px; height:30px; border-radius:50%; display:grid; place-items:center; cursor:pointer; padding:0;
+  border:1px solid var(--lg-line); background:rgba(22,26,60,.94); color:#fff; box-shadow:0 6px 14px -6px rgba(0,0,0,.6);
+  transition:transform .35s var(--spring);
+}
+html:root[data-theme="light"] .nb-pen{ background:#fff; color:#2a3170; }
+.nb-pen .nb-svg{ width:15px; height:15px; }
+@media (hover:hover){ .nb-pen:hover{ transform:scale(1.12); } }
+.nb-name{ font-size:13.5px; font-weight:700; text-align:center; line-height:1.25; max-width:104px; overflow:hidden; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; word-break:break-word; }
+.nb-open-dot{ margin-top:-5px; font-size:10px; font-weight:800; letter-spacing:.09em; text-transform:uppercase; color:var(--accent); }
+/* botón «+»: flota con timidez y salta al tocarlo */
+.nb-plus{ background:var(--glass-bg-strong); border:2px dashed rgba(255,255,255,.42); box-shadow:none; color:var(--lg-ink); animation:nbBob 3.8s ease-in-out infinite; will-change:transform; }
+html:root[data-theme="light"] .nb-plus{ border-color:rgba(36,42,96,.35); }
+@keyframes nbBob{ 0%,100%{ transform:translate3d(0,0,0); } 50%{ transform:translate3d(0,-7px,0); } }
+.nb-plus.jump{ animation:nbJump .24s var(--spring); }
+@keyframes nbJump{ 0%{ transform:translate3d(0,0,0); } 45%{ transform:translate3d(0,-20px,0) scale(1.08); } 100%{ transform:translate3d(0,0,0) scale(.96); } }
+.nb-plus .nb-svg{ width:40px; height:40px; stroke-width:1.8; }
+.nb-add .nb-name{ color:var(--lg-ink-dim); }
+/* al abrir un cuaderno: el elegido crece mientras lo demás se desvanece */
+.nb-veil.go .nb-item:not(.pick){ opacity:0; transform:scale(.88); }
+.nb-veil.go .nb-item.pick .nb-bubble{ transform:scale(1.22); transition:transform .4s var(--spring); }
+.nb-veil.go .nb-hero, .nb-veil.go .nb-close, .nb-veil.go .nb-trash{ opacity:0; transition:opacity .22s ease; }
+
+/* ventana de crear / editar */
+.nb-icons{ display:grid; grid-template-columns:repeat(auto-fill, minmax(46px, 1fr)); gap:8px; }
+.nb-ico{ aspect-ratio:1; border-radius:14px; border:1px solid var(--lg-line); background:var(--lg-field); color:var(--lg-ink); display:grid; place-items:center; cursor:pointer; padding:0; transition:transform .3s var(--spring); }
+.nb-ico .nb-svg{ width:24px; height:24px; }
+.nb-ico:active{ transform:scale(.92); }
+.nb-ico.on{ color:#fff; border-color:transparent; }
+.nb-cols{ display:flex; flex-wrap:wrap; gap:12px; }
+.nb-col{ width:34px; height:34px; border-radius:50%; border:0; cursor:pointer; padding:0; box-shadow:inset 0 1px 0 rgba(255,255,255,.5); }
+.nb-col.on{ outline:2px solid var(--lg-ink); outline-offset:3px; }
+.nb-demo{ display:flex; justify-content:center; gap:14px; margin:4px 0 12px; }
+.nb-demo span{ width:58px; height:58px; border-radius:50%; display:grid; place-items:center; color:#fff; box-shadow:0 10px 22px -10px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.5); }
+.nb-demo span:nth-child(2){ transform:translateY(-8px); }
+.nb-demo .nb-svg{ width:28px; height:28px; }
+.nb-trow{ display:flex; align-items:center; gap:12px; padding:10px 0; border-top:1px solid var(--lg-line); }
+.nb-trow .nb-chip-ic{ width:38px; height:38px; }
+.nb-trow .nb-chip-ic .nb-svg{ width:21px; height:21px; }
+.nb-trow-t{ flex:1; min-width:0; display:flex; flex-direction:column; }
+.nb-trow-t b{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.nb-trow-t small{ color:var(--lg-ink-dim); }
+
+html[data-motion="reduced"] .nb-hue, html[data-motion="reduced"] .nb-plus{ animation:none; }
+html[data-motion="reduced"] .nb-veil.open .nb-hero, html[data-motion="reduced"] .nb-veil.intro .nb-item{ animation:none; }
+@media (max-width:420px){ .nb-grid{ gap:26px 8px; } .nb-item{ width:96px; } .nb-bubble{ width:82px; height:82px; } }
