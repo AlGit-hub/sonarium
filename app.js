@@ -78,6 +78,14 @@ y agrega las [G]tuyas [Am]aquí.`
     const ok = nbx.active === NB_MAIN || nbx.items.some(x => x.id === nbx.active && !x.deletedAt && !x.purged);
     nbActive = (has && ok) ? nbx.active : NB_MAIN;
   })();
+  // Nombre del cuaderno abierto cuando la cuenta tiene 2 o más cuadernos activos (si no, null)
+  function activeNbLabel(){
+    if(!(typeof cloud !== "undefined" && cloud && cloud.user && nbx.unlocked)) return null;
+    const alive = nbx.items.filter(x => !x.deletedAt && !x.purged);
+    if(alive.length < 1) return null;
+    const cur = nbActive === NB_MAIN ? nbx.main : (alive.find(x => x.id === nbActive) || nbx.main);
+    return (cur && cur.name) || "Mi cuaderno";
+  }
 
   /* ---------------- estado ---------------- */
   let songs = [], folders = [], spaces = [], tombs = [], meta = {};
@@ -1073,8 +1081,9 @@ service cloud.firestore {
     const sep = '<span class="sep">›</span>';
     const parts = [];
     const atRoot = loc.type === "folder" && !loc.id && !q && !filterActive();
-    parts.push(atRoot ? '<span class="crumb current">🏠 Cuaderno</span>'
-                      : '<button class="crumb" data-crumb="">🏠 Cuaderno</button>');
+    const rootName = escapeHtml(activeNbLabel() || "Cuaderno");
+    parts.push(atRoot ? '<span class="crumb current">🏠 ' + rootName + '</span>'
+                      : '<button class="crumb" data-crumb="">🏠 ' + rootName + '</button>');
     if(q || filterActive()){
       const lbl = q ? 'Resultados de «' + escapeHtml(q) + '»' : (filt.fav ? "★ Favoritas" : "Etiqueta") + (filt.tag ? ' #' + escapeHtml((songs.map(tagsOf).flat().find(t => tagKey(t) === filt.tag)) || filt.tag) : "");
       parts.push(sep, '<span class="crumb current">' + lbl + '</span>');
@@ -1491,7 +1500,8 @@ service cloud.firestore {
       document.getElementById("pickTitle").textContent = o.title || "Mover a…";
       const exclude = o.exclude || [];
       const cur = o.current || null;
-      let html = '<button class="pick-item' + (!cur ? " cur" : "") + '" data-pick="">🏠 Cuaderno (inicio)</button>';
+      const rootName = escapeHtml(activeNbLabel() || "Cuaderno");
+      let html = '<button class="pick-item' + (!cur ? " cur" : "") + '" data-pick="">🏠 ' + rootName + ' (inicio)</button>';
       (function walk(pid, depth){
         childFolders(pid).forEach(f => {
           const dis = exclude.includes(f.id);
@@ -1540,7 +1550,7 @@ service cloud.firestore {
     if((f.parentId || null) === dest) return;
     f.parentId = dest; f.ord = nextOrd(dest);
     persist(); renderHome(false);
-    toast("Carpeta movida a " + (dest ? folderById(dest).name : "Cuaderno"));
+    toast("Carpeta movida a " + (dest ? folderById(dest).name : (activeNbLabel() || "Cuaderno")));
   }
   async function deleteFolder(id){
     const f = folderById(id); if(!f) return;
@@ -1573,14 +1583,14 @@ service cloud.firestore {
     s.folderId = dest || null;
     persist();
     if(activeId === null) renderHome(false);
-    toast("«" + s.title + "» ahora está en " + (dest ? folderById(dest).name : "Cuaderno"));
+    toast("«" + s.title + "» ahora está en " + (dest ? folderById(dest).name : (activeNbLabel() || "Cuaderno")));
   }
   function setFolderParent(id, dest){
     const f = folderById(id); if(!f) return;
     if(dest === id || (dest && isDescendant(dest, id)) || (f.parentId || null) === (dest || null)) return;
     f.parentId = dest || null; f.ord = nextOrd(dest || null);
     persist(); renderHome(false);
-    toast("Carpeta movida a " + (dest ? folderById(dest).name : "Cuaderno"));
+    toast("Carpeta movida a " + (dest ? folderById(dest).name : (activeNbLabel() || "Cuaderno")));
   }
 
   /* ---------------- espacios temporales ---------------- */
@@ -1978,6 +1988,7 @@ service cloud.firestore {
         '<div class="acc-err" id="accErr"></div>' +
         '<button class="glass-btn primary" id="accSubmit" style="align-self:flex-start;">' + (acc.mode === "login" ? "Entrar" : "Crear mi cuenta") + '</button>' +
         '<p class="hint">Con tu clave se cifra el cuaderno antes de subirlo. <strong>Si la olvidas no se puede recuperar</strong>; por eso conviene exportar una copia de vez en cuando.</p>' +
+        '<div class="acc-btns" style="margin-top:4px;"><button type="button" class="glass-btn" data-acc="guide">📖 Guía completa de uso</button><button type="button" class="glass-btn" data-acc="tour">❔ Ver el recorrido</button></div>' +
         (cfgOk() ? "" : '<div class="acc-warn">Aún falta pegar el <code>firebaseConfig</code> en el código. Abre «Configurar Firebase» aquí abajo.</div>') +
         (cfgOk() ? "" : '<details class="setup" open><summary>Configurar Firebase (una sola vez)</summary>' +
         '<ol><li>Entra a <code>console.firebase.google.com</code> → <em>Agregar proyecto</em>. Ponle su propio nombre (ej. «sonarium») y desactiva Analytics. Es un proyecto aparte, sin relación con RoboKids.</li>' +
@@ -2264,7 +2275,10 @@ service cloud.firestore {
     if(revived.size) tombs = tombs.filter(t => !revived.has(t.k + ":" + t.id));
     if(n){ persist(); goHome(); }
     if(!n) alert("No se pudo importar. Sirven los respaldos .json de Sonarium y los archivos de texto o ChordPro (.cho, .crd, .pro, .txt).");
-    else toast("Se importaron " + n + (n === 1 ? " canción" : " canciones") + (bad ? " · " + bad + " no se pudieron leer" : ""));
+    else {
+      const nbLbl = activeNbLabel();
+      toast("Se importaron " + n + (n === 1 ? " canción" : " canciones") + (nbLbl ? " en «" + nbLbl + "»" : "") + (bad ? " · " + bad + " no se pudieron leer" : ""));
+    }
   }
   /* Descarga la canción abierta en formato ChordPro (se abre en casi cualquier app de acordes) */
   function exportSongCho(){
@@ -2951,7 +2965,9 @@ service cloud.firestore {
       const song = { id: uid("s-"), folderId: null, title: it.titulo, artist: it.artista || "", key: it.tono || "", body: it.cuerpo, color: PALETTE[Math.floor(Math.random() * PALETTE.length)].hex };
       if((it.etiquetas || []).length) song.tags = it.etiquetas.slice(0, 8);
       songs.unshift(song); persist(); if(activeId === null) renderHome(false);
-      b.textContent = "Añadida ✓"; b.disabled = true; toast("Añadida a tu cancionero");
+      const nbLbl = activeNbLabel();
+      b.textContent = "Añadida ✓"; b.disabled = true;
+      toast(nbLbl ? "Añadida a «" + nbLbl + "»" : "Añadida a tu cancionero");
     } else if(a === "rep"){
       const r = await askDialog({ title:"Reportar esta canción", text:"Cuéntame brevemente qué pasa (letra con derechos de autor, contenido ofensivo, spam…). Lo reviso y la retiro si corresponde.", input:{ placeholder:"Motivo" }, ok:"Enviar reporte" });
       if(r === false || r === null || r === undefined) return;
@@ -3202,6 +3218,8 @@ service cloud.firestore {
     pdfEl.veil.classList.remove("open");
     pdfCandidates = []; pdfEl.list.innerHTML = ""; pdfEl.status.textContent = "";
     goHome();
+    const nbLbl = activeNbLabel();
+    toast("Se importaron " + chosen.length + (chosen.length === 1 ? " canción" : " canciones") + " desde PDF" + (nbLbl ? " en «" + nbLbl + "»" : ""));
   }
   function openPdfModal(){ pdfEl.veil.classList.add("open"); }
   function closePdfModal(){ pdfEl.veil.classList.remove("open"); }
@@ -4617,6 +4635,8 @@ service cloud.firestore {
       else { const k = c.dataset.gtour; closeGuide(); setTimeout(() => startTour(k), 350); }
     });
     document.getElementById("guideClose").addEventListener("click", closeGuide);
+    const mg = document.getElementById("mobileGuide");
+    if(mg) mg.addEventListener("click", () => setTimeout(() => openGuide(), 220));
     document.addEventListener("keydown", (e) => {
       if(e.key === "Escape" && v.classList.contains("open")) closeGuide();
       else if(e.key === "?" && !e.ctrlKey && !e.metaKey && !e.altKey && !/^(INPUT|TEXTAREA|SELECT)$/.test((e.target.tagName || "")) && !e.target.isContentEditable && !document.querySelector(".modal-veil.open") && !tour.on){ e.preventDefault(); openGuide(); }

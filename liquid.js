@@ -346,6 +346,8 @@
     function closeZoom() {
       if (!motionOK() || !songRect) return;
       var c = song.cloneNode(true);
+      c.setAttribute("aria-hidden", "true");
+      c.inert = true;
       c.className += " lg-xfade-clone";
       var pr = (song.parentElement || home).getBoundingClientRect();
       c.style.cssText = "display:flex;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px";
@@ -431,6 +433,154 @@
     var mo = new MutationObserver(sync);
     veils.forEach(function (v) { mo.observe(v, { attributes: true, attributeFilter: ["class"] }); });
     sync();
+  }
+
+  /* ---- Grabber superior y gesto drag-to-dismiss estilo hoja iOS en móvil y tablet ----
+     - Solo usa transform/opacity (compositor GPU) y respeta data-motion="reduced".
+     - Protege el scroll interno (.modal-body, listas) y formularios (#modalVeil solo desde cabecera/grabber).
+     - Bloquea pull-to-refresh de Chrome / Samsung Internet con touch-action:none + preventDefault(). */
+  function sheetDrag() {
+    function addGrabbers() {
+      document.querySelectorAll(".modal-veil:not(#nbVeil) > .modal").forEach(function (m) {
+        if (m.querySelector(":scope > .lg-grabber")) return;
+        var g = document.createElement("div");
+        g.className = "lg-grabber";
+        g.setAttribute("aria-hidden", "true");
+        g.innerHTML = "<span></span>";
+        m.insertBefore(g, m.firstChild);
+      });
+    }
+    addGrabbers();
+
+    var HEAD_ONLY = { modalVeil: 1, nbDelVeil: 1 };
+    var NO_DRAG_SEL = 'input, textarea, select, [contenteditable="true"], .gd-chips, .swatches, .dur-row, .a11y-seg, .tools-tabs, .lib-tabs, .tabs';
+    var st = null;
+
+    function hasScrolledAncestor(node, stopAt) {
+      var cur = node;
+      while (cur && cur !== stopAt && cur.nodeType === 1) {
+        if (cur.scrollHeight > cur.clientHeight + 1 && cur.scrollTop > 0) return true;
+        cur = cur.parentElement;
+      }
+      return false;
+    }
+
+    function dismissModal(veil, modal, curY) {
+      if (document.activeElement && veil.contains(document.activeElement) && document.activeElement.blur) {
+        document.activeElement.blur();
+      }
+      var closeBtn = modal.querySelector('.modal-head button[id*="Close"], .modal-head button[id^="close"]');
+      function triggerClose() {
+        modal.style.transform = "";
+        veil.style.opacity = "";
+        if (closeBtn) closeBtn.click();
+        else {
+          veil.dispatchEvent(new MouseEvent("click", { bubbles: true }));
+          if (veil.classList.contains("open")) veil.classList.remove("open");
+        }
+      }
+      if (!motionOK()) {
+        triggerClose();
+        return;
+      }
+      var dropY = Math.max((curY || 0) + 120, 180);
+      if (modal.animate) {
+        var anim = modal.animate([
+          { transform: "translate3d(0," + (curY || 0).toFixed(1) + "px,0)", opacity: 1 },
+          { transform: "translate3d(0," + dropY.toFixed(1) + "px,0) scale(.96)", opacity: 0 }
+        ], { duration: 190, easing: "cubic-bezier(.32,.72,0,1)" });
+        anim.onfinish = anim.oncancel = triggerClose;
+      } else {
+        triggerClose();
+      }
+    }
+
+    document.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) { st = null; return; }
+      var veil = e.target.closest && e.target.closest(".modal-veil.open");
+      if (!veil || veil.id === "nbVeil") { st = null; return; }
+      var modal = veil.querySelector(":scope > .modal");
+      if (!modal) { st = null; return; }
+      if (e.target.closest(NO_DRAG_SEL)) { st = null; return; }
+
+      var fromHead = !!e.target.closest(".lg-grabber, .modal-head");
+      if (!fromHead) {
+        if (HEAD_ONLY[veil.id]) { st = null; return; }
+        if (!e.target.closest(".modal-body, .modal-foot")) { st = null; return; }
+        if (hasScrolledAncestor(e.target, modal)) { st = null; return; }
+      }
+
+      var t = e.touches[0], now = performance.now();
+      st = {
+        veil: veil, modal: modal, fromHead: fromHead,
+        x0: t.clientX, y0: t.clientY, yLock: t.clientY,
+        lastY: t.clientY, lastT: now, vy: 0, curY: 0, locked: false
+      };
+    }, { passive: true });
+
+    document.addEventListener("touchmove", function (e) {
+      if (!st || e.touches.length !== 1) return;
+      var t = e.touches[0];
+      var dx = t.clientX - st.x0, dy = t.clientY - st.y0;
+
+      if (!st.locked) {
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { st = null; return; }
+        if (!st.fromHead && dy < -6) { st = null; return; }
+        if (dy > 10 && dy > Math.abs(dx) * 1.4) {
+          st.locked = true;
+          st.yLock = t.clientY;
+          st.lastY = t.clientY;
+          st.lastT = performance.now();
+          st.modal.classList.add("lg-dragging");
+          st.veil.classList.add("lg-dragging");
+        } else {
+          return;
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      var now = performance.now();
+      var dt = now - st.lastT;
+      if (dt > 4) {
+        st.vy = (t.clientY - st.lastY) / dt;
+        st.lastY = t.clientY;
+        st.lastT = now;
+      }
+
+      var raw = t.clientY - st.yLock;
+      var y;
+      if (raw >= 0) {
+        y = raw <= 120 ? raw : 120 + (raw - 120) * 0.52;
+      } else {
+        y = -Math.min(26, Math.pow(-raw, 0.68) * 1.5);
+      }
+      st.curY = y;
+      st.modal.style.transform = "translate3d(0," + y.toFixed(1) + "px,0)";
+      if (y > 0) {
+        var p = Math.min(1, y / 260);
+        st.veil.style.opacity = (1 - p * 0.42).toFixed(3);
+      } else {
+        st.veil.style.opacity = "";
+      }
+    }, { passive: false });
+
+    function finishTouch(cancelled) {
+      if (!st) return;
+      var cur = st; st = null;
+      if (!cur.locked) return;
+      cur.modal.classList.remove("lg-dragging");
+      cur.veil.classList.remove("lg-dragging");
+      var shouldDismiss = !cancelled && (cur.curY > 92 || (cur.curY > 34 && cur.vy > 0.55));
+      if (shouldDismiss) {
+        dismissModal(cur.veil, cur.modal, cur.curY);
+      } else {
+        /* Rebota suavemente a su lugar usando la transición CSS --spring del modal (instantáneo en reduced) */
+        cur.veil.style.opacity = "";
+        cur.modal.style.transform = "";
+      }
+    }
+    document.addEventListener("touchend", function () { finishTouch(false); }, { passive: true });
+    document.addEventListener("touchcancel", function () { finishTouch(true); }, { passive: true });
   }
 
   /* Animación al tocar: sin offsetWidth síncrono para respuesta instantánea al clic */
@@ -569,6 +719,7 @@
     zoomNav();
     buildBg();
     watchModals();
+    sheetDrag();
     popOnTap();
     internalLinks();
     backGesture();
