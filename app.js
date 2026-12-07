@@ -1493,10 +1493,12 @@ service cloud.firestore {
   }
 
   /* ---------------- selector de carpeta ("Mover a…") ---------------- */
-  const pick = { resolve:null };
+  const pick = { resolve:null, mode:"move", songId:null };
   function pickFolder(o){
     return new Promise(resolve => {
       pick.resolve = resolve;
+      pick.mode = "move";
+      pick.songId = o.songId || null;
       document.getElementById("pickTitle").textContent = o.title || "Mover a…";
       const exclude = o.exclude || [];
       const cur = o.current || null;
@@ -1511,6 +1513,18 @@ service cloud.firestore {
           if(!dis) walk(f.id, depth + 1);
         });
       })(null, 0);
+      if(o.allowNb && typeof nbCanUse === "function" && nbCanUse() && nbList().length >= 2){
+        const others = nbList().filter(n => n.id !== nbActive);
+        html += '<div class="nb-pick-sec"><div class="nb-pick-head"><span>Pasar a otro cuaderno</span>' +
+          '<div class="tabs nb-pick-tabs" role="tablist" aria-label="Acción al pasar de cuaderno">' +
+          '<button type="button" role="tab" class="tab on" data-nbpmode="move" aria-selected="true">Mover</button>' +
+          '<button type="button" role="tab" class="tab" data-nbpmode="copy" aria-selected="false">Copiar</button></div></div>' +
+          others.map(n => '<button type="button" class="pick-item nb-pick-row" data-picknb="' + attr(n.id) + '">' +
+            '<span class="nb-chip-ic" style="background:' + nbGrad(n.c) + '">' + nbIcon(n.icon) + '</span>' +
+            '<span class="nb-pick-nm">' + escapeHtml(n.name) + '</span>' +
+            '<span class="nb-pick-act">Mover →</span></button>').join("") +
+          '<button type="button" class="pick-item nb-pick-batch" data-pickbatch="1">⇄ Pasar varias canciones a la vez…</button></div>';
+      }
       document.getElementById("pickList").innerHTML = html;
       document.getElementById("pickVeil").classList.add("open");
     });
@@ -1573,8 +1587,25 @@ service cloud.firestore {
   }
   async function moveSong(id){
     const s = songs.find(x => x.id === id); if(!s) return;
-    const dest = await pickFolder({ title:"Mover «" + s.title + "» a…", current: effFolder(s) });
+    const dest = await pickFolder({ title:"Mover «" + s.title + "» a…", current: effFolder(s), allowNb:true, songId:id });
     if(dest === undefined) return;
+    if(dest && typeof dest === "object" && dest.nb){
+      const targetNb = nbGet(dest.nb);
+      if(!targetNb) return;
+      const isCopy = dest.mode === "copy";
+      const dstSongs = (nbReadBook(dest.nb).songs || []).filter(x => !x.trashedAt);
+      if(dstSongs.some(x => normTitle(x.title) === normTitle(s.title))){
+        const ok = await askDialog({
+          title:"Ya existe en «" + targetNb.name + "»",
+          text:"En «" + targetNb.name + "» ya hay una canción llamada «" + s.title + "». ¿Quieres " + (isCopy ? "guardar otra copia allí" : "moverla allí igualmente") + "?",
+          ok: isCopy ? "Copiar de todos modos" : "Mover de todos modos"
+        });
+        if(!ok) return;
+      }
+      const n = nbTransferSongs(nbActive, dest.nb, [id], dest.mode);
+      if(n) toast("«" + s.title + "» se " + (isCopy ? "copió en" : "movió a") + " «" + targetNb.name + "»");
+      return;
+    }
     setSongFolder(id, dest);
   }
   function setSongFolder(id, dest){
@@ -3348,6 +3379,27 @@ service cloud.firestore {
   document.getElementById("dlgVeil").addEventListener("click", (e) => { if(e.target.id === "dlgVeil") closeDialog(null); });
   /* selector de carpeta */
   document.getElementById("pickList").addEventListener("click", (e) => {
+    const pm = e.target.closest("[data-nbpmode]");
+    if(pm){
+      pick.mode = pm.dataset.nbpmode === "copy" ? "copy" : "move";
+      const listEl = document.getElementById("pickList");
+      listEl.querySelectorAll("[data-nbpmode]").forEach(t => {
+        const on = t.dataset.nbpmode === pick.mode;
+        t.classList.toggle("on", on);
+        t.setAttribute("aria-selected", String(on));
+      });
+      listEl.querySelectorAll(".nb-pick-act").forEach(a => { a.textContent = pick.mode === "copy" ? "Copiar +" : "Mover →"; });
+      return;
+    }
+    const nb = e.target.closest("[data-picknb]");
+    if(nb){ closePick({ nb: nb.dataset.picknb, mode: pick.mode || "move" }); return; }
+    const bt = e.target.closest("[data-pickbatch]");
+    if(bt){
+      const sid = pick.songId;
+      closePick(undefined);
+      if(typeof nbOpenTransfer === "function") nbOpenTransfer({ songId: sid });
+      return;
+    }
     const b = e.target.closest("[data-pick]");
     if(b && !b.disabled) closePick(b.dataset.pick || null);
   });
@@ -3717,6 +3769,10 @@ service cloud.firestore {
 
   document.addEventListener("keydown", (e) => {
     if(e.key === "Escape"){
+      const dlgEl = document.getElementById("dlgVeil");
+      if(dlgEl && dlgEl.classList.contains("open")){ closeDialog(null); e.preventDefault(); return; }
+      const mvEl = document.getElementById("nbMoveVeil");
+      if(mvEl && mvEl.classList.contains("open")) return;
       closeModal(); closeConfirm(); closeTrash(); closePdfModal(); closeAccount(); closeSpaceModal();
       closeDialog(null); closePick(undefined); closeMore();
       if(tour.on) endTour();
@@ -4586,7 +4642,7 @@ service cloud.firestore {
     ]},
     { id:"nube", n:"Cuenta y nube", items:[
       ["☁","Sincronización","Tu Cuaderno se guarda cifrado en la nube y se sincroniza solo, para verlo en todos tus dispositivos.",null],
-      ["📓","Cuadernos","Con tu perfil puedes tener hasta 10 cuadernos, cada uno con sus propias canciones, carpetas y espacios. Aparece en Tu cuenta, arriba de «Sincronizar ahora», tras unas cuantas visitas o cuando tu repertorio crece (más de 50 canciones). Toca el «+» para crear uno, el lápiz para cambiar su nombre, ícono o color, y un cuaderno para abrirlo.",{ pc:"Con 2 o más cuadernos verás un botón con el nombre del abierto, bajo el saludo.", m:"Con 2 o más cuadernos verás un botón con el nombre del abierto, bajo el saludo." }],
+      ["📓","Cuadernos","Con tu perfil puedes tener hasta 10 cuadernos, cada uno con sus propias canciones, carpetas y espacios. Aparece en Tu cuenta, arriba de «Sincronizar ahora», tras unas cuantas visitas o cuando tu repertorio crece (más de 50 canciones). Toca el «+» para crear uno, el lápiz para cambiar su nombre, ícono o color, y un cuaderno para abrirlo.",{ pc:"Con 2 o más cuadernos puedes mover o copiar canciones de uno a otro desde 📁 o con «Pasar canciones entre cuadernos».", m:"Con 2 o más cuadernos puedes mover o copiar canciones de uno a otro desde 📁 o con «Pasar canciones entre cuadernos»." }],
       ["♻️","Papelera de cuadernos","Un cuaderno eliminado se guarda 12 días y lo restauras desde la papelera de la pantalla de cuadernos. Para eliminar piden tu contraseña, el nombre del cuaderno y la frase «Eliminar cuaderno»; si tenía canciones, además se descarga una copia.",null],
       ["🙂","Avatar","Elige un ícono: también es el favicon de la pestaña y el ícono de la app instalada.",null],
       ["📲","Instalar la app","Instala Sonarium como app desde el menú del navegador o desde Tu cuenta. Funciona sin internet con lo que ya guardaste.",null],
@@ -4695,8 +4751,8 @@ service cloud.firestore {
   function nbUpdateUI(){
     const chip = nbById("nbChip");
     const list = nbList();
+    const show = nbCanUse() && list.length >= 2;
     if(chip){
-      const show = nbCanUse() && list.length >= 2;
       chip.hidden = !show;
       if(show){
         const cur = nbGet(nbActive) || nbGet(NB_MAIN);
@@ -4704,6 +4760,14 @@ service cloud.firestore {
         if(chip.dataset.h !== html){ chip.innerHTML = html; chip.dataset.h = html; }
         chip.title = "Cuaderno abierto: " + cur.name + " · toca para cambiar";
       }
+    }
+    const trBtn = nbById("nbTransferBtn");
+    if(trBtn) trBtn.hidden = !show;
+    const mvBtn = document.getElementById("moveBtn");
+    if(mvBtn){
+      const lbl = show ? "Mover a carpeta o cuaderno" : "Mover a otra carpeta";
+      mvBtn.setAttribute("data-label", lbl);
+      mvBtn.title = lbl;
     }
     const tb = nbById("nbTrashBtn");
     if(tb){
@@ -4768,6 +4832,7 @@ service cloud.firestore {
     if(nbActive !== NB_MAIN && !nbGet(nbActive)){ nbSwitch(NB_MAIN); }   // el cuaderno abierto ya no existe (borrado en otro equipo)
     nbCheckUnlock();
     if(nbById("nbVeil").classList.contains("open")) nbRender();
+    if(nbById("nbMoveVeil") && nbById("nbMoveVeil").classList.contains("open")) nbSyncTransferBooks();
   }
 
   /* ---- pantalla de cuadernos ---- */
@@ -4778,7 +4843,8 @@ service cloud.firestore {
       '<button class="glass-btn icon-only nb-close" id="nbClose" type="button" aria-label="Cerrar">✕</button>' +
       '<button class="glass-btn icon-only nb-trash" id="nbTrashBtn" type="button" aria-label="Papelera de cuadernos" title="Papelera de cuadernos" hidden>' + NB_BIN + '<span class="badge" id="nbTrashBadge" hidden>0</span></button>' +
       '<div class="nb-hero"><div class="nb-logo" aria-hidden="true"><div class="nb-hue"></div><svg class="nb-clef" viewBox="90 -930 482 1251"><path transform="scale(1 -1)" fill="#fff" d="' + NB_CLEF + '"/></svg></div>' +
-      '<div class="nb-brand">SONARIUM</div><h2 id="nbTitle">Tus cuadernos</h2><p>Cada cuaderno guarda sus propias canciones, carpetas y espacios.</p></div>' +
+      '<div class="nb-brand">SONARIUM</div><h2 id="nbTitle">Tus cuadernos</h2><p>Cada cuaderno guarda sus propias canciones, carpetas y espacios.</p>' +
+      '<button class="glass-btn nb-hero-btn" id="nbTransferBtn" type="button" hidden>⇄ Pasar canciones entre cuadernos</button></div>' +
       '<div class="nb-grid" id="nbGrid"></div></div>');
     mk("nbEditVeil", "", '<div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="nbEditTitle"><div class="modal-head"><h3 id="nbEditTitle">Nuevo cuaderno</h3><button class="glass-btn icon-only" id="nbEditClose" type="button" aria-label="Cerrar">✕</button></div>' +
       '<div class="modal-body"><div class="field"><label>Ícono</label><div class="nb-icons" id="nbIcons"></div></div>' +
@@ -4794,6 +4860,20 @@ service cloud.firestore {
       '<div class="modal-foot"><button class="glass-btn" id="nbDelCancel" type="button">Cancelar</button><button class="glass-btn danger" id="nbDelOk" type="button">Eliminar</button></div></div>');
     mk("nbTrashVeil", "", '<div class="modal glass" role="dialog" aria-modal="true" aria-labelledby="nbTrashTitle"><div class="modal-head"><h3 id="nbTrashTitle">Papelera de cuadernos</h3><button class="glass-btn icon-only" id="nbTrashClose" type="button" aria-label="Cerrar">✕</button></div>' +
       '<div class="modal-body" id="nbTrashBody"></div><div class="modal-foot"><button class="glass-btn" id="nbTrashDone" type="button">Cerrar</button></div></div>');
+    mk("nbMoveVeil", "", '<div class="modal glass nb-mv-modal" role="dialog" aria-modal="true" aria-labelledby="nbMoveTitle"><div class="modal-head"><h3 id="nbMoveTitle">⇄ Pasar canciones</h3><button class="glass-btn icon-only" id="nbMoveClose" type="button" aria-label="Cerrar">✕</button></div>' +
+      '<div class="modal-body">' +
+      '<div class="nb-mv-books">' +
+      '<div class="field"><label for="nbMvFrom">De</label><select id="nbMvFrom"></select></div>' +
+      '<button class="glass-btn icon-only nb-mv-swap" id="nbMvSwap" type="button" title="Invertir origen y destino" aria-label="Invertir origen y destino">⇄</button>' +
+      '<div class="field"><label for="nbMvTo">A</label><select id="nbMvTo"></select></div></div>' +
+      '<div class="nb-mv-mode"><div class="tabs" id="nbMvTabs" role="tablist" aria-label="Acción">' +
+      '<button type="button" role="tab" class="tab on" data-nbm="move" aria-selected="true">Mover</button>' +
+      '<button type="button" role="tab" class="tab" data-nbm="copy" aria-selected="false">Copiar</button></div>' +
+      '<span class="nb-mv-hint" id="nbMvHint">Se quitan del cuaderno de origen y pasan al de destino.</span></div>' +
+      '<div class="nb-mv-bar"><input type="search" id="nbMvSearch" placeholder="Buscar por título, artista o carpeta…" autocomplete="off">' +
+      '<button class="glass-btn nb-mv-all" id="nbMvAll" type="button">Marcar todas</button></div>' +
+      '<div class="list-scroll nb-mv-list" id="nbMvList"></div></div>' +
+      '<div class="modal-foot"><span class="nb-mv-cnt" id="nbMvCount">0 elegidas</span><button class="glass-btn" id="nbMvCancel" type="button">Cancelar</button><button class="glass-btn primary" id="nbMvOk" type="button" disabled>Mover</button></div></div>');
     mk("nbNoticeVeil", "", '<div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="nbNoticeTitle"><div class="modal-head"><h3 id="nbNoticeTitle">Novedad: Cuadernos</h3><button class="glass-btn icon-only" id="nbNoticeClose" type="button" aria-label="Cerrar">✕</button></div>' +
       '<div class="modal-body"><div class="nb-demo" aria-hidden="true"><span style="background:' + nbGrad(7) + '">' + nbIcon("house") + '</span><span style="background:' + nbGrad(1) + '">' + nbIcon("note") + '</span><span style="background:' + nbGrad(5) + '">' + nbIcon("book") + '</span></div>' +
       '<p class="confirm-text">Ya puedes tener <strong>varios cuadernos</strong> en tu cuenta, cada uno con sus propias canciones, carpetas y espacios: uno para el coro, otro para la misa, otro para ti.</p>' +
@@ -4968,6 +5048,213 @@ service cloud.firestore {
     toast("Cuaderno «" + name + "» restaurado");
   }
 
+  /* ---- pasar canciones entre cuadernos (mover o copiar, una o varias) ---- */
+  function nbReadBook(id){
+    if(id === nbActive) return currentState();
+    const st = nbReadStored(id);
+    if(st) return st;
+    return { v:3, songs:[], folders:[], spaces:[], tombs:[], meta: id === NB_MAIN ? {} : { seedFolders:true } };
+  }
+  function nbBookFolderPath(fid, flist){
+    if(!fid || !Array.isArray(flist) || !flist.length) return "";
+    const out = []; let cur = flist.find(f => f.id === fid), guard = 0;
+    while(cur && guard++ < 30){
+      out.unshift(cur.name);
+      cur = cur.parentId ? flist.find(f => f.id === cur.parentId) : null;
+    }
+    return out.join(" › ");
+  }
+  function nbMatchDestFolder(song, srcFolders, destFolders){
+    if(!song || !song.folderId || !Array.isArray(srcFolders) || !Array.isArray(destFolders)) return null;
+    const sf = srcFolders.find(f => f.id === song.folderId);
+    if(!sf) return null;
+    const targetName = normTitle(sf.name);
+    const cands = destFolders.filter(df => normTitle(df.name) === targetName);
+    if(!cands.length) return null;
+    if(sf.parentId){
+      const sp = srcFolders.find(f => f.id === sf.parentId);
+      if(sp){
+        const pName = normTitle(sp.name);
+        const exact = cands.find(df => {
+          const dp = df.parentId ? destFolders.find(f => f.id === df.parentId) : null;
+          return dp && normTitle(dp.name) === pName;
+        });
+        if(exact) return exact.id;
+      }
+    }
+    const rootCand = cands.find(df => !df.parentId || !destFolders.some(f => f.id === df.parentId));
+    return (rootCand || cands[0]).id;
+  }
+  function nbTransferSongs(srcId, destId, songIds, mode){
+    if(!srcId || !destId || srcId === destId || !Array.isArray(songIds) || !songIds.length) return 0;
+    const isMove = mode !== "copy";
+    const now = Date.now(), idSet = new Set(songIds);
+    const srcSt = nbReadBook(srcId), destSt = nbReadBook(destId);
+    const moving = (srcSt.songs || []).filter(s => !s.trashedAt && idSet.has(s.id));
+    if(!moving.length) return 0;
+    destSt.songs = destSt.songs || [];
+    moving.slice().reverse().forEach(s => {
+      const copy = Object.assign({}, s, {
+        id: uid("s-"),
+        folderId: nbMatchDestFolder(s, srcSt.folders, destSt.folders),
+        updatedAt: now
+      });
+      delete copy.trashedAt;
+      destSt.songs.unshift(copy);
+    });
+    if(isMove){
+      const movedIds = new Set(moving.map(s => s.id));
+      srcSt.songs = (srcSt.songs || []).filter(s => !movedIds.has(s.id));
+      (srcSt.spaces || []).forEach(sp => {
+        if(Array.isArray(sp.songIds) && sp.songIds.some(id => movedIds.has(id))){
+          sp.songIds = sp.songIds.filter(id => !movedIds.has(id));
+          sp.updatedAt = now;
+        }
+      });
+      srcSt.tombs = srcSt.tombs || [];
+      movedIds.forEach(id => {
+        const t = srcSt.tombs.find(x => x.k === "s" && x.id === id);
+        if(t) t.at = now; else srcSt.tombs.push({ k:"s", id, at:now });
+      });
+      const limit = now - 90*DAY_MS;
+      srcSt.tombs = srcSt.tombs.filter(t => t.at > limit);
+    }
+    const saveBook = (id, st) => {
+      if(id === nbActive){ applyState(st); bkSoon(); }
+      else nbWriteStored(id, st);
+      cloud.dirty.add(id);
+    };
+    saveBook(destId, destSt);
+    if(isMove) saveBook(srcId, srcSt);
+    if(nbActive === destId || (isMove && nbActive === srcId)){
+      if(isMove && nbActive === srcId && activeId && idSet.has(activeId)) goHome();
+      else if(activeId === null) renderHome(false);
+      else updateSpaceNav();
+      updateTrashBadge();
+    }
+    if(cloud.user) cloudPushSoon(500);
+    return moving.length;
+  }
+
+  const nbMv = { from:"", to:"", mode:"move", sel:new Set(), visIds:[] };
+  function nbSyncTransferBooks(){
+    const list = nbList();
+    if(list.length < 2){ nbById("nbMoveVeil").classList.remove("open"); return; }
+    if(!list.some(n => n.id === nbMv.from)) nbMv.from = nbActive;
+    if(!list.some(n => n.id === nbMv.to) || nbMv.to === nbMv.from){
+      const other = list.find(n => n.id !== nbMv.from) || list[0];
+      nbMv.to = other.id;
+    }
+    const opts = list.map(n => '<option value="' + attr(n.id) + '">' + escapeHtml(n.name) + '</option>').join("");
+    const fEl = nbById("nbMvFrom"), tEl = nbById("nbMvTo");
+    fEl.innerHTML = opts; tEl.innerHTML = opts;
+    fEl.value = nbMv.from; tEl.value = nbMv.to;
+    nbRenderTransfer();
+  }
+  function nbSetTransferMode(m){
+    nbMv.mode = m === "copy" ? "copy" : "move";
+    nbById("nbMvTabs").querySelectorAll("[data-nbm]").forEach(b => {
+      const on = b.dataset.nbm === nbMv.mode;
+      b.classList.toggle("on", on);
+      b.setAttribute("aria-selected", String(on));
+    });
+    nbById("nbMvHint").textContent = nbMv.mode === "copy"
+      ? "Se conservan en ambos cuadernos como copias independientes."
+      : "Se quitan del cuaderno de origen y pasan al de destino.";
+    nbUpdateTransferFoot();
+  }
+  function nbUpdateTransferFoot(){
+    const n = nbMv.sel.size;
+    nbById("nbMvCount").textContent = n === 1 ? "1 elegida" : (n + " elegidas");
+    const ok = nbById("nbMvOk");
+    ok.disabled = n === 0 || nbMv.from === nbMv.to;
+    const verb = nbMv.mode === "copy" ? "Copiar" : "Mover";
+    ok.textContent = n > 0 ? (verb + " " + n + (n === 1 ? " canción" : " canciones")) : verb;
+    const allBtn = nbById("nbMvAll"), vis = nbMv.visIds;
+    if(allBtn){
+      allBtn.disabled = !vis.length;
+      const allSel = vis.length > 0 && vis.every(id => nbMv.sel.has(id));
+      allBtn.textContent = allSel ? "Quitar selección" : "Marcar todas";
+    }
+  }
+  function nbRenderTransfer(){
+    const srcSt = nbReadBook(nbMv.from), destSt = nbReadBook(nbMv.to);
+    const alive = (srcSt.songs || []).filter(s => !s.trashedAt);
+    const aliveSet = new Set(alive.map(s => s.id));
+    [...nbMv.sel].forEach(id => { if(!aliveSet.has(id)) nbMv.sel.delete(id); });
+    const destTitles = new Set((destSt.songs || []).filter(s => !s.trashedAt).map(s => normTitle(s.title)));
+    const q = nbById("nbMvSearch").value.trim().toLowerCase();
+    const words = searchWords(q);
+    const flist = srcSt.folders || [];
+    const filtered = alive.filter(s => {
+      if(!words.length) return true;
+      const fp = nrm(nbBookFolderPath(s.folderId, flist));
+      return words.every(w => songMatches(s, [w]) || fp.includes(w));
+    }).sort((a, b) => a.title.localeCompare(b.title, "es"));
+    nbMv.visIds = filtered.map(s => s.id);
+    const box = nbById("nbMvList");
+    if(!alive.length){
+      const fn = (nbGet(nbMv.from) || { name:"este cuaderno" }).name;
+      box.innerHTML = '<div class="trash-empty">«' + escapeHtml(fn) + '» todavía no tiene canciones.</div>';
+    } else if(!filtered.length){
+      box.innerHTML = '<div class="trash-empty">Ninguna canción coincide con la búsqueda.</div>';
+    } else {
+      box.innerHTML = filtered.map(s => {
+        const sub = nbBookFolderPath(s.folderId, flist) || artistLabel(s.artist) || "";
+        const dup = destTitles.has(normTitle(s.title));
+        return '<label class="check-row nb-mv-row"><input type="checkbox" data-nbms="' + attr(s.id) + '"' + (nbMv.sel.has(s.id) ? " checked" : "") + '>' +
+          '<span class="cr-t">' + escapeHtml(s.title) + (dup ? ' <span class="nb-dup-tag" title="Ya hay una canción con este nombre en el cuaderno de destino">ya está</span>' : "") + '</span>' +
+          (sub ? '<span class="cr-s">' + escapeHtml(sub) + '</span>' : "") + '</label>';
+      }).join("");
+    }
+    nbUpdateTransferFoot();
+  }
+  function nbOpenTransfer(opts){
+    if(!nbCanUse() || nbList().length < 2){ toast("Necesitas al menos 2 cuadernos para pasar canciones"); return; }
+    const list = nbList();
+    nbMv.from = (opts && opts.from && list.some(n => n.id === opts.from)) ? opts.from : nbActive;
+    const defTo = list.find(n => n.id !== nbMv.from) || list[0];
+    nbMv.to = (opts && opts.to && opts.to !== nbMv.from && list.some(n => n.id === opts.to)) ? opts.to : defTo.id;
+    nbMv.sel = new Set(opts && opts.songId ? [opts.songId] : []);
+    nbById("nbMvSearch").value = "";
+    nbSetTransferMode("move");
+    nbSyncTransferBooks();
+    nbById("nbMoveVeil").classList.add("open");
+  }
+  async function nbExecTransfer(){
+    let ids = [...nbMv.sel];
+    if(!ids.length || nbMv.from === nbMv.to) return;
+    const srcNb = nbGet(nbMv.from), dstNb = nbGet(nbMv.to);
+    if(!srcNb || !dstNb) return;
+    const isCopy = nbMv.mode === "copy";
+    const srcSongs = (nbReadBook(nbMv.from).songs || []).filter(s => !s.trashedAt && nbMv.sel.has(s.id));
+    const dstTitles = new Set((nbReadBook(nbMv.to).songs || []).filter(s => !s.trashedAt).map(s => normTitle(s.title)));
+    const dups = srcSongs.filter(s => dstTitles.has(normTitle(s.title))).map(s => s.id);
+    if(dups.length){
+      const canSkip = dups.length < ids.length;
+      const msg = dups.length === 1
+        ? "En «" + dstNb.name + "» ya existe 1 canción con el mismo nombre."
+        : "En «" + dstNb.name + "» ya existen " + dups.length + " canciones con el mismo nombre.";
+      const ans = await askDialog({
+        title: "Canciones repetidas",
+        text: msg + " ¿Cómo quieres continuar?",
+        ok: (isCopy ? "Copiar" : "Mover") + (ids.length === 1 ? " de todos modos" : " todas (" + ids.length + ")"),
+        extra: canSkip ? ("Omitir repetidas (" + (ids.length - dups.length) + ")") : ""
+      });
+      if(!ans) return;
+      if(typeof ans === "object" && ans.extra){
+        const dupSet = new Set(dups);
+        ids = ids.filter(id => !dupSet.has(id));
+      }
+    }
+    const n = nbTransferSongs(nbMv.from, nbMv.to, ids, nbMv.mode);
+    nbById("nbMoveVeil").classList.remove("open");
+    if(n){
+      const verb = isCopy ? (n === 1 ? "copió en" : "copiaron en") : (n === 1 ? "movió a" : "movieron a");
+      toast((n === 1 ? "1 canción se " : n + " canciones se ") + verb + " «" + dstNb.name + "»");
+    }
+  }
+
   /* ---- aviso de novedad (una sola vez por cuenta) ---- */
   function nbMaybeNotice(){
     if(!nbCanUse() || !cloud.lastSync) return;
@@ -4980,6 +5267,44 @@ service cloud.firestore {
 
   /* ---- eventos ---- */
   nbById("nbClose").addEventListener("click", nbCloseScreen);
+  nbById("nbTransferBtn").addEventListener("click", () => nbOpenTransfer({ from: nbActive }));
+  nbById("nbMoveClose").addEventListener("click", () => nbById("nbMoveVeil").classList.remove("open"));
+  nbById("nbMvCancel").addEventListener("click", () => nbById("nbMoveVeil").classList.remove("open"));
+  nbById("nbMvOk").addEventListener("click", nbExecTransfer);
+  nbById("nbMvFrom").addEventListener("change", (e) => {
+    const prev = nbMv.from, next = e.target.value;
+    if(next === nbMv.to){ nbMv.to = prev; nbById("nbMvTo").value = nbMv.to; }
+    nbMv.from = next; nbMv.sel.clear();
+    nbRenderTransfer();
+  });
+  nbById("nbMvTo").addEventListener("change", (e) => {
+    const prev = nbMv.to, next = e.target.value;
+    if(next === nbMv.from){ nbMv.from = prev; nbById("nbMvFrom").value = nbMv.from; nbMv.sel.clear(); }
+    nbMv.to = next;
+    nbRenderTransfer();
+  });
+  nbById("nbMvSwap").addEventListener("click", () => {
+    const tmp = nbMv.from; nbMv.from = nbMv.to; nbMv.to = tmp;
+    nbById("nbMvFrom").value = nbMv.from; nbById("nbMvTo").value = nbMv.to;
+    nbMv.sel.clear();
+    nbRenderTransfer();
+  });
+  nbById("nbMvTabs").addEventListener("click", (e) => {
+    const b = e.target.closest("[data-nbm]"); if(b) nbSetTransferMode(b.dataset.nbm);
+  });
+  nbById("nbMvSearch").addEventListener("input", nbRenderTransfer);
+  nbById("nbMvAll").addEventListener("click", () => {
+    const vis = nbMv.visIds; if(!vis.length) return;
+    const allSel = vis.every(id => nbMv.sel.has(id));
+    vis.forEach(id => { if(allSel) nbMv.sel.delete(id); else nbMv.sel.add(id); });
+    nbRenderTransfer();
+  });
+  nbById("nbMvList").addEventListener("change", (e) => {
+    const id = e.target.getAttribute("data-nbms");
+    if(!id) return;
+    if(e.target.checked) nbMv.sel.add(id); else nbMv.sel.delete(id);
+    nbUpdateTransferFoot();
+  });
   nbById("nbTrashBtn").addEventListener("click", () => { nbRenderTrash(); nbById("nbTrashVeil").classList.add("open"); });
   nbById("nbTrashClose").addEventListener("click", () => nbById("nbTrashVeil").classList.remove("open"));
   nbById("nbTrashDone").addEventListener("click", () => nbById("nbTrashVeil").classList.remove("open"));
@@ -5004,14 +5329,14 @@ service cloud.firestore {
   nbById("nbNoticeLater").addEventListener("click", () => nbById("nbNoticeVeil").classList.remove("open"));
   nbById("nbNoticeClose").addEventListener("click", () => nbById("nbNoticeVeil").classList.remove("open"));
   nbById("nbNoticeGo").addEventListener("click", () => { nbById("nbNoticeVeil").classList.remove("open"); setTimeout(nbOpenScreen, 200); });
-  ["nbVeil", "nbEditVeil", "nbDelVeil", "nbTrashVeil", "nbNoticeVeil"].forEach(id => nbById(id).addEventListener("click", (e) => {
+  ["nbVeil", "nbEditVeil", "nbDelVeil", "nbTrashVeil", "nbMoveVeil", "nbNoticeVeil"].forEach(id => nbById(id).addEventListener("click", (e) => {
     if(e.target.id === id && id !== "nbVeil") nbById(id).classList.remove("open");
   }));
   document.addEventListener("keydown", (e) => {
     if(e.key !== "Escape" || e.defaultPrevented) return;
     const dlg = document.getElementById("dlgVeil");
     if(dlg && dlg.classList.contains("open")) return;
-    for(const id of ["nbDelVeil", "nbEditVeil", "nbTrashVeil", "nbNoticeVeil"]){
+    for(const id of ["nbDelVeil", "nbEditVeil", "nbTrashVeil", "nbMoveVeil", "nbNoticeVeil"]){
       const v = nbById(id); if(v.classList.contains("open")){ v.classList.remove("open"); return; }
     }
     if(nbById("nbVeil").classList.contains("open")) nbCloseScreen();
