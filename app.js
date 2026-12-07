@@ -175,8 +175,13 @@ y agrega las [G]tuyas [Am]aquí.`
     writeLocal();
   }
   function currentState(){ return { v:3, songs, folders, spaces, tombs, meta }; }
+  let quotaWarnAt = 0;
   function writeLocal(){
-    try{ localStorage.setItem(nbStateKey(nbActive), JSON.stringify(currentState())); }catch(e){ console.warn("No se pudo guardar", e); }
+    try{ localStorage.setItem(nbStateKey(nbActive), JSON.stringify(currentState())); }
+    catch(e){
+      console.warn("No se pudo guardar", e);
+      if(Date.now() - quotaWarnAt > 60000){ quotaWarnAt = Date.now(); try{ toast("No se pudo guardar en este dispositivo (¿poco espacio?). Exporta tu repertorio para no perder cambios."); }catch(_){} }
+    }
   }
   function sigOf(o){ const c = Object.assign({}, o); delete c.updatedAt; return JSON.stringify(c); }
   function snapshotSigs(){
@@ -778,7 +783,7 @@ service cloud.firestore {
       cloudSync();
     }catch(e){ endSession(false); }
   }
-  function endSession(wipe){
+  function endSession(wipe, dropBooks){
     clearTimeout(cloud.timer);
     if(typeof BK !== "undefined" && BK) clearTimeout(BK.timer);
     cloud.user = null; cloud.aesKey = null; cloud.keyB64 = null; cloud.sal = null; cloud.verifier = null;
@@ -807,6 +812,12 @@ service cloud.firestore {
       loc = { type:"folder", id:null };
       filt.fav = false; filt.tag = null;
       if(el && el.searchInput) el.searchInput.value = "";
+    }
+    if(dropBooks && !wipe){
+      // «Cerrar sesión»: los cuadernos extra son de la cuenta (siguen en la nube) y no deben pasar a quien inicie sesión después en este equipo
+      try{ nbx.items.forEach(x => localStorage.removeItem(nbStateKey(x.id))); }catch(e){}
+      nbx.items = []; nbx.unlocked = false; nbx.active = NB_MAIN; nbx.main = { name:"Mi cuaderno", icon:"house", c:7, updatedAt:0 };
+      nbSaveIdx();
     }
     if(wasOther || wipe){
       document.documentElement.style.removeProperty("--accent");
@@ -2114,7 +2125,20 @@ service cloud.firestore {
         text:"La nube quedará exactamente como lo que tienes en este dispositivo (tus cuadernos incluidos). Úsalo solo si lo de la nube se dañó o si lo que ves aquí es lo correcto." });
       if(ok){ await cloudSync({ replace:true }); renderAccount(); }
     }
-    else if(act === "logout"){ endSession(false); renderAccount(); toast("Sesión cerrada"); }
+    else if(act === "logout"){
+      if(nbx.items.length){
+        // antes de quitar los cuadernos de este equipo se confirma que todo quedó en la nube
+        toast("Guardando tus cuadernos en la nube…");
+        try{ await Promise.race([cloudSync({ all:true }), new Promise(r => setTimeout(r, 8000))]); }catch(e){}
+        let n = 0; while(cloud.busy && n++ < 40) await new Promise(r => setTimeout(r, 250));
+        if(cloud.status !== "ok"){
+          const go = await askDialog({ title:"Hay cuadernos sin subir", danger:true, ok:"Cerrar igual",
+            text:"No pude confirmar que tus cuadernos estén guardados en la nube (¿sin conexión?). Si cierras sesión ahora, los cambios que no se hayan subido se perderán de este dispositivo." });
+          if(!go) return;
+        }
+      }
+      endSession(false, true); renderAccount(); toast("Sesión cerrada");
+    }
     else if(act === "logoutwipe"){
       const ok = await askDialog({ title:"Cerrar sesión y borrar", danger:true, ok:"Cerrar y borrar",
         text:"Se cierra la sesión y se borran las canciones guardadas en este dispositivo. Siguen en la nube, y las recuperas al volver a entrar." });
@@ -4829,7 +4853,11 @@ service cloud.firestore {
   }
   async function nbAfterSync(){
     await nbPurgeExpired();
-    if(nbActive !== NB_MAIN && !nbGet(nbActive)){ nbSwitch(NB_MAIN); }   // el cuaderno abierto ya no existe (borrado en otro equipo)
+    if(nbActive !== NB_MAIN && !nbAlive().some(x => x.id === nbActive)){   // el cuaderno abierto se borró en otro equipo: vuelve al principal
+      const gone = nbGet(nbActive);
+      nbSwitch(NB_MAIN);
+      toast("«" + ((gone && gone.name) || "El cuaderno") + "» se eliminó desde otro dispositivo · está en la papelera de cuadernos");
+    }
     nbCheckUnlock();
     if(nbById("nbVeil").classList.contains("open")) nbRender();
     if(nbById("nbMoveVeil") && nbById("nbMoveVeil").classList.contains("open")) nbSyncTransferBooks();
