@@ -9,6 +9,7 @@ s.songs.push({id:'zz1',title:'Dificil',artist:'T',key:'F',body:long,updatedAt:9}
 s.songs.push({id:'zz2',title:'Facil',artist:'T',key:'G',body:'[G]a [C]b [D]c [Em]d',updatedAt:9});
 await p.addInitScript(st=>{if(localStorage.getItem('x'))return;localStorage.setItem('x','1');localStorage.setItem('sonarium.visitas','6');localStorage.setItem('cancionero.estado.v3',JSON.stringify(st));},s);
 await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(5600);await p.evaluate(()=>document.querySelectorAll('#splash').forEach(e=>e.remove()));await p.waitForTimeout(1000);
+await p.click('[data-fkeymenu]');await p.waitForTimeout(300);
 const chips=await p.evaluate(()=>[...document.querySelectorAll('[data-fkey]')].map(x=>x.textContent.trim()));
 T(chips.length>=2,'1. chips de tono: '+chips.join(' | '));
 await p.click('[data-fkey="F"]');await p.waitForTimeout(500);

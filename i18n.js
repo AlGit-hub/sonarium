@@ -177,7 +177,8 @@
     "▶ Recorrido de la canción":"▶ Song tour","▶ Recorrido del Cuaderno":"▶ Notebook tour","★ Favoritas":"★ Favorites","⚑ Reportar esta canción":"⚑ Report this song","✎ Editar":"✎ Edit","✕ Quitar filtro":"✕ Clear filter",
     "⬆ Importar un repertorio":"⬆ Import a repertoire","🌐 Explorar la biblioteca":"🌐 Browse the library","💻 Computador":"💻 Computer","📱 Celular y tablet":"📱 Phone and tablet","📲 Instalar Sonarium en este dispositivo":"📲 Install Sonarium on this device",
     "📲 Para instalar: toca Compartir y luego «Agregar a pantalla de inicio».":"📲 To install: tap Share, then “Add to Home Screen”.",
-    "Reportar esta canción":"Report this song","Motivo":"Reason","Enviar reporte":"Send report","Tus apps":"Your apps","Términos y privacidad ":"Terms and privacy","Cerrar sesión ":"Sign out"
+    "Reportar esta canción":"Report this song","Motivo":"Reason","Enviar reporte":"Send report","Tus apps":"Your apps","Términos y privacidad ":"Terms and privacy","Cerrar sesión ":"Sign out",
+    "♪ Tono":"♪ Key","Filtrar por tono":"Filter by key","Todos":"All"
   });
 
   /* avisos con datos variables */

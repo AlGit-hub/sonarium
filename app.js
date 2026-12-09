@@ -460,27 +460,88 @@ y agrega las [G]tuyas [Am]aquí.`
     const box = document.getElementById("songTags"); if(!box) return;
     box.innerHTML = tagsOf(song).map(t => '<span class="a-chip tg">#' + escapeHtml(t) + '</span>').join("");
   }
+  let keyPopEl = null, keyPopCounts = [];
+  function closeKeyPop(){
+    if(keyPopEl){ keyPopEl.hidden = true; keyPopEl.classList.remove("open"); }
+    const btn = document.querySelector('#filterRow [data-fkeymenu]');
+    if(btn) btn.setAttribute("aria-expanded", "false");
+  }
+  function openKeyPop(anchor){
+    if(!keyPopCounts.length) return;
+    if(!keyPopEl){
+      keyPopEl = document.createElement("div");
+      keyPopEl.id = "keyPop";
+      keyPopEl.className = "fkey-pop";
+      keyPopEl.setAttribute("role", "menu");
+      keyPopEl.setAttribute("aria-label", "Filtrar por tono");
+      keyPopEl.hidden = true;
+      document.body.appendChild(keyPopEl);
+      keyPopEl.addEventListener("click", (e) => {
+        const b = e.target.closest("button"); if(!b) return;
+        if(b.dataset.fkey === "") filt.key = null;
+        else if(b.dataset.fkey) filt.key = (filt.key === b.dataset.fkey) ? null : b.dataset.fkey;
+        closeKeyPop();
+        renderHome(true);
+      });
+      document.addEventListener("click", (e) => {
+        if(!keyPopEl || keyPopEl.hidden) return;
+        if(keyPopEl.contains(e.target) || (e.target.closest && e.target.closest("[data-fkeymenu]"))) return;
+        closeKeyPop();
+      });
+      document.addEventListener("keydown", (e) => { if(e.key === "Escape" && keyPopEl && !keyPopEl.hidden) closeKeyPop(); });
+      window.addEventListener("resize", closeKeyPop);
+      const home = document.getElementById("homeScreen");
+      if(home) home.addEventListener("scroll", closeKeyPop, { passive: true });
+    }
+    if(!keyPopEl.hidden){ closeKeyPop(); return; }
+    keyPopEl.innerHTML =
+      '<div class="fkey-head"><span>Filtrar por tono</span>' +
+      (filt.key ? '<button type="button" class="fkey-all" data-fkey="">Todos</button>' : '') + '</div>' +
+      '<div class="fkey-grid">' +
+      keyPopCounts.map(([k, n]) => '<button type="button" role="menuitemradio" aria-checked="' + (filt.key === k) + '" class="fchip' + (filt.key === k ? " on" : "") + '" data-fkey="' + attr(k) + '"><span>' + escapeHtml(k) + '</span><i>' + n + '</i></button>').join("") +
+      '</div>';
+    keyPopEl.hidden = false;
+    keyPopEl.classList.remove("open");
+    const r = anchor.getBoundingClientRect();
+    const w = Math.min(310, window.innerWidth - 16);
+    keyPopEl.style.width = w + "px";
+    const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+    keyPopEl.style.left = left + "px";
+    const h = keyPopEl.offsetHeight;
+    const top = (r.bottom + 8 + h > window.innerHeight - 12 && r.top - h - 8 > 8) ? (r.top - h - 8) : (r.bottom + 8);
+    keyPopEl.style.top = top + "px";
+    keyPopEl.classList.add("open");
+    anchor.setAttribute("aria-expanded", "true");
+  }
   function renderFilterRow(){
     const box = document.getElementById("filterRow"); if(!box) return;
+    closeKeyPop();
     const live = songs.filter(s => !s.trashedAt);
     const nFav = live.filter(s => s.fav).length;
     const counts = new Map();
     live.forEach(s => tagsOf(s).forEach(t => { const k = tagKey(t), c = counts.get(k) || { name:t, n:0 }; c.n++; counts.set(k, c); }));
     const kc = new Map(); live.forEach(s => { const k = keyOf(s); if(k) kc.set(k, (kc.get(k) || 0) + 1); });
-    if(!nFav && !counts.size && kc.size < 2 && !filterActive()){ box.innerHTML = ""; box.style.display = "none"; return; }
+    keyPopCounts = kc.size >= 2 ? [...kc.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])) : [];
+    if(!nFav && !counts.size && !keyPopCounts.length && !filterActive()){ box.innerHTML = ""; box.style.display = "none"; return; }
     box.style.display = "";
     const tags = [...counts.entries()].sort((a, b) => b[1].n - a[1].n || a[1].name.localeCompare(b[1].name, "es")).slice(0, 14);
+    const keyBtn = keyPopCounts.length
+      ? '<button type="button" class="fchip fkey-btn' + (filt.key ? " on" : "") + '" data-fkeymenu="1" aria-haspopup="menu" aria-expanded="false">' +
+        (filt.key ? '♪ ' + escapeHtml(filt.key) + (kc.get(filt.key) ? ' <i>' + kc.get(filt.key) + '</i>' : '') : '♪ Tono') +
+        '<span class="fkey-car" aria-hidden="true">▾</span></button>'
+      : "";
     box.innerHTML = '<button class="fchip' + (filt.fav ? " on" : "") + '" data-ffav="1">★ Favoritas' + (nFav ? ' <i>' + nFav + '</i>' : '') + '</button>' +
       tags.map(([k, c]) => '<button class="fchip' + (filt.tag === k ? " on" : "") + '" data-ftag="' + attr(k) + '">#' + escapeHtml(c.name) + ' <i>' + c.n + '</i></button>').join("") +
-      (kc.size >= 2 ? [...kc.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12).map(([k, n]) => '<button class="fchip' + (filt.key === k ? " on" : "") + '" data-fkey="' + attr(k) + '">♪ ' + escapeHtml(k) + ' <i>' + n + '</i></button>').join("") : "") +
+      keyBtn +
       (filterActive() ? '<button class="fchip clear" data-fclear="1">✕ Quitar filtro</button>' : "");
   }
   document.getElementById("filterRow").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if(!b) return;
+    if(b.dataset.fkeymenu){ openKeyPop(b); return; }
     if(b.dataset.ffav) filt.fav = !filt.fav;
     else if(b.dataset.ftag) filt.tag = (filt.tag === b.dataset.ftag) ? null : b.dataset.ftag;
     else if(b.dataset.fkey) filt.key = (filt.key === b.dataset.fkey) ? null : b.dataset.fkey;
-    else if(b.dataset.fclear){ filt.fav = false; filt.tag = null; filt.key = null; filt.key = null; }
+    else if(b.dataset.fclear){ filt.fav = false; filt.tag = null; filt.key = null; }
     renderHome(true);
   });
   function trashedSongs(){
