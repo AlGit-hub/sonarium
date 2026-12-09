@@ -1,5 +1,85 @@
-(function(){
+(async function(){
   "use strict";
+
+  /* ---------------- almacenamiento grande: IndexedDB (con localStorage como plan B) ----------------
+     Los cuadernos pueden pesar mucho más de lo que cabe en localStorage (~5 MB). Aquí se guardan en IndexedDB,
+     con una copia en memoria para leer al instante. Si IndexedDB no existe o falla, todo sigue como antes. */
+  const KV = { ok:false, cache:new Map(), db:null, pend:new Map(), timer:0, warned:false };
+  const KV_RE = /^cancionero\.(estado\.v3|cuaderno\.)/;
+  function kvInit(){
+    return new Promise(resolve => {
+      let done = false, late = false;
+      const fin = () => { if(!done){ done = true; resolve(); } };
+      setTimeout(() => { late = true; fin(); }, 4000);   // nunca bloquea el arranque
+      try{
+        if(!window.indexedDB) return fin();
+        const rq = indexedDB.open("sonarium", 1);
+        rq.onupgradeneeded = () => { try{ rq.result.createObjectStore("kv"); }catch(e){} };
+        rq.onerror = rq.onblocked = () => fin();
+        rq.onsuccess = () => {
+          const db = rq.result;
+          if(late){ try{ db.close(); }catch(e){} return; }
+          try{
+            const tx = db.transaction("kv", "readonly"), cur = tx.objectStore("kv").openCursor();
+            const tmp = new Map();
+            cur.onsuccess = () => { const c = cur.result; if(c){ tmp.set(c.key, c.value); c.continue(); } };
+            tx.onerror = tx.onabort = () => fin();
+            tx.oncomplete = () => {
+              // lo que aún esté en localStorage es igual o más nuevo (plan B anterior): se pasa a IndexedDB
+              const moving = [];
+              try{
+                for(let i = 0; i < localStorage.length; i++){
+                  const k = localStorage.key(i);
+                  if(KV_RE.test(k)){ const v = localStorage.getItem(k); if(v !== null){ tmp.set(k, v); moving.push(k); } }
+                }
+              }catch(e){}
+              const finish = () => { if(late){ try{ db.close(); }catch(e){} return; } KV.db = db; tmp.forEach((v, k) => KV.cache.set(k, v)); KV.ok = true; fin(); };
+              if(!moving.length) return finish();
+              try{
+                const w = db.transaction("kv", "readwrite"), os = w.objectStore("kv");
+                moving.forEach(k => os.put(tmp.get(k), k));
+                w.oncomplete = () => { moving.forEach(k => { try{ localStorage.removeItem(k); }catch(e){} }); finish(); };
+                w.onerror = w.onabort = () => fin();   // no se pudo pasar: se sigue con localStorage, sin perder nada
+              }catch(e){ fin(); }
+            };
+          }catch(e){ fin(); }
+        };
+      }catch(e){ fin(); }
+    });
+  }
+  function kvGet(k){
+    if(KV.ok && KV.cache.has(k)) return KV.cache.get(k);
+    try{ return localStorage.getItem(k); }catch(e){ return null; }
+  }
+  function kvFlush(){
+    clearTimeout(KV.timer); KV.timer = 0;
+    if(!KV.ok || !KV.pend.size) return;
+    const batch = KV.pend; KV.pend = new Map();
+    const fallback = () => {
+      batch.forEach((v, k) => { try{ if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){} });
+      if(!KV.warned){ KV.warned = true; try{ toast("No se pudo guardar bien en este dispositivo (¿poco espacio?). Exporta tu repertorio para no perder cambios."); }catch(_){} }
+    };
+    try{
+      const tx = KV.db.transaction("kv", "readwrite"), os = tx.objectStore("kv");
+      batch.forEach((v, k) => { if(v === null) os.delete(k); else os.put(v, k); });
+      tx.onerror = tx.onabort = fallback;
+    }catch(e){ fallback(); }
+  }
+  function kvSet(k, v){
+    if(!KV.ok){ localStorage.setItem(k, v); return; }
+    KV.cache.set(k, v); KV.pend.set(k, v);
+    if(!KV.timer) KV.timer = setTimeout(kvFlush, 120);
+  }
+  function kvDel(k){
+    try{ localStorage.removeItem(k); }catch(e){}
+    if(!KV.ok) return;
+    KV.cache.delete(k); KV.pend.set(k, null);
+    if(!KV.timer) KV.timer = setTimeout(kvFlush, 120);
+  }
+  addEventListener("pagehide", kvFlush);
+  document.addEventListener("visibilitychange", () => { if(document.visibilityState === "hidden") kvFlush(); });
+  await kvInit();
+  try{ if(navigator.storage && navigator.storage.persist) navigator.storage.persist(); }catch(e){}
 
   const DAY_MS = 24*60*60*1000;
   const TRASH_DAYS = 12;
@@ -155,7 +235,7 @@ y agrega las [G]tuyas [Am]aquí.`
   /* ---------------- almacenamiento local ---------------- */
   function loadState(){
     let st = null;
-    try{ const raw = localStorage.getItem(nbStateKey(nbActive)); if(raw) st = JSON.parse(raw); }catch(e){ console.warn("Estado ilegible", e); }
+    try{ const raw = kvGet(nbStateKey(nbActive)); if(raw) st = JSON.parse(raw); }catch(e){ console.warn("Estado ilegible", e); }
     if(!st && nbActive !== NB_MAIN) st = { songs:[], folders:[], spaces:[], tombs:[], meta:{ seedFolders:true } };
     if(!st){
       let old = null;
@@ -177,7 +257,7 @@ y agrega las [G]tuyas [Am]aquí.`
   function currentState(){ return { v:3, songs, folders, spaces, tombs, meta }; }
   let quotaWarnAt = 0;
   function writeLocal(){
-    try{ localStorage.setItem(nbStateKey(nbActive), JSON.stringify(currentState())); }
+    try{ kvSet(nbStateKey(nbActive), JSON.stringify(currentState())); }
     catch(e){
       console.warn("No se pudo guardar", e);
       if(Date.now() - quotaWarnAt > 60000){ quotaWarnAt = Date.now(); try{ toast("No se pudo guardar en este dispositivo (¿poco espacio?). Exporta tu repertorio para no perder cambios."); }catch(_){} }
@@ -306,7 +386,7 @@ y agrega las [G]tuyas [Am]aquí.`
   }
 
   /* ---------------- favoritas y etiquetas ---------------- */
-  const filt = { fav:false, tag:null };
+  const filt = { fav:false, tag:null, key:null };
   const tagsOf = s => Array.isArray(s.tags) ? s.tags : [];
   const tagKey = t => String(t).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
   function parseTags(str){
@@ -317,7 +397,8 @@ y agrega las [G]tuyas [Am]aquí.`
     });
     return out.slice(0, 8);
   }
-  function filterActive(){ return !!(filt.fav || filt.tag); }
+  function filterActive(){ return !!(filt.fav || filt.tag || filt.key); }
+  const keyOf = s => s.key ? (shiftKeyLabel(s.key, s.semi || 0) || "").trim() : "";
   /* búsqueda: ignora tildes y mayúsculas, acepta varias palabras y mira también la letra */
   const nrm = s => String(s == null ? "" : s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
   const searchCache = new Map();
@@ -358,6 +439,7 @@ y agrega las [G]tuyas [Am]aquí.`
     return songs.filter(s => !s.trashedAt
       && (!filt.fav || s.fav)
       && (!filt.tag || tagsOf(s).some(t => tagKey(t) === filt.tag))
+      && (!filt.key || keyOf(s) === filt.key)
       && songMatches(s, words));
   }
   function toggleFav(id){
@@ -384,18 +466,21 @@ y agrega las [G]tuyas [Am]aquí.`
     const nFav = live.filter(s => s.fav).length;
     const counts = new Map();
     live.forEach(s => tagsOf(s).forEach(t => { const k = tagKey(t), c = counts.get(k) || { name:t, n:0 }; c.n++; counts.set(k, c); }));
-    if(!nFav && !counts.size && !filterActive()){ box.innerHTML = ""; box.style.display = "none"; return; }
+    const kc = new Map(); live.forEach(s => { const k = keyOf(s); if(k) kc.set(k, (kc.get(k) || 0) + 1); });
+    if(!nFav && !counts.size && kc.size < 2 && !filterActive()){ box.innerHTML = ""; box.style.display = "none"; return; }
     box.style.display = "";
     const tags = [...counts.entries()].sort((a, b) => b[1].n - a[1].n || a[1].name.localeCompare(b[1].name, "es")).slice(0, 14);
     box.innerHTML = '<button class="fchip' + (filt.fav ? " on" : "") + '" data-ffav="1">★ Favoritas' + (nFav ? ' <i>' + nFav + '</i>' : '') + '</button>' +
       tags.map(([k, c]) => '<button class="fchip' + (filt.tag === k ? " on" : "") + '" data-ftag="' + attr(k) + '">#' + escapeHtml(c.name) + ' <i>' + c.n + '</i></button>').join("") +
+      (kc.size >= 2 ? [...kc.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0])).slice(0, 12).map(([k, n]) => '<button class="fchip' + (filt.key === k ? " on" : "") + '" data-fkey="' + attr(k) + '">♪ ' + escapeHtml(k) + ' <i>' + n + '</i></button>').join("") : "") +
       (filterActive() ? '<button class="fchip clear" data-fclear="1">✕ Quitar filtro</button>' : "");
   }
   document.getElementById("filterRow").addEventListener("click", (e) => {
     const b = e.target.closest("button"); if(!b) return;
     if(b.dataset.ffav) filt.fav = !filt.fav;
     else if(b.dataset.ftag) filt.tag = (filt.tag === b.dataset.ftag) ? null : b.dataset.ftag;
-    else if(b.dataset.fclear){ filt.fav = false; filt.tag = null; }
+    else if(b.dataset.fkey) filt.key = (filt.key === b.dataset.fkey) ? null : b.dataset.fkey;
+    else if(b.dataset.fclear){ filt.fav = false; filt.tag = null; filt.key = null; filt.key = null; }
     renderHome(true);
   });
   function trashedSongs(){
@@ -433,20 +518,34 @@ service cloud.firestore {
       allow delete: if false;
 
       allow create: if usuario.matches('^[a-z0-9._-]{3,24}$')
-        && request.resource.data.keys().hasOnly(['usuario','sal','verificador','datos','comp','version','actualizado','seq','sello'])
+        && request.resource.data.keys().hasOnly(['usuario','sal','verificador','kp','kr','sr','datos','comp','version','actualizado','seq','sello'])
         && request.resource.data.usuario == usuario
         && request.resource.data.sal is string && request.resource.data.sal.size() < 64
         && request.resource.data.verificador is string && request.resource.data.verificador.size() < 64
+        && credsOk(request.resource.data)
         && request.resource.data.datos is string && request.resource.data.datos.size() < 900000
         && (!('sello' in request.resource.data)
             || (request.resource.data.seq == 0 && request.resource.data.sello is string && request.resource.data.sello.size() == 64));
 
-      allow update: if request.resource.data.keys().hasOnly(['usuario','sal','verificador','datos','comp','version','actualizado','seq','sello','permiso'])
+      // Clave (sal/verificador), llavero (kp), recuperación (kr/sr): solo cambian con permiso válido.
+      // Las cuentas antiguas sin sello no pueden cambiarlos hasta actualizarse.
+      allow update: if request.resource.data.keys().hasOnly(['usuario','sal','verificador','kp','kr','sr','datos','comp','version','actualizado','seq','sello','permiso'])
         && request.resource.data.usuario == resource.data.usuario
-        && request.resource.data.sal == resource.data.sal
-        && request.resource.data.verificador == resource.data.verificador
+        && request.resource.data.sal is string && request.resource.data.sal.size() < 64
+        && request.resource.data.verificador is string && request.resource.data.verificador.size() < 64
+        && credsOk(request.resource.data)
+        && ('sello' in resource.data
+            || (request.resource.data.sal == resource.data.sal
+                && request.resource.data.verificador == resource.data.verificador
+                && !('kp' in request.resource.data) && !('kr' in request.resource.data) && !('sr' in request.resource.data)))
         && request.resource.data.datos is string && request.resource.data.datos.size() < 900000
         && selloValido();
+
+      function credsOk(n) {
+        return (!('kp' in n) || (n.kp is string && n.kp.size() < 200))
+          && (!('kr' in n) || (n.kr is string && n.kr.size() < 200))
+          && (!('sr' in n) || (n.sr is string && n.sr.size() < 64));
+      }
 
       // Cuentas antiguas (sin sello) se actualizan una vez; después exigen permiso.
       function selloValido() {
@@ -525,7 +624,7 @@ service cloud.firestore {
 
   const cloud = { user:null, aesKey:null, keyB64:null, sal:null, verifier:null,
                   db:null, fs:null, status:"off", msg:"", timer:null, busy:false, again:false, againAll:false, lastSync:0,
-                  wkey:null, wB64:null, dirty:new Set(), needAll:true };
+                  wkey:null, wB64:null, dirty:new Set(), needAll:true, kp:null, kr:null, sr:null, hasRec:true };
   const SESSION_KEY = "sonarium.sesion";
   const LOCK_KEY = "sonarium.intentos";
   const MAX_FAILS = 5, LOCK_MS = 5*60*1000;
@@ -572,6 +671,30 @@ service cloud.firestore {
   async function permisoDe(docId, n){ return hexOf(new Uint8Array(await crypto.subtle.sign("HMAC", cloud.wkey, te.encode(docId + ":" + n)))); }
   async function selloDe(docId, n){ return hexOf(new Uint8Array(await crypto.subtle.digest("SHA-256", te.encode(await permisoDe(docId, n))))); }
   function aesFrom(u8){ return crypto.subtle.importKey("raw", u8, "AES-GCM", false, ["encrypt","decrypt"]); }
+  /* ---- «llavero» de la cuenta: la clave de datos y la de escritura van envueltas con la clave y con el código de recuperación ---- */
+  const REC_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  async function pbk(texto, salU8, bits){
+    const km = await crypto.subtle.importKey("raw", te.encode(texto), "PBKDF2", false, ["deriveBits"]);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name:"PBKDF2", salt:salU8, iterations:150000, hash:"SHA-256" }, km, bits));
+  }
+  async function wrapBundle(bundle, kekU8){
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const ct = new Uint8Array(await crypto.subtle.encrypt({ name:"AES-GCM", iv }, await aesFrom(kekU8), bundle));
+    const out = new Uint8Array(12 + ct.length); out.set(iv); out.set(ct, 12);
+    return b64e(out);
+  }
+  async function unwrapBundle(b64, kekU8){
+    const u = b64d(b64);
+    return new Uint8Array(await crypto.subtle.decrypt({ name:"AES-GCM", iv:u.subarray(0, 12) }, await aesFrom(kekU8), u.subarray(12)));
+  }
+  function newRecCode(){
+    const b = crypto.getRandomValues(new Uint8Array(20));   // 160 bits → 32 caracteres
+    let bits = 0, acc = 0, s = "";
+    for(const x of b){ acc = (acc << 8) | x; bits += 8; while(bits >= 5){ s += REC_ABC[(acc >>> (bits - 5)) & 31]; bits -= 5; } acc &= (1 << bits) - 1; }
+    return s.match(/.{4}/g).join("-");
+  }
+  const normRec = s => String(s || "").toUpperCase().replace(/[^A-Z0-9]/g, "");   // tolera espacios, guiones y minúsculas
+  function recOk(s){ return s.length === 32 && [...s].every(c => REC_ABC.includes(c)); }
   async function viaStream(u8, Ctor){
     return new Uint8Array(await new Response(new Blob([u8]).stream().pipeThrough(new Ctor("gzip"))).arrayBuffer());
   }
@@ -602,7 +725,13 @@ service cloud.firestore {
   /* ---- escritura con permiso encadenado ---- */
   async function cloudWrite(ref, docId, prev, body, isMain){
     const data = Object.assign({}, body);
-    if(isMain){ data.usuario = cloud.user; data.sal = cloud.sal; data.verificador = cloud.verifier; }
+    if(isMain){
+      // las credenciales del documento (clave, llavero, recuperación) nunca se pisan desde un dispositivo: se conservan las de la nube
+      data.usuario = cloud.user;
+      data.sal = prev && prev.sal ? prev.sal : cloud.sal;
+      data.verificador = prev && prev.verificador ? prev.verificador : cloud.verifier;
+      ["kp","kr","sr"].forEach(k => { const v = prev ? prev[k] : cloud[k]; if(v) data[k] = v; });
+    }
     if(cloud.wkey){
       const upgrade = !prev || prev.sello === undefined;
       const seq = upgrade ? 0 : (prev.seq || 0) + 1;
@@ -613,16 +742,17 @@ service cloud.firestore {
       throw new Error("Cierra sesión y vuelve a entrar para seguir sincronizando (tu cuenta ahora tiene protección extra).");
     }
     await cloud.fs.setDoc(ref, data);
+    if(isMain) cloud.hasRec = !!data.kr;
   }
   const emptyState = st => !(st.songs || []).length && !(st.folders || []).length && !(st.spaces || []).length && !(st.tombs || []).length;
   function nbReadStored(id){
     try{
-      const raw = localStorage.getItem(nbStateKey(id)); if(!raw) return null;
+      const raw = kvGet(nbStateKey(id)); if(!raw) return null;
       const o = JSON.parse(raw);
       return { v:3, songs:o.songs || [], folders:o.folders || [], spaces:o.spaces || [], tombs:o.tombs || [], meta:o.meta || {} };
     }catch(e){ return null; }
   }
-  function nbWriteStored(id, st){ try{ localStorage.setItem(nbStateKey(id), JSON.stringify(st)); }catch(e){ console.warn("No se pudo guardar", e); } }
+  function nbWriteStored(id, st){ try{ kvSet(nbStateKey(id), JSON.stringify(st)); }catch(e){ console.warn("No se pudo guardar", e); } }
 
   // Sincroniza UN cuaderno (el principal vive en cuadernos/{usuario}; los demás en cuadernos/{usuario}/libros/{id})
   async function syncNotebook(id, replace){
@@ -636,7 +766,8 @@ service cloud.firestore {
     let remote = null, merged = local;
     const d = snap.exists() ? snap.data() : null;
     if(d){
-      if(isMain && d.verificador !== cloud.verifier) throw new Error("La clave cambió; vuelve a iniciar sesión.");
+      if(isMain && d.verificador !== cloud.verifier) throw new Error("Tu clave se cambió en otro dispositivo. Cierra sesión y vuelve a entrar con la clave nueva.");
+      if(isMain) cloud.hasRec = !!d.kr;
       if(!replace || !local){
         try{ remote = await unpackState(d.datos, d.comp); }
         catch(e){ throw new Error("No pude leer el cuaderno de la nube (datos dañados). Puedes reemplazarlo con lo de este dispositivo desde tu cuenta."); }
@@ -787,7 +918,7 @@ service cloud.firestore {
     clearTimeout(cloud.timer);
     if(typeof BK !== "undefined" && BK) clearTimeout(BK.timer);
     cloud.user = null; cloud.aesKey = null; cloud.keyB64 = null; cloud.sal = null; cloud.verifier = null;
-    cloud.wkey = null; cloud.wB64 = null; cloud.dirty.clear();
+    cloud.wkey = null; cloud.wB64 = null; cloud.dirty.clear(); cloud.kp = cloud.kr = cloud.sr = null; cloud.hasRec = true;
     try{ localStorage.removeItem(SESSION_KEY); sessionStorage.removeItem(SESSION_KEY); }catch(e){}
     const wasOther = nbActive !== NB_MAIN;
     if(wasOther){
@@ -795,13 +926,13 @@ service cloud.firestore {
       nbActive = NB_MAIN; nbx.active = NB_MAIN; mainMeta = null; nbSaveIdx();
       if(typeof BK !== "undefined" && BK){ BK.lastData = ""; BK.last = 0; }
       loadState(); applyChordsPref(); loc = { type:"folder", id:null };
-      filt.fav = false; filt.tag = null;
+      filt.fav = false; filt.tag = null; filt.key = null;
       if(el && el.searchInput) el.searchInput.value = "";
     }
     if(wipe){
       try{
-        localStorage.removeItem(STATE_KEY); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SEEDED_KEY);
-        nbx.items.forEach(x => localStorage.removeItem(nbStateKey(x.id)));
+        kvDel(STATE_KEY); localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(SEEDED_KEY);
+        nbx.items.forEach(x => kvDel(nbStateKey(x.id)));
         localStorage.removeItem(NB_KEY);
       }catch(e){}
       nbx.items = []; nbx.unlocked = false; nbx.active = NB_MAIN; nbx.main = { name:"Mi cuaderno", icon:"house", c:7, updatedAt:0 };
@@ -810,12 +941,12 @@ service cloud.firestore {
       loadState();
       applyChordsPref();
       loc = { type:"folder", id:null };
-      filt.fav = false; filt.tag = null;
+      filt.fav = false; filt.tag = null; filt.key = null;
       if(el && el.searchInput) el.searchInput.value = "";
     }
     if(dropBooks && !wipe){
       // «Cerrar sesión»: los cuadernos extra son de la cuenta (siguen en la nube) y no deben pasar a quien inicie sesión después en este equipo
-      try{ nbx.items.forEach(x => localStorage.removeItem(nbStateKey(x.id))); }catch(e){}
+      try{ nbx.items.forEach(x => kvDel(nbStateKey(x.id))); }catch(e){}
       nbx.items = []; nbx.unlocked = false; nbx.active = NB_MAIN; nbx.main = { name:"Mi cuaderno", icon:"house", c:7, updatedAt:0 };
       nbSaveIdx();
     }
@@ -853,18 +984,125 @@ service cloud.firestore {
         throw new Error("Usuario o clave incorrectos.");
       }
       setLock(usuario, null);
-      await startSession(usuario, d.sal, ver, bits.slice(32, 64), bits.slice(64, 96), remember);
+      let dek = bits.slice(32, 64), wk = bits.slice(64, 96);
+      if(d.kp){   // cuentas con llavero: las claves de datos están envueltas con la clave
+        try{ const b = await unwrapBundle(d.kp, bits.slice(32, 64)); dek = b.slice(0, 32); wk = b.slice(32, 64); }
+        catch(e){ throw new Error("No pude abrir tu cuenta (datos dañados). Prueba con tu clave de recuperación."); }
+      }
+      await startSession(usuario, d.sal, ver, dek, wk, remember);
+      cloud.hasRec = !!d.kr;
+      if(!d.kr) acc.suggestRec = true;
     } else {
       if(snap.exists()) throw new Error("Ese usuario ya existe. Elige otro o inicia sesión.");
       const salU8 = crypto.getRandomValues(new Uint8Array(16));
       const bits = await kdf(clave, salU8);
-      await startSession(usuario, b64e(salU8), b64e(bits.slice(0, 32)), bits.slice(32, 64), bits.slice(64, 96), remember);
+      const bundle = crypto.getRandomValues(new Uint8Array(64));
+      const code = newRecCode(), srU8 = crypto.getRandomValues(new Uint8Array(16));
+      const kp = await wrapBundle(bundle, bits.slice(32, 64));
+      const kr = await wrapBundle(bundle, await pbk(normRec(code), srU8, 256));
+      await startSession(usuario, b64e(salU8), b64e(bits.slice(0, 32)), bundle.slice(0, 32), bundle.slice(32, 64), remember);
+      cloud.kp = kp; cloud.kr = kr; cloud.sr = b64e(srU8); cloud.hasRec = true;
+      acc.newCode = code;
       meta.prefs = { chords, avatar, at: Date.now() };
       persist({ noSync:true });
       applyChordsPref();
     }
     await cloudSync();
     if(cloud.status === "error") throw new Error(cloud.msg || "No se pudo sincronizar.");
+  }
+
+  /* ---------------- cambiar clave / recuperación ---------------- */
+  function saveSessionPayload(){
+    const payload = JSON.stringify({ u:cloud.user, s:cloud.sal, v:cloud.verifier, k:cloud.keyB64, w:cloud.wB64 });
+    try{
+      if(localStorage.getItem(SESSION_KEY) !== null) localStorage.setItem(SESSION_KEY, payload);
+      else sessionStorage.setItem(SESSION_KEY, payload);
+    }catch(e){}
+  }
+  // reescribe sal / verificador / llavero del documento principal usando el permiso encadenado
+  async function writeCreds(patch){
+    if(!cloud.user || !cloud.wkey) throw new Error("Cierra sesión y vuelve a entrar para usar esta opción.");
+    if(!navigator.onLine) throw new Error("Necesitas conexión a internet para esto.");
+    let n = 0; while(cloud.busy && n++ < 60) await new Promise(r => setTimeout(r, 250));
+    cloud.busy = true;
+    try{
+      await fbLoad();
+      const { doc, getDoc, setDoc } = cloud.fs;
+      const ref = doc(cloud.db, FB_COLLECTION, cloud.user), docId = "u:" + cloud.user;
+      const snap = await getDoc(ref);
+      if(!snap.exists()) throw new Error("No encontré tu cuenta en la nube.");
+      const prev = snap.data();
+      if(prev.sello === undefined) throw new Error("Primero toca «Sincronizar ahora» (tu cuenta necesita actualizarse) y vuelve a intentarlo.");
+      if(prev.verificador !== cloud.verifier) throw new Error("Tu clave se cambió en otro dispositivo. Cierra sesión y vuelve a entrar.");
+      const data = Object.assign({}, prev, patch, { actualizado:Date.now() });
+      const seq = (prev.seq || 0) + 1;
+      data.seq = seq; data.sello = await selloDe(docId, seq + 1); data.permiso = await permisoDe(docId, seq);
+      await setDoc(ref, data);
+    } finally {
+      cloud.busy = false;
+      if(cloud.again){ cloud.again = false; cloudPushSoon(300); }
+    }
+  }
+  async function checkPassword(clave){
+    const li = lockInfo(cloud.user);
+    if(li.until > Date.now()) throw new Error("Demasiados intentos. Espera " + Math.ceil((li.until - Date.now())/60000) + " min.");
+    const bits = await kdf(clave || "", b64d(cloud.sal));
+    if(b64e(bits.slice(0, 32)) !== cloud.verifier){
+      const k = li.n + 1;
+      setLock(cloud.user, k >= MAX_FAILS ? { n:0, until: Date.now() + LOCK_MS } : { n:k, until:0 });
+      throw new Error("La clave actual no es correcta.");
+    }
+    setLock(cloud.user, null);
+  }
+  const bundleNow = () => { const b = new Uint8Array(64); b.set(b64d(cloud.keyB64)); b.set(b64d(cloud.wB64), 32); return b; };
+  async function changePassword(actual, nueva){
+    if((nueva || "").length < 6) throw new Error("La clave nueva debe tener al menos 6 caracteres.");
+    await checkPassword(actual);
+    const salU8 = crypto.getRandomValues(new Uint8Array(16)), bits = await kdf(nueva, salU8);
+    const kp = await wrapBundle(bundleNow(), bits.slice(32, 64));
+    const sal = b64e(salU8), ver = b64e(bits.slice(0, 32));
+    await writeCreds({ sal, verificador:ver, kp });
+    cloud.sal = sal; cloud.verifier = ver; cloud.kp = kp; saveSessionPayload();
+  }
+  async function makeRecovery(actual){
+    await checkPassword(actual);
+    const code = newRecCode(), srU8 = crypto.getRandomValues(new Uint8Array(16));
+    const kr = await wrapBundle(bundleNow(), await pbk(normRec(code), srU8, 256));
+    await writeCreds({ kr, sr:b64e(srU8) });
+    cloud.kr = kr; cloud.sr = b64e(srU8); cloud.hasRec = true;
+    return code;
+  }
+  async function resetWithRecovery(usuarioRaw, codeRaw, nueva){
+    const usuario = normUser(usuarioRaw), code = normRec(codeRaw);
+    if(!usuario) throw new Error("Escribe tu usuario.");
+    if(!recOk(code)) throw new Error("La clave de recuperación tiene 32 letras y números (sin O, I, 0 ni 1), en grupos de 4.");
+    if((nueva || "").length < 6) throw new Error("La clave nueva debe tener al menos 6 caracteres.");
+    const li = lockInfo(usuario);
+    if(li.until > Date.now()) throw new Error("Demasiados intentos. Espera " + Math.ceil((li.until - Date.now())/60000) + " min.");
+    if(!window.crypto || !crypto.subtle) throw new Error("Este navegador/contexto no permite cifrado.");
+    await fbLoad();
+    const { doc, getDoc } = cloud.fs;
+    const snap = await getDoc(doc(cloud.db, FB_COLLECTION, usuario));
+    if(!snap.exists()) throw new Error("Esa cuenta no existe.");
+    const d = snap.data();
+    if(!d.kr || !d.sr) throw new Error("Esta cuenta no tiene clave de recuperación. Sin ella no se puede restablecer la clave.");
+    let bundle;
+    try{ bundle = await unwrapBundle(d.kr, await pbk(code, b64d(d.sr), 256)); }
+    catch(e){
+      const k = li.n + 1;
+      setLock(usuario, k >= MAX_FAILS ? { n:0, until: Date.now() + LOCK_MS } : { n:k, until:0 });
+      throw new Error("Esa clave de recuperación no coincide con la cuenta.");
+    }
+    setLock(usuario, null);
+    const salU8 = crypto.getRandomValues(new Uint8Array(16)), bits = await kdf(nueva, salU8);
+    const kp = await wrapBundle(bundle, bits.slice(32, 64));
+    const sal = b64e(salU8), ver = b64e(bits.slice(0, 32));
+    await startSession(usuario, d.sal, d.verificador, bundle.slice(0, 32), bundle.slice(32, 64), true);
+    try{
+      await writeCreds({ sal, verificador:ver, kp });
+    }catch(e){ endSession(false); throw e; }
+    cloud.sal = sal; cloud.verifier = ver; cloud.kp = kp; cloud.kr = d.kr; cloud.sr = d.sr; cloud.hasRec = true; saveSessionPayload();
+    await cloudSync();
   }
 
   /* ---------------- transposición de acordes ---------------- */
@@ -1096,7 +1334,7 @@ service cloud.firestore {
     parts.push(atRoot ? '<span class="crumb current">🏠 ' + rootName + '</span>'
                       : '<button class="crumb" data-crumb="">🏠 ' + rootName + '</button>');
     if(q || filterActive()){
-      const lbl = q ? 'Resultados de «' + escapeHtml(q) + '»' : (filt.fav ? "★ Favoritas" : "Etiqueta") + (filt.tag ? ' #' + escapeHtml((songs.map(tagsOf).flat().find(t => tagKey(t) === filt.tag)) || filt.tag) : "");
+      const lbl = q ? 'Resultados de «' + escapeHtml(q) + '»' : (filt.fav ? "★ Favoritas" : (filt.key && !filt.tag ? "Tono " + escapeHtml(filt.key) : "Etiqueta")) + (filt.key && (filt.fav || filt.tag) ? " · Tono " + escapeHtml(filt.key) : "") + (filt.tag ? ' #' + escapeHtml((songs.map(tagsOf).flat().find(t => tagKey(t) === filt.tag)) || filt.tag) : "");
       parts.push(sep, '<span class="crumb current">' + lbl + '</span>');
     } else if(loc.type === "space"){
       const sp = spaces.find(s => s.id === loc.id);
@@ -1416,8 +1654,37 @@ service cloud.firestore {
       document.getElementById("capoPill").title = capo ? "Capo en el traste " + capo + (shape ? ": tocas las formas de " + shape + " y suena en " + (shiftKeyLabel(song.key, semitoneShift)) : "") : "Capo (cejilla)";
       document.getElementById("capoPill").classList.toggle("on", capo > 0);
     }
+    paintCapoTip(song);
     stageSync();
   }
+  /* sugerencia de capo: busca el traste que deja la mayor parte de los acordes en formas abiertas y fáciles */
+  const EASY_CH = /^(?:(?:C|D|E|G|A)(?:7|maj7|sus2|sus4|add9|2|4|9)?|(?:Am|Dm|Em)(?:7)?)$/;
+  function capoPlan(song){
+    const toks = []; const re = /\[([^\]]+)\]/g; let m;
+    while((m = re.exec(song.body || ""))) toks.push(normChord(m[1]));
+    if(toks.length < 3) return null;
+    const hard = (c) => { let n = 0; toks.forEach(t => { const sh = transposeChord(t, (song.semi || 0) - c).split("/")[0]; if(!EASY_CH.test(sh)) n++; }); return n; };
+    const cur = capoOf(song), curHard = hard(cur);
+    let best = cur, bh = curHard;
+    for(let c = 0; c <= 7; c++){ const h = hard(c); if(h < bh || (h === bh && c < best && best !== cur)){ best = c; bh = h; } }
+    if(best === cur || bh >= curHard) return null;
+    const uniq = [...new Set(toks.map(t => toNotation(transposeChord(t, (song.semi || 0) - best)).split("/")[0]))].slice(0, 6);
+    return { capo:best, shapes:uniq, hard:bh, was:curHard };
+  }
+  function paintCapoTip(song){
+    const box = document.getElementById("capoTip"); if(!box) return;
+    let plan = null; try{ plan = capoPlan(song); }catch(e){}
+    if(!plan){ box.hidden = true; box.dataset.capo = ""; return; }
+    box.hidden = false; box.dataset.capo = plan.capo;
+    box.textContent = "💡 " + (plan.capo ? "Con capo " + plan.capo : "Sin capo") + " tocas más fácil (" + plan.shapes.join(" · ") + "). Toca para aplicar.";
+  }
+  document.getElementById("capoTip").addEventListener("click", () => {
+    const song = songs.find(x => x.id === activeId), box = document.getElementById("capoTip");
+    if(!song || box.dataset.capo === "") return;
+    const n = parseInt(box.dataset.capo, 10) || 0;
+    if(n) song.capo = n; else delete song.capo;
+    persist(); paintSongBody(song); toast(n ? "Capo en el traste " + n : "Capo quitado");
+  });
   function updateTranspose(delta){
     const song = songs.find(s => s.id === activeId);
     if(!song) return;
@@ -1789,7 +2056,7 @@ service cloud.firestore {
   }
 
   /* ---------------- cuenta (UI) ---------------- */
-  const acc = { mode:"login", busy:false, err:"", chords:null, avatar:null };
+  const acc = { mode:"login", busy:false, err:"", chords:null, avatar:null, view:null, newCode:null, suggestRec:false };
   function agoText(ts){
     const s = Math.round((Date.now() - ts)/1000);
     if(s < 10) return "ahora mismo";
@@ -1858,7 +2125,7 @@ service cloud.firestore {
   }
   function mainMetaObj(){
     if(nbActive === NB_MAIN) return meta;
-    if(!mainMeta){ try{ const st = JSON.parse(localStorage.getItem(STATE_KEY)); mainMeta = (st && st.meta) || {}; }catch(e){ mainMeta = {}; } }
+    if(!mainMeta){ try{ const st = JSON.parse(kvGet(STATE_KEY)); mainMeta = (st && st.meta) || {}; }catch(e){ mainMeta = {}; } }
     return mainMeta;
   }
   const prefsNow = () => mainMetaObj().prefs;
@@ -1867,8 +2134,8 @@ service cloud.firestore {
     m.prefs = Object.assign({}, m.prefs, patch, { at: Date.now() });
     if(nbActive === NB_MAIN){ persist(); return; }
     try{   // el principal está guardado aparte: se le parcha la preferencia ahí
-      const raw = localStorage.getItem(STATE_KEY), st = raw ? JSON.parse(raw) : null;
-      if(st){ st.meta = st.meta || {}; st.meta.prefs = m.prefs; localStorage.setItem(STATE_KEY, JSON.stringify(st)); }
+      const raw = kvGet(STATE_KEY), st = raw ? JSON.parse(raw) : null;
+      if(st){ st.meta = st.meta || {}; st.meta.prefs = m.prefs; kvSet(STATE_KEY, JSON.stringify(st)); }
     }catch(e){}
     cloud.dirty.add(NB_MAIN); cloudPushSoon();
   }
@@ -2000,8 +2267,48 @@ service cloud.firestore {
       if(s.className !== sc) s.className = sc;
     }
   }
+  function accViewHtml(){
+    const fld = (id, label, type, extra) => '<div class="field"><label>' + label + '</label><input type="' + type + '" id="' + id + '" ' + (extra || "") + '></div>';
+    const err = '<div class="acc-err" id="accErr"></div>';
+    if(cloud.user && acc.newCode){
+      return '<h4 class="acc-h">🛟 Tu clave de recuperación</h4>' +
+        '<p class="confirm-text">Si algún día olvidas tu clave, este código es la <strong>única forma</strong> de volver a entrar a tu cuenta. Se muestra una sola vez: guárdalo en un lugar seguro (otra nota, un papel, un gestor de contraseñas).</p>' +
+        '<div class="rec-code" id="accCode">' + escapeHtml(acc.newCode) + '</div>' +
+        '<div class="acc-btns"><button class="glass-btn" data-acc="copycode">Copiar</button><button class="glass-btn" data-acc="dlcode">Descargar como archivo</button></div>' +
+        '<label class="check-inline"><input type="checkbox" id="accCodeOk"> Ya lo guardé en un lugar seguro</label>' +
+        '<button class="glass-btn primary" data-acc="donecode" id="accCodeGo" disabled style="align-self:flex-start;">Continuar</button>';
+    }
+    if(cloud.user && acc.view === "pass"){
+      return '<h4 class="acc-h">🔑 Cambiar contraseña</h4>' +
+        fld("accCur", "Clave actual", "password", 'autocomplete="current-password" data-enter="do-pass"') +
+        fld("accNew", "Clave nueva", "password", 'autocomplete="new-password" placeholder="mínimo 6 caracteres" data-enter="do-pass"') +
+        fld("accNew2", "Repite la clave nueva", "password", 'autocomplete="new-password" data-enter="do-pass"') + err +
+        '<div class="acc-btns"><button class="glass-btn primary" data-acc="do-pass" id="accGo">Guardar clave nueva</button><button class="glass-btn" data-acc="view-main">Cancelar</button></div>' +
+        '<p class="hint">Tus canciones no se vuelven a cifrar: solo cambia la clave de entrada. Los demás dispositivos te pedirán la clave nueva.</p>';
+    }
+    if(cloud.user && acc.view === "rec"){
+      return '<h4 class="acc-h">🛟 Clave de recuperación</h4>' +
+        '<p class="confirm-text">' + (cloud.hasRec ? "Ya tienes una. Si generas otra, <strong>la anterior deja de servir</strong>." : "Es un código que te permite volver a entrar si olvidas tu clave.") + ' Para continuar escribe tu clave actual.</p>' +
+        fld("accCur", "Clave actual", "password", 'autocomplete="current-password" data-enter="do-rec"') + err +
+        '<div class="acc-btns"><button class="glass-btn primary" data-acc="do-rec" id="accGo">' + (cloud.hasRec ? "Generar una nueva" : "Crear mi clave de recuperación") + '</button><button class="glass-btn" data-acc="view-main">Cancelar</button></div>';
+    }
+    if(!cloud.user && acc.view === "forgot"){
+      return '<h4 class="acc-h">🛟 Restablecer mi clave</h4>' +
+        '<p class="confirm-text">Escribe tu usuario y el código de recuperación que guardaste al crear tu cuenta. Con él tus canciones se conservan.</p>' +
+        fld("accUser", "Usuario", "text", 'autocomplete="username" autocapitalize="off" data-enter="do-forgot"') +
+        fld("accRecCode", "Clave de recuperación", "text", 'autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX-XXXX" data-enter="do-forgot"') +
+        fld("accNew", "Clave nueva", "password", 'autocomplete="new-password" placeholder="mínimo 6 caracteres" data-enter="do-forgot"') +
+        fld("accNew2", "Repite la clave nueva", "password", 'autocomplete="new-password" data-enter="do-forgot"') + err +
+        '<div class="acc-btns"><button class="glass-btn primary" data-acc="do-forgot" id="accGo">Restablecer y entrar</button><button class="glass-btn" data-acc="view-main">Volver</button></div>' +
+        '<p class="hint">Si no guardaste el código, la cuenta no se puede recuperar: tendrías que crear una nueva.</p>';
+    }
+    return null;
+  }
   function renderAccount(){
     const body = document.getElementById("accBody");
+    if(cloud.user && !acc.newCode && acc.view === "forgot") acc.view = null;
+    const vh = accViewHtml();
+    if(vh){ body.innerHTML = vh; updateAccountChip(); return; }
     if(cloud.user){
       body.innerHTML =
         '<div class="acc-user"><div class="acc-av"' + (myAvatar() ? ' style="background:' + avGrad(myAvatar()) + ';font-size:24px"' : "") + '>' + (myAvatar() ? avIcon(myAvatar()) : escapeHtml(cloud.user.slice(0,1).toUpperCase())) + '</div>' +
@@ -2009,9 +2316,12 @@ service cloud.firestore {
         '<p class="confirm-text">Tu cuaderno (canciones, carpetas y espacios temporales) se guarda cifrado en la nube y se sincroniza solo cuando haces cambios.</p>' +
         '<div class="field"><label>Tu avatar <span class="hint-inline">(también es el ícono de la pestaña)</span></label>' + avatarsHtml(prefsNow() && prefsNow().avatar) + '</div>' +
         '<label class="check-inline"><input type="checkbox" id="accShowChords"' + (showChords() ? " checked" : "") + '> Mostrar acordes en las canciones</label>' + themeRow() + liteRow() + installRow() +
+        (!cloud.hasRec ? '<div class="acc-warn"><b>Protege tu cuenta.</b> Aún no tienes clave de recuperación: si olvidas tu clave no podrías volver a entrar. <button class="glass-btn primary" data-acc="view-rec" style="margin-top:8px;">Crear clave de recuperación</button></div>' : "") +
         '<div class="acc-btns">' + (nbCanUse() ? '<button class="glass-btn nb-acc-btn" data-acc="notebooks"><span class="nb-acc-ic" style="background:' + nbGrad((nbGet(nbActive) || nbGet(NB_MAIN)).c) + '">' + nbIcon((nbGet(nbActive) || nbGet(NB_MAIN)).icon) + '</span>Cuadernos</button>' : '') + '<button class="glass-btn primary" data-acc="sync">⟳ Sincronizar ahora</button>' +
         '<button class="glass-btn" data-acc="guide">📖 Guía completa de uso</button><button class="glass-btn" data-acc="tour">❔ Ver el recorrido otra vez</button>' +
         '<button class="glass-btn" data-acc="replace">Reemplazar la nube con este dispositivo</button>' +
+        '<button class="glass-btn" data-acc="view-pass">🔑 Cambiar contraseña</button>' +
+        '<button class="glass-btn" data-acc="view-rec">🛟 ' + (cloud.hasRec ? "Nueva clave de recuperación" : "Clave de recuperación") + '</button>' +
         '<button class="glass-btn" data-acc="logout">Cerrar sesión</button>' +
         '<button class="glass-btn danger" data-acc="logoutwipe">Cerrar sesión y borrar lo de este dispositivo</button></div>';
     } else {
@@ -2029,7 +2339,7 @@ service cloud.firestore {
         '<label class="check-inline"><input type="checkbox" id="accRemember" checked> Recordar en este dispositivo</label>' + themeRow() + liteRow() + installRow() +
         '<div class="acc-err" id="accErr"></div>' +
         '<button class="glass-btn primary" id="accSubmit" style="align-self:flex-start;">' + (acc.mode === "login" ? "Entrar" : "Crear mi cuenta") + '</button>' +
-        '<p class="hint">Con tu clave se cifra el cuaderno antes de subirlo. <strong>Si la olvidas no se puede recuperar</strong>; por eso conviene exportar una copia de vez en cuando.</p>' +
+        '<p class="hint">Con tu clave se cifra el cuaderno antes de subirlo. Al crear la cuenta recibirás una <strong>clave de recuperación</strong>: guárdala, es la única forma de entrar si olvidas tu clave.' + (acc.mode === "login" ? ' <a href="#" data-acc="view-forgot">¿Olvidaste tu clave?</a>' : "") + '</p>' +
         '<div class="acc-btns" style="margin-top:4px;"><button type="button" class="glass-btn" data-acc="guide">📖 Guía completa de uso</button><button type="button" class="glass-btn" data-acc="tour">❔ Ver el recorrido</button></div>' +
         (cfgOk() ? "" : '<div class="acc-warn">Aún falta pegar el <code>firebaseConfig</code> en el código. Abre «Configurar Firebase» aquí abajo.</div>') +
         (cfgOk() ? "" : '<details class="setup" open><summary>Configurar Firebase (una sola vez)</summary>' +
@@ -2101,6 +2411,7 @@ service cloud.firestore {
                        acc.mode === "create" ? acc.avatar : undefined);
       acc.busy = false;
       acc.fresh = true;
+      acc.view = null;
       renderAccount();
       toast(acc.mode === "login" ? "Sesión iniciada" : "Cuenta creada");
       if(activeId === null) renderHome(false);
@@ -2113,7 +2424,38 @@ service cloud.firestore {
       } else { renderAccount(); }
     }
   }
+  async function accRun(fn, okMsg){
+    if(acc.busy) return;
+    const go = document.getElementById("accGo"), er = document.getElementById("accErr");
+    acc.busy = true; if(go){ go.disabled = true; go.dataset.t = go.textContent; go.textContent = "Un momento…"; } if(er) er.textContent = "";
+    try{ await fn(); acc.busy = false; if(okMsg) toast(okMsg); renderAccount(); }
+    catch(e){
+      acc.busy = false;
+      const er2 = document.getElementById("accErr"), go2 = document.getElementById("accGo");
+      if(er2) er2.textContent = (e && e.message) || String(e);
+      if(go2){ go2.disabled = false; go2.textContent = go2.dataset.t || "Aceptar"; }
+    }
+  }
+  const accVal = id => { const x = document.getElementById(id); return x ? x.value : ""; };
   async function onAccAction(act){
+    if(act === "view-main"){ acc.view = null; renderAccount(); return; }
+    if(act === "view-pass" || act === "view-rec" || act === "view-forgot"){ acc.view = act.slice(5); renderAccount(); return; }
+    if(act === "do-pass"){
+      if(accVal("accNew") !== accVal("accNew2")){ document.getElementById("accErr").textContent = "Las dos claves nuevas no coinciden."; return; }
+      return accRun(async () => { await changePassword(accVal("accCur"), accVal("accNew")); acc.view = null; }, "Clave cambiada");
+    }
+    if(act === "do-rec") return accRun(async () => { acc.newCode = await makeRecovery(accVal("accCur")); acc.view = null; });
+    if(act === "do-forgot"){
+      if(accVal("accNew") !== accVal("accNew2")){ document.getElementById("accErr").textContent = "Las dos claves nuevas no coinciden."; return; }
+      return accRun(async () => { await resetWithRecovery(accVal("accUser"), accVal("accRecCode"), accVal("accNew")); acc.view = null; acc.fresh = true; if(activeId === null) renderHome(false); }, "Clave restablecida");
+    }
+    if(act === "copycode"){ try{ await navigator.clipboard.writeText(acc.newCode); toast("Código copiado"); }catch(_){ toast("Selecciónalo y cópialo a mano"); } return; }
+    if(act === "dlcode"){
+      const blob = new Blob(["Sonarium · clave de recuperación\nUsuario: " + cloud.user + "\nCódigo: " + acc.newCode + "\n\nGuárdalo en un lugar seguro. Con este código puedes restablecer tu clave si la olvidas.\n"], { type:"text/plain" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "sonarium-recuperacion-" + cloud.user + ".txt";
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); return;
+    }
+    if(act === "donecode"){ acc.newCode = null; acc.suggestRec = false; renderAccount(); toast("Listo, tu cuenta está protegida"); return; }
     if(act.indexOf("th-") === 0){ setThemePref(act.slice(3)); renderAccount(); }
     else if(act === "install"){ if(installEvt){ installEvt.prompt(); installEvt.userChoice.finally(() => { installEvt = null; renderAccount(); }); } }
     else if(act === "tour"){ closeAccount(); setTimeout(() => startTour("casa"), 450); }
@@ -3331,7 +3673,7 @@ service cloud.firestore {
   });
   el.crumbs.addEventListener("click", (e) => {
     const c = e.target.closest("[data-crumb]");
-    if(c){ filt.fav = false; filt.tag = null; openFolder(c.dataset.crumb || null); }
+    if(c){ filt.fav = false; filt.tag = null; filt.key = null; openFolder(c.dataset.crumb || null); }
   });
   el.spacesStrip.addEventListener("click", (e) => {
     const c = e.target.closest("[data-space]");
@@ -3466,12 +3808,13 @@ service cloud.firestore {
     if(m){ acc.mode = m.dataset.accmode; renderAccount(); return; }
     if(e.target.closest("#accSubmit")){ onAccSubmit(); return; }
     const a = e.target.closest("[data-acc]");
-    if(a){ onAccAction(a.dataset.acc); return; }
+    if(a){ e.preventDefault(); onAccAction(a.dataset.acc); return; }
     if(e.target.closest("#accCopy")){
       try{ navigator.clipboard.writeText(RULES_TEXT); toast("Reglas copiadas"); }catch(_){ toast("Selecciona el texto y cópialo"); }
     }
   });
   document.getElementById("accBody").addEventListener("keydown", (e) => {
+    if(e.key === "Enter" && e.target.dataset && e.target.dataset.enter){ e.preventDefault(); onAccAction(e.target.dataset.enter); return; }
     if(e.key === "Enter" && (e.target.id === "accUser" || e.target.id === "accPass")) onAccSubmit();
   });
 
@@ -3505,6 +3848,7 @@ service cloud.firestore {
       return;
     }
     if(e.target.id === "accShowChords") setChordsPref(e.target.checked);
+    if(e.target.id === "accCodeOk"){ const g = document.getElementById("accCodeGo"); if(g) g.disabled = !e.target.checked; }
   });
 
   /* relojes: vencimiento de espacios y sincronización periódica */
@@ -3888,6 +4232,13 @@ service cloud.firestore {
       return;
     }
     if(!songOpen) return;
+    if((k === "PageDown" || k === "PageUp" || k === "ArrowDown" || k === "ArrowUp") && !(typeof stage !== "undefined" && stage.on)){
+      // pedales Bluetooth y teclados: avanzan o retroceden casi una pantalla de letra
+      const area = el.lyricsArea; if(!area) return;
+      e.preventDefault();
+      area.scrollBy({ top:(k === "PageDown" || k === "ArrowDown" ? 1 : -1) * Math.round(area.clientHeight * 0.85), behavior: window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+      return;
+    }
     if(k === " " || k === "Spacebar"){
       if(tag === "BUTTON" || tag === "A") return;                  // sobre un botón, Espacio ya lo pulsa
       e.preventDefault(); el.playBtn.click();
@@ -4084,11 +4435,11 @@ service cloud.firestore {
   const validColor = c => /^#[0-9a-f]{6}$/i.test(c || "") ? c : PALETTE[Math.floor(Math.random() * PALETTE.length)].hex;
   const clampInt = (v, a, b) => { v = parseInt(v, 10); return isFinite(v) ? Math.max(a, Math.min(b, v)) : 0; };
   async function receiveShared(){
-    const m = /^#([ec])=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
+    const m = /^#([ecn])=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
     if(!m) return;
     history.replaceState(null, "", baseUrl());
     let data, packed = m[2];
-    if(m[1] === "c"){
+    if(m[1] === "c" || m[1] === "n"){
       try{
         await fbLoad();
         const { doc, getDoc } = cloud.fs, snap = await getDoc(doc(cloud.db, "compartidos", m[2]));
@@ -4097,6 +4448,7 @@ service cloud.firestore {
       }catch(e){ toast(navigator.onLine ? "No pude abrir el enlace" : "Necesitas internet para abrir este enlace"); return; }
     }
     try{ data = await unpackShare(packed); }catch(e){ toast("El enlace no es válido o está incompleto"); return; }
+    if(data && data.v === 2 && data.k === "nb"){ await receiveNotebook(data); return; }
     if(!data || data.v !== 1 || !Array.isArray(data.s) || !data.s.length){ toast("El enlace no trae canciones"); return; }
     const list = data.s.slice(0, 60).map(o => ({
       title: clean(o.t, 200).trim() || "Sin título", artist: clean(o.a, 200), key: clean(o.k, 10), body: clean(o.b, 40000), color: validColor(o.c),
@@ -4120,7 +4472,136 @@ service cloud.firestore {
     openSpace(sp.id);
     toast("Espacio «" + name + "» agregado · dura 2 días (puedes editarlo)");
   }
-  window.addEventListener("hashchange", () => { if(/^#[ec]=/.test(location.hash)) receiveShared(); });
+  window.addEventListener("hashchange", () => { if(/^#[ecn]=/.test(location.hash)) receiveShared(); });
+
+  /* ---------------- compartir un cuaderno completo (copia de solo lectura: quien lo abre recibe su propia copia) ---------------- */
+  async function packAny(payload){
+    const json = new TextEncoder().encode(JSON.stringify(payload));
+    if(window.CompressionStream){
+      const cs = new CompressionStream("gzip"), w = cs.writable.getWriter(); w.write(json); w.close();
+      return "z" + bytesToB64u(new Uint8Array(await new Response(cs.readable).arrayBuffer()));
+    }
+    return "p" + bytesToB64u(json);
+  }
+  async function nbShare(id){
+    const it = nbGet(id); if(!it) return;
+    const st = id === nbActive ? currentState() : nbReadStored(id);
+    const list = ((st && st.songs) || []).filter(x => !x.trashedAt);
+    if(!list.length){ toast("Este cuaderno todavía no tiene canciones"); return; }
+    if(!navigator.onLine){ toast("Necesitas internet para crear el enlace"); return; }
+    const fol = ((st && st.folders) || []).filter(f => !f.trashedAt), fids = new Set(fol.map(f => f.id));
+    const payload = { v:2, k:"nb", n:it.name, f:fol.map(f => ({ i:f.id, n:f.name, p:f.parentId || null, c:f.color || "" })),
+      s:list.map(x => {
+        const o = { t:x.title, a:x.artist || "", k:x.key || "", b:x.body, c:x.color || "", d: x.folderId && fids.has(x.folderId) ? x.folderId : null };
+        if(x.semi) o.m = x.semi; if(x.capo) o.p = x.capo; if(x.tags && x.tags.length) o.g = x.tags; if(x.bpm) o.q = x.bpm;
+        return o;
+      }) };
+    toast("Creando el enlace…");
+    let packed;
+    try{ packed = await packAny(payload); }catch(e){ toast("No se pudo crear el enlace en este navegador"); return; }
+    if(packed.length >= 190000){
+      await askDialog({ title:"El cuaderno es muy grande", text:"Tiene demasiado contenido para un solo enlace (" + list.length + " canciones). Comparte por partes: usa un Espacio con las canciones que quieras enviar." , ok:"Entendido" });
+      return;
+    }
+    try{
+      const code = Array.from(crypto.getRandomValues(new Uint8Array(8)), b => "abcdefghijkmnpqrstuvwxyz23456789"[b % 32]).join("");
+      await fbLoad();
+      const { doc, setDoc, serverTimestamp } = cloud.fs;
+      await setDoc(doc(cloud.db, "compartidos", code), { datos:packed, creado:serverTimestamp() });
+      const link = baseUrl() + "#n=" + code;
+      const send = await askDialog({ title:"Enlace de «" + it.name + "»", ok:"Enviar o copiar",
+        text:"Quien lo abra recibirá una copia de las " + list.length + " canciones (con sus carpetas) y no podrá cambiar tu cuaderno. Si luego editas el tuyo, el enlace no se actualiza: es una foto de hoy.", extra:link });
+      if(!send) return;
+      if(navigator.share){ try{ await navigator.share({ title:"Sonarium · " + it.name, text:"Cuaderno «" + it.name + "» en Sonarium", url:link }); return; }catch(e){ if(e && e.name === "AbortError") return; } }
+      copyText(link, "Enlace copiado");
+    }catch(e){ console.warn("compartir cuaderno", e); toast(navigator.onLine ? "No se pudo crear el enlace" : "Necesitas internet para crear el enlace"); }
+  }
+  async function receiveNotebook(data){
+    const fol = (Array.isArray(data.f) ? data.f : []).slice(0, 80);
+    const list = (Array.isArray(data.s) ? data.s : []).slice(0, 400).map(o => ({
+      title: clean(o.t, 200).trim() || "Sin título", artist: clean(o.a, 200), key: clean(o.k, 10), body: clean(o.b, 40000), color: validColor(o.c), d: o.d == null ? null : String(o.d),
+      semi: clampInt(o.m, -11, 11), capo: clampInt(o.p, 0, 11), tags: parseTags(Array.isArray(o.g) ? o.g.join(",") : ""), bpm: clampInt(o.q, 40, 220)
+    }));
+    if(!list.length){ toast("El enlace no trae canciones"); return; }
+    const name = clean(data.n, 60).trim() || "Cuaderno compartido";
+    const ok = await askDialog({ title:"Te compartieron un cuaderno", text:"«" + name + "» trae " + list.length + (list.length === 1 ? " canción" : " canciones") + (fol.length ? " en " + fol.length + (fol.length === 1 ? " carpeta" : " carpetas") : "") + ". Se agregará a este cuaderno dentro de una carpeta nueva.", ok:"Agregar" });
+    if(!ok) return;
+    const root = { id:uid("f-"), name:clean(name, 40), parentId:null, ord:nextOrd(null), color:PALETTE[0].hex };
+    folders.push(root);
+    const map = new Map();
+    fol.forEach(f => { if(f && f.i != null) map.set(String(f.i), uid("f-")); });
+    fol.forEach(f => {
+      if(!f || f.i == null) return;
+      const parent = f.p != null && map.has(String(f.p)) ? map.get(String(f.p)) : root.id;
+      folders.push({ id:map.get(String(f.i)), name:clean(f.n, 40) || "Carpeta", parentId:parent, ord:nextOrd(parent), color:validColor(f.c) });
+    });
+    let added = 0, skipped = 0;
+    list.forEach(x => {
+      const dest = x.d != null && map.has(x.d) ? map.get(x.d) : root.id;
+      if(songs.find(y => !y.trashedAt && normTitle(y.title) === normTitle(x.title) && y.body === x.body && effFolder(y) === dest)){ skipped++; return; }
+      const o = { id:uid("s-"), folderId:dest, title:x.title, artist:x.artist, key:x.key, body:x.body, color:x.color };
+      if(x.semi) o.semi = x.semi; if(x.capo) o.capo = x.capo; if(x.tags.length) o.tags = x.tags; if(x.bpm) o.bpm = x.bpm;
+      songs.unshift(o); added++;
+    });
+    persist();
+    if(activeId !== null) goHome();
+    loc = { type:"folder", id:root.id }; renderHome(true);
+    toast("Cuaderno «" + name + "» agregado · " + added + " canciones" + (skipped ? " (" + skipped + " ya las tenías)" : ""));
+  }
+
+  /* ---------------- imprimir una carpeta o todo el cuaderno ---------------- */
+  const prn = { scope:"folder" };
+  function folderTreeIds(fid){
+    const out = new Set([fid]); let grow = true, guard = 0;
+    while(grow && guard++ < 40){ grow = false; folders.forEach(f => { if(f.parentId && out.has(f.parentId) && !out.has(f.id)){ out.add(f.id); grow = true; } }); }
+    return out;
+  }
+  function printList(scope){
+    const alive = songs.filter(s => !s.trashedAt);
+    const by = (a, b) => (a.title || "").localeCompare(b.title || "", "es");
+    if(scope === "all") return alive.slice().sort(by);
+    const fid = loc.type === "folder" ? (loc.id || null) : null;
+    if(!fid) return alive.filter(s => effFolder(s) === null).sort(by);
+    const ids = folderTreeIds(fid);
+    return alive.filter(s => ids.has(effFolder(s))).sort(by);
+  }
+  function openPrint(){
+    const inFolder = loc.type === "folder" && loc.id && folderById(loc.id);
+    const nf = printList("folder").length, na = printList("all").length;
+    $t("prFolderLbl").textContent = inFolder ? "La carpeta «" + folderById(loc.id).name + "»" : "Lo que está suelto (sin carpeta)";
+    $t("prFolderSub").textContent = nf + (nf === 1 ? " canción" : " canciones");
+    $t("prAllSub").textContent = na + (na === 1 ? " canción" : " canciones");
+    prn.scope = inFolder ? "folder" : "all";
+    document.querySelectorAll("[data-prscope]").forEach(b => b.classList.toggle("on", b.dataset.prscope === prn.scope));
+    $t("prChords").checked = showChords();
+    $t("printVeil").classList.add("open");
+  }
+  function doPrint(){
+    const L = printList(prn.scope);
+    if(!L.length){ toast("No hay canciones para imprimir"); return; }
+    const lyrics = $t("prLyrics").checked, chords = $t("prChords").checked, index = $t("prIndex").checked;
+    const title = prn.scope === "all" ? ((nbGet(nbActive) || {}).name || "Mi cuaderno") : (loc.id && folderById(loc.id) ? folderById(loc.id).name : "Canciones");
+    let h = "";
+    if(index || !lyrics){
+      h += '<h1>' + escapeHtml(title) + '</h1><div class="pr-sub">' + escapeHtml(new Date().toLocaleDateString("es", { day:"numeric", month:"long", year:"numeric" })) + ' · ' + L.length + ' canciones</div><ol class="pr-list">' +
+        L.map(s => '<li><b>' + escapeHtml(s.title) + '</b>' + (s.artist ? ' <span>' + escapeHtml(artistLabel(s.artist)) + '</span>' : '') + (s.key ? ' <em>' + escapeHtml(shiftKeyLabel(s.key, s.semi || 0)) + (s.capo ? ' · capo ' + s.capo : '') + '</em>' : '') + '</li>').join("") + '</ol>';
+    }
+    if(lyrics) h += L.map((s, i) => '<section class="pr-song' + (i === 0 && !(index) ? " pr-first" : "") + '"><h2>' + (i + 1) + '. ' + escapeHtml(s.title) + '</h2><div class="pr-meta">' + [s.artist ? escapeHtml(artistLabel(s.artist)) : "", s.key ? 'Tono ' + escapeHtml(shiftKeyLabel(s.key, s.semi || 0)) : "", s.capo ? 'Capo ' + s.capo : ""].filter(Boolean).join(" · ") + '</div><div class="pr-body' + (chords ? "" : " pr-nochords") + '">' + renderSongBody(s.body, (s.semi || 0) - capoOf(s)) + '</div></section>').join("");
+    $t("printRoot").innerHTML = h;
+    $t("printVeil").classList.remove("open");
+    document.body.classList.add("printing");
+    const done = () => { document.body.classList.remove("printing"); $t("printRoot").innerHTML = ""; window.removeEventListener("afterprint", done); };
+    window.addEventListener("afterprint", done);
+    setTimeout(() => window.print(), 150);
+  }
+  $t("printBtn").addEventListener("click", openPrint);
+  $t("printClose").addEventListener("click", () => $t("printVeil").classList.remove("open"));
+  $t("printCancel").addEventListener("click", () => $t("printVeil").classList.remove("open"));
+  $t("printVeil").addEventListener("click", (e) => { if(e.target.id === "printVeil") $t("printVeil").classList.remove("open"); });
+  $t("printGo").addEventListener("click", doPrint);
+  document.querySelectorAll("[data-prscope]").forEach(b => b.addEventListener("click", () => {
+    prn.scope = b.dataset.prscope; document.querySelectorAll("[data-prscope]").forEach(x => x.classList.toggle("on", x === b));
+  }));
 
   /* ---------------- herramientas: metrónomo, afinador y tonos de referencia ---------------- */
   const tools = { ac:null };
@@ -4418,7 +4899,7 @@ service cloud.firestore {
   const isWide = () => window.matchMedia("(min-width:901px)").matches;
   function sidePref(){ try{ return localStorage.getItem(SIDE_KEY); }catch(e){ return null; } }
   function sideNodes(){
-    return ["newFolderBtn", "newSpaceBtn", "pdfBtn", "importBtn", "exportBtn"].map(id => document.getElementById(id))
+    return ["newFolderBtn", "newSpaceBtn", "pdfBtn", "importBtn", "exportBtn", "printBtn"].map(id => document.getElementById(id))
       .concat([document.getElementById("trashToggle").parentElement]);
   }
   function applySide(animate){
@@ -4811,7 +5292,7 @@ service cloud.firestore {
     loadState();
     if(id === NB_MAIN) mainMeta = null;
     loc = { type:"folder", id:null };
-    filt.fav = false; filt.tag = null;
+    filt.fav = false; filt.tag = null; filt.key = null;
     el.searchInput.value = "";
     BK.lastData = ""; BK.last = 0;
     document.documentElement.style.removeProperty("--accent");
@@ -4846,7 +5327,7 @@ service cloud.firestore {
       if(it.deletedAt && !it.purged && now - it.deletedAt >= TRASH_DAYS*DAY_MS){
         try{ await nbEmptyCloud(it.id); }catch(e){ if(!(e && e.code === "permission-denied")) continue; }
         it.purged = true; it.updatedAt = now; changed = true;
-        try{ localStorage.removeItem(nbStateKey(it.id)); }catch(e){}
+        try{ kvDel(nbStateKey(it.id)); }catch(e){}
       }
     }
     if(changed){ nbSaveIdx(); cloud.dirty.add("idx"); cloud.again = true; }
@@ -4878,7 +5359,7 @@ service cloud.firestore {
       '<div class="modal-body"><div class="field"><label>Ícono</label><div class="nb-icons" id="nbIcons"></div></div>' +
       '<div class="field"><label for="nbName">Nombre</label><input type="text" id="nbName" maxlength="24" autocomplete="off" placeholder="Ej: Coro, Misa del domingo…"></div>' +
       '<div class="field"><label>Color</label><div class="nb-cols" id="nbCols"></div></div><div class="acc-err" id="nbEditErr"></div></div>' +
-      '<div class="modal-foot"><button class="glass-btn danger" id="nbEditDel" type="button" style="margin-right:auto" hidden>Eliminar cuaderno…</button><button class="glass-btn" id="nbEditCancel" type="button">Cancelar</button><button class="glass-btn primary" id="nbEditOk" type="button">Crear</button></div></div>');
+      '<div class="modal-foot"><button class="glass-btn danger" id="nbEditDel" type="button" style="margin-right:auto" hidden>Eliminar cuaderno…</button><button class="glass-btn" id="nbEditShare" type="button" hidden>🔗 Compartir</button><button class="glass-btn" id="nbEditCancel" type="button">Cancelar</button><button class="glass-btn primary" id="nbEditOk" type="button">Crear</button></div></div>');
     mk("nbDelVeil", "", '<div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="nbDelTitle"><div class="modal-head"><h3 id="nbDelTitle">Eliminar cuaderno</h3><button class="glass-btn icon-only" id="nbDelClose" type="button" aria-label="Cerrar">✕</button></div>' +
       '<div class="modal-body"><p class="confirm-text" id="nbDelText"></p>' +
       '<div class="field"><label for="nbDelPass">Tu contraseña</label><input type="password" id="nbDelPass" autocomplete="current-password"></div>' +
@@ -4969,6 +5450,7 @@ service cloud.firestore {
     nbById("nbEditOk").textContent = it ? "Guardar" : "Crear";
     nbById("nbEditErr").textContent = "";
     nbById("nbEditDel").hidden = !(it && !it.isMain && nbList().length >= 2);
+    nbById("nbEditShare").hidden = !it;
     nbPaintEdit();
     nbById("nbEditVeil").classList.add("open");
     setTimeout(() => nbById("nbName").focus(), 60);
@@ -5350,6 +5832,7 @@ service cloud.firestore {
   nbById("nbEditCancel").addEventListener("click", () => nbById("nbEditVeil").classList.remove("open"));
   nbById("nbEditClose").addEventListener("click", () => nbById("nbEditVeil").classList.remove("open"));
   nbById("nbEditDel").addEventListener("click", () => nbOpenDelete(nbEd.id));
+  nbById("nbEditShare").addEventListener("click", () => { const id = nbEd.id; nbById("nbEditVeil").classList.remove("open"); nbShare(id); });
   nbById("nbDelOk").addEventListener("click", nbConfirmDelete);
   ["nbDelPass", "nbDelName", "nbDelPhrase"].forEach(k => nbById(k).addEventListener("keydown", (e) => { if(e.key === "Enter"){ e.preventDefault(); nbConfirmDelete(); } }));
   nbById("nbDelCancel").addEventListener("click", () => nbById("nbDelVeil").classList.remove("open"));

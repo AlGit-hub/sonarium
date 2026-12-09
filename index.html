@@ -39,8 +39,8 @@
   <link
     href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght,SOFT,WONK@9..144,400..700,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&family=Noto+Sans+Symbols+2&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=12">
-  <link rel="stylesheet" href="liquid.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=13">
+  <link rel="stylesheet" href="liquid.css?v=29">
   <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -91,7 +91,7 @@
     <div class="blob accent" id="accentBlob"></div>
   </div>
 
-  <div class="app">
+  <div class="app" role="main">
     <div class="panel glass">
 
       <!-- ============ HOME ============ -->
@@ -124,6 +124,8 @@
               </div>
               <button class="glass-btn" id="exportBtn" title="Exportar repertorio"><span class="ic">⬇</span><span
                   class="lb">Exportar</span></button>
+              <button class="glass-btn" id="printBtn" title="Imprimir o guardar como PDF"><span class="ic">🖨</span><span
+                  class="lb">Imprimir</span></button>
               <button class="glass-btn" id="importBtn"
                 title="Importar: respaldo .json o canciones en ChordPro / texto"><span class="ic">⬆</span><span
                   class="lb">Importar</span></button>
@@ -175,9 +177,10 @@
           <div class="left">
             <button class="glass-btn icon-only" id="backBtn" title="Volver">←</button>
             <div class="titles">
-              <h2 id="songTitle">—</h2>
+              <h2 id="songTitle" aria-level="1">—</h2>
               <div class="artist" id="songArtist"></div>
               <div class="song-tags" id="songTags"></div>
+              <button class="capo-tip" id="capoTip" type="button" hidden></button>
             </div>
           </div>
           <div class="controls">
@@ -205,20 +208,20 @@
             <button class="glass-btn icon-only fav-btn" id="favBtn" title="Marcar como favorita" aria-label="Favorita"
               aria-pressed="false">☆</button>
             <div class="song-more" id="songMore" role="menu" aria-label="Más acciones de la canción">
-              <button class="glass-btn icon-only" id="stageBtn" data-label="Modo escenario"
+              <button role="menuitem" class="glass-btn icon-only" id="stageBtn" data-label="Modo escenario"
                 title="Modo escenario: letra grande y sin distracciones" aria-label="Modo escenario">🎤</button>
-              <button class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra"
+              <button role="menuitem" class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra"
                 title="Proyectar la letra (sin acordes) en pantalla grande" aria-label="Proyectar la letra">📽️</button>
-              <button class="glass-btn icon-only" id="toolsBtn" data-label="Metrónomo y afinador"
+              <button role="menuitem" class="glass-btn icon-only" id="toolsBtn" data-label="Metrónomo y afinador"
                 title="Metrónomo y afinador" aria-label="Metrónomo y afinador">🎼</button>
-              <button class="glass-btn icon-only" id="spaceBtn" data-label="Agregar a un espacio"
+              <button role="menuitem" class="glass-btn icon-only" id="spaceBtn" data-label="Agregar a un espacio"
                 title="Agregar a un espacio temporal">⏱</button>
-              <button class="glass-btn icon-only" id="exportSongBtn" data-label="Descargar (.cho)"
+              <button role="menuitem" class="glass-btn icon-only" id="exportSongBtn" data-label="Descargar (.cho)"
                 title="Descargar esta canción en formato ChordPro" aria-label="Descargar la canción">⬇</button>
-              <button class="glass-btn icon-only" id="moveBtn" data-label="Mover a otra carpeta"
+              <button role="menuitem" class="glass-btn icon-only" id="moveBtn" data-label="Mover a otra carpeta"
                 title="Mover a otra carpeta">📁</button>
-              <button class="glass-btn icon-only" id="editBtn" data-label="Editar" title="Editar">✎</button>
-              <button class="glass-btn icon-only danger" id="deleteBtn" data-label="Eliminar"
+              <button role="menuitem" class="glass-btn icon-only" id="editBtn" data-label="Editar" title="Editar">✎</button>
+              <button role="menuitem" class="glass-btn icon-only danger" id="deleteBtn" data-label="Eliminar"
                 title="Eliminar">🗑</button>
             </div>
           </div>
@@ -369,6 +372,9 @@
       </div>
       <div class="modal-body" style="gap:16px;">
         <p class="bk-note">Ajusta Sonarium para que sea cómodo para ti. Se guarda en este dispositivo.</p>
+        <div class="a11y-group"><b data-nt>Idioma / Language</b>
+          <div class="a11y-seg" role="group" aria-label="Idioma / Language"><button type="button" data-lang="es" data-nt>Español</button><button type="button" data-lang="en" data-nt>English</button></div>
+        </div>
         <div class="a11y-group"><b>Tamaño del texto</b>
           <div class="a11y-seg" role="group" aria-label="Tamaño del texto"><button type="button" data-a11y="texto"
               data-v="0">Normal</button><button type="button" data-a11y="texto" data-v="1">Grande</button><button
@@ -560,6 +566,23 @@
       </div>
     </div>
   </div>
+  <div class="modal-veil" id="printVeil">
+    <div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="printTitle">
+      <div class="modal-head"><h3 id="printTitle">Imprimir o guardar en PDF</h3><button class="glass-btn icon-only" id="printClose" type="button" aria-label="Cerrar">✕</button></div>
+      <div class="modal-body" style="gap:12px;">
+        <div class="field"><label>¿Qué imprimir?</label>
+          <div class="choice">
+            <button type="button" class="choice-opt on" data-prscope="folder"><b id="prFolderLbl">Esta carpeta</b><span id="prFolderSub"></span></button>
+            <button type="button" class="choice-opt" data-prscope="all"><b>Todo el cuaderno</b><span id="prAllSub"></span></button>
+          </div></div>
+        <label class="check-inline"><input type="checkbox" id="prLyrics" checked> Incluir letras y acordes (una canción por página)</label>
+        <label class="check-inline"><input type="checkbox" id="prChords" checked> Mostrar los acordes sobre la letra</label>
+        <label class="check-inline"><input type="checkbox" id="prIndex" checked> Incluir índice al inicio</label>
+        <div class="hint">En el cuadro de impresión elige «Guardar como PDF» para obtener un archivo.</div>
+      </div>
+      <div class="modal-foot"><button class="glass-btn" id="printCancel" type="button">Cancelar</button><button class="glass-btn primary" id="printGo" type="button">Imprimir</button></div>
+    </div>
+  </div>
   <div id="printRoot"></div>
 
   <div id="toast" role="status" aria-live="polite"></div>
@@ -670,7 +693,7 @@
   <div class="modal-veil" id="accountVeil">
     <div class="modal glass" style="max-width:520px;">
       <div class="modal-head">
-        <h3>Tu cuenta</h3><button class="glass-btn icon-only" id="accClose">✕</button>
+        <h3>Tu cuenta</h3><button class="glass-btn icon-only" id="accClose" aria-label="Cerrar" title="Cerrar">✕</button>
       </div>
       <div class="modal-body" id="accBody"></div>
       <div class="modal-foot"><button class="glass-btn" id="accDone">Cerrar</button></div>
@@ -714,7 +737,8 @@
     </div>
   </div>
 
-  <script src="app.js?v=26"></script>
+  <script src="i18n.js?v=1"></script>
+  <script src="app.js?v=31"></script>
   <script src="liquid.js?v=17" defer></script>
 </body>
 

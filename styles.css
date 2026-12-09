@@ -1482,6 +1482,9 @@
     #printRoot .pr-list span{ color:#555; font-size:12.5px; margin-left:6px; }
     #printRoot .pr-list em{ font-style:normal; font-weight:800; color:#000; border:1px solid #999; border-radius:6px; padding:0 6px; margin-left:8px; font-size:12px; }
     #printRoot .pr-song{ break-before:page; }
+    #printRoot .pr-song.pr-first{ break-before:auto; }
+    #printRoot .pr-nochords .chord-tag, #printRoot .pr-nochords .chord-row{ display:none !important; }
+    #printRoot .pr-nochords .song-line{ padding-top:2px !important; min-height:0 !important; }
     #printRoot .pr-song h2{ font-family:'Fraunces', Georgia, serif; font-size:21px; margin:0; }
     #printRoot .pr-meta{ color:#444; font-size:12px; margin:2px 0 16px; }
     #printRoot .song-line{ font-size:12.5px; color:#000; page-break-inside:avoid; }

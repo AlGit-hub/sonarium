@@ -1125,3 +1125,18 @@ html:root[data-theme="light"] .nb-dup-tag{ background:rgba(217,119,6,.12); color
 html[data-motion="reduced"] .nb-hue, html[data-motion="reduced"] .nb-plus{ animation:none; }
 html[data-motion="reduced"] .nb-veil.open .nb-hero, html[data-motion="reduced"] .nb-veil.intro .nb-item{ animation:none; }
 @media (max-width:420px){ .nb-grid{ gap:26px 8px; } .nb-item{ width:96px; } .nb-bubble{ width:82px; height:82px; } }
+
+/* ===== Cuenta: clave de recuperación ===== */
+.acc-h{ margin:0 0 6px; font-size:17px; font-weight:700; }
+.rec-code{
+  font-family:'IBM Plex Mono','JetBrains Mono',ui-monospace,monospace; font-size:17px; line-height:1.7; letter-spacing:.06em;
+  text-align:center; word-break:break-all; user-select:all; -webkit-user-select:all;
+  padding:14px 12px; margin:10px 0; border-radius:16px;
+  background:rgba(255,255,255,.07); border:1px dashed var(--glass-border-bright, rgba(255,255,255,.35));
+}
+
+/* ===== Sugerencia de capo ===== */
+.capo-tip{ display:inline-block; margin:6px 0 0; padding:7px 12px; border-radius:14px; font:inherit; font-size:12.5px; line-height:1.4; text-align:left; cursor:pointer;
+  color:var(--ink); background:var(--accent-soft, rgba(47,216,196,.16)); border:1px solid var(--glass-border, rgba(255,255,255,.18)); max-width:100%; }
+.capo-tip[hidden]{ display:none; }
+.capo-tip:hover{ border-color:var(--glass-border-bright, rgba(255,255,255,.4)); }

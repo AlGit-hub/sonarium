@@ -1,0 +1,3 @@
+function seed(){const songs=[];for(let i=0;i<24;i++)songs.push({id:'s'+i,title:'Canción '+i,artist:'Autor '+(i%5),body:'{c: Verso}\n[Re]Línea uno [Sol]dos\n[Mim]tres [Do9]cuatro\n',updatedAt:1000+i,folderId:i<3?'f1':null,fav:i%4===0});
+ const folders=[{id:'f1',name:'Carpeta uno',color:'#7a8cff',updatedAt:1},{id:'f2',name:'Carpeta dos',color:'#ff7a8c',updatedAt:2}];
+ return {songs,folders,spaces:[],tombs:[],meta:{seedFolders:false}};}

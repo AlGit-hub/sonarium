@@ -1,0 +1,7 @@
+{
+  "name": "sonarium-tests",
+  "private": true,
+  "description": "Pruebas automáticas de Sonarium (Playwright). Ejecuta: npm install && npx playwright install chromium && npm test",
+  "scripts": { "test": "bash run.sh" },
+  "devDependencies": { "playwright": "^1.48.0", "axe-core": "4.10.2" }
+}

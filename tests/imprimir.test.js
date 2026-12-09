@@ -1,0 +1,15 @@
+const {chromium}=require('playwright');
+const H=require('fs').readFileSync(__dirname+'/seed.txt','utf8');eval(H.replace('function seed','global.seed=function'));
+const T=(ok,m)=>console.log((ok?'✔ ':'✘ ')+m);
+(async()=>{const b=await chromium.launch();const ctx=await b.newContext({viewport:{width:1100,height:800}});const p=await ctx.newPage();const errs=[];p.on('pageerror',e=>errs.push(e.message));
+await p.route(/fonts\./,r=>r.abort());
+const s=seed();s.songs.push({id:'zz1',title:'Mi cancion',artist:'T',body:'[Re]hola mundo\n[Mi]adios',updatedAt:9});
+await p.addInitScript(st=>{if(localStorage.getItem('x'))return;localStorage.setItem('x','1');localStorage.setItem('sonarium.visitas','6');localStorage.setItem('cancionero.estado.v3',JSON.stringify(st));window.print=()=>{window.__printed=document.getElementById('printRoot').innerHTML;};},s);
+await p.goto('http://localhost:8766/index.html');await p.waitForTimeout(5600);await p.evaluate(()=>document.querySelectorAll('#splash').forEach(e=>e.remove()));await p.waitForTimeout(1000);
+await p.evaluate(()=>document.getElementById('printBtn').click());await p.waitForTimeout(400);
+T(await p.evaluate(()=>document.getElementById('printVeil').classList.contains('open')),'1. se abre el diálogo: '+await p.evaluate(()=>document.getElementById('prAllSub').textContent));
+await p.click('[data-prscope=all]');await p.uncheck('#prChords');await p.click('#printGo');await p.waitForTimeout(800);
+const h=await p.evaluate(()=>window.__printed||'');
+T(h.includes('Mi cancion')&&h.includes('pr-list')&&h.includes('pr-nochords'),'2. genera índice + canciones sin acordes ('+h.length+' bytes)');
+T(await p.evaluate(()=>document.body.classList.contains('printing')),'3. modo impresión activado');
+console.log('errs',errs);await b.close();})();
