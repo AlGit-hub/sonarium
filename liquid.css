@@ -1378,3 +1378,245 @@ html:root body.lite .glass-btn.primary::after{
     display:none !important;
   }
 }
+
+/* ==========================================================================
+   INICIO COMPACTO · Más repertorio a la vista en escritorio y celular
+   Preserva todas las funciones, dock móvil y animaciones GPU.
+   ========================================================================== */
+html:root .home-header{
+  padding:12px 24px 2px;
+  gap:10px 14px;
+  align-items:center;
+}
+html:root .home-header .greet{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:5px 10px;
+  min-width:0;
+}
+html:root .greet-row{
+  margin-bottom:0;
+  gap:6px 10px;
+  align-items:center;
+}
+html:root .home-header .greet h1{
+  font-size:24px;
+  line-height:1.12;
+  margin:0;
+}
+html:root .nb-chip{
+  margin:0;
+  padding:3px 11px 3px 3px;
+  font-size:12.5px;
+}
+html:root .nb-chip-ic{
+  width:22px;
+  height:22px;
+}
+html:root .nb-chip-ic .nb-svg{
+  width:13px;
+  height:13px;
+}
+html:root .home-header .greet .home-sub{
+  gap:4px 6px;
+}
+html:root .stat{
+  padding:2px 9px 2px 8px;
+  font-size:12px;
+}
+html:root .home-header .actions{
+  gap:7px;
+}
+html:root .home-header .actions .glass-btn{
+  padding:7px 13px;
+  font-size:13px;
+}
+html:root .home-header .actions .glass-btn.icon-only{
+  width:36px;
+  height:36px;
+  padding:0;
+}
+
+html:root .home-toolbar{
+  padding:8px 24px 2px;
+  gap:8px;
+}
+html:root .home-toolbar input#searchInput{
+  padding:8px 14px 8px 38px;
+  font-size:13.5px;
+  background-position:13px center;
+}
+html:root .home-toolbar .sort-sel,
+html:root .home-toolbar .glass-btn{
+  height:36px;
+  padding:0 13px;
+  font-size:13px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+}
+html:root .home-toolbar .glass-btn.icon-only{
+  width:36px;
+  padding:0;
+}
+
+html:root .crumbs{
+  padding:5px 24px 0;
+  min-height:0;
+  gap:4px;
+}
+html:root .filter-row{
+  padding:5px 24px 0;
+  gap:6px;
+}
+html:root .filter-row .fchip{
+  padding:4px 10px;
+  font-size:12px;
+}
+html:root .spaces-strip{
+  padding:5px 24px 0;
+}
+
+html:root .song-grid{
+  padding:10px 24px 36px;
+  gap:12px;
+  grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
+}
+html:root .song-grid .card{
+  min-height:118px;
+  padding:14px 16px;
+  border-radius:18px;
+  contain-intrinsic-size:auto 130px;
+}
+html:root .song-grid .card .t{
+  font-size:15.5px;
+  line-height:1.25;
+  margin-bottom:2px;
+}
+html:root .song-grid .card .a{
+  font-size:11.5px;
+}
+html:root .song-grid .card .dot{
+  top:12px;
+  left:12px;
+}
+html:root .song-grid .card:not(.add-card)::before{
+  width:96px;
+  height:96px;
+  top:-28px;
+  right:-28px;
+}
+
+/* Avatares en "Tu cuenta": acabado pulido con brillo sutil */
+html:root .av-opt{
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.45), 0 6px 16px -8px rgba(0,0,0,.55);
+  transition:transform .34s var(--spring-bouncy), box-shadow .22s ease;
+}
+html:root .av-opt svg{
+  width:58%;
+  height:58%;
+  filter:drop-shadow(0 1.5px 3px rgba(0,0,0,.22));
+}
+html:root .av-opt.on{
+  transform:scale(1.06);
+  box-shadow:inset 0 1.2px .5px rgba(255,255,255,.55), 0 0 0 3px var(--bg-1), 0 0 0 5.5px var(--accent), 0 10px 22px -8px var(--accent-soft);
+}
+@media (hover:hover) and (pointer:fine){
+  html:root .av-opt:hover{ transform:translate3d(0,-2px,0) scale(1.07); }
+}
+
+/* Organización compacta y ergonómica en celular y tablet */
+@media (max-width:900px){
+  html:root .app{
+    padding:8px;
+  }
+  html:root .home-header{
+    padding:10px 14px 2px;
+    flex-direction:column;
+    align-items:stretch;
+  }
+  html:root .home-header .greet{
+    width:100%;
+    gap:6px 8px;
+  }
+  html:root .greet-row{
+    width:100%;
+    justify-content:space-between;
+  }
+  html:root .home-header .greet h1{
+    font-size:21px;
+  }
+  html:root .home-header .greet .home-sub{
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  html:root .home-header .greet .home-sub::-webkit-scrollbar{ display:none; }
+  html:root .home-toolbar{
+    padding:6px 14px 2px;
+    gap:6px;
+  }
+  html:root .home-toolbar input#searchInput{
+    flex:1 1 100%;
+    width:100%;
+    max-width:none;
+    padding:8px 14px 8px 36px;
+    font-size:14px;
+  }
+  html:root .home-toolbar .sort-sel,
+  html:root .home-toolbar #newFolderBtn,
+  html:root .home-toolbar #newSpaceBtn{
+    flex:1 1 0;
+    min-width:0;
+    height:34px;
+    padding:0 10px;
+    font-size:12.5px;
+    white-space:nowrap;
+  }
+  html:root .crumbs,
+  html:root .filter-row,
+  html:root .spaces-strip{
+    padding:5px 14px 0;
+    flex-wrap:nowrap;
+    overflow-x:auto;
+    scrollbar-width:none;
+    -webkit-overflow-scrolling:touch;
+  }
+  html:root .crumbs::-webkit-scrollbar,
+  html:root .filter-row::-webkit-scrollbar,
+  html:root .spaces-strip::-webkit-scrollbar{ display:none; }
+  html:root .crumbs > *,
+  html:root .filter-row > *,
+  html:root .spaces-strip > *{
+    flex:0 0 auto;
+  }
+  html:root .song-grid{
+    padding:8px 14px 92px;
+    gap:10px;
+    grid-template-columns:repeat(2, minmax(0, 1fr));
+  }
+  html:root .song-grid .card{
+    min-height:106px;
+    padding:12px;
+    border-radius:16px;
+    contain-intrinsic-size:auto 114px;
+  }
+  html:root .song-grid .card .t{
+    font-size:14.5px;
+  }
+  html:root .song-grid .card .a{
+    font-size:11px;
+  }
+  html:root .song-grid.list{
+    grid-template-columns:1fr;
+  }
+}
+
+@media (max-width:420px){
+  html:root .app{ padding:4px; }
+  html:root .home-header .greet h1{ font-size:19.5px; }
+  html:root .song-grid{ padding:8px 10px 88px; gap:8px; }
+  html:root .song-grid .card{ min-height:98px; padding:11px; }
+}

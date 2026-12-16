@@ -93,7 +93,7 @@
     notes:'<circle class="d" cx="7" cy="18" r="2.6"/><circle class="d" cx="17" cy="16" r="2.6"/><path d="M9.6 18V5.5l10-2V16"/><path d="M9.6 9.5l10-2"/><circle cx="7" cy="18" r="2.6"/><circle cx="17" cy="16" r="2.6"/>',
     cloudsun:'<path class="d" d="M7.5 20h9.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 12.6 3.5 3.5 0 0 0 7.5 20z"/><path d="M12 2.5v1.8M4.6 5.6l1.3 1.3M2.5 11.5h1.8M18.1 5.6l-1.3 1.3"/><path d="M8.5 10.6a4 4 0 0 1 7.2-1.2"/><path d="M7.5 20h9.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 12.6 3.5 3.5 0 0 0 7.5 20z"/>',
     cup:'<path class="d" d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M16 10.5h1.8a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8.5 3.2c0 1.4 1 1.4 1 2.8M12.5 3.2c0 1.4 1 1.4 1 2.8"/>',
-    guitar:'<path class="d" d="M11.9 12.1a4.2 4.2 0 0 0-3.7-.7 3.8 3.8 0 0 0-2.6 2.2 4.4 4.4 0 0 0 1 4.7 4.4 4.4 0 0 0 4.7 1 3.8 3.8 0 0 0 2.2-2.6 4.2 4.2 0 0 0-.7-3.7l-.9-.9z"/><path d="M11.9 12.1a4.2 4.2 0 0 0-3.7-.7 3.8 3.8 0 0 0-2.6 2.2 4.4 4.4 0 0 0 1 4.7 4.4 4.4 0 0 0 4.7 1 3.8 3.8 0 0 0 2.2-2.6 4.2 4.2 0 0 0-.7-3.7"/><path d="M12.6 11.4L19.5 4.5"/><path d="M17.5 3.5l3 3"/><circle cx="9.6" cy="14.4" r="1.2"/>',
+    guitar:'<path class="d" d="M11.6 10.6c-1.1-.8-2.6-.6-3.4.4-.5.6-.7 1.3-1.4 1.5-1.5.4-2.7 1.7-2.6 3.4.1 2 1.8 3.6 3.8 3.7 1.7.1 3-1.1 3.4-2.6.2-.7.9-.9 1.5-1.4 1-.8 1.2-2.3.4-3.4z"/><path d="M11.6 10.6c-1.1-.8-2.6-.6-3.4.4-.5.6-.7 1.3-1.4 1.5-1.5.4-2.7 1.7-2.6 3.4.1 2 1.8 3.6 3.8 3.7 1.7.1 3-1.1 3.4-2.6.2-.7.9-.9 1.5-1.4 1-.8 1.2-2.3.4-3.4z"/><path d="M12.5 11.5L18.2 5.8"/><path d="M17.2 4.3l2.5 2.5-1.4 1.4-2.5-2.5z"/><circle class="f" cx="10.4" cy="13.8" r="1.2"/>',
     hand:'<path class="d" d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.83 2.82l3.6 3.6C6.77 20.4 8.5 21.25 11.3 21.25h2a8 8 0 0 0 8-8V8a2 2 0 1 0-4 0v3z"/><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
     moon:'<path class="d" d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z"/><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z"/>',
     sparkle:'<path class="d" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v3.5M17.25 4.75h3.5"/>'
@@ -173,10 +173,10 @@
   };
   var CTRL = {"🗑":"trash","⬇":"down","⬆":"up","📄":"doc","🕒":"clock","🕘":"history","🔤":"text","🎤":"mic","🎙":"mic","🎼":"metro",
     "🌐":"globe","📁":"folder","⏱":"timer","←":"left","🎸":"guitar","📽":"projector","☆":"star","★":"starF","✎":"pencil","↩":"undo",
-    "🏠":"home","✕":"x","☀":"sun","🌙":"moon","🔆":"sun","✨":"sparkle","🌓":"contrast","♩":"note","👆":"tap","💾":"save","🔗":"link",
+    "🏠":"home","✕":"x","☀":"sun","🌙":"moon","🔆":"sun","✨":"sparkle","🌓":"contrast","♩":"note","♪":"note","👆":"tap","💾":"save","🔗":"link",
     "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout","⟳":"sync","📖":"bookopen","❔":"help","⇪":"share","⇄":"swap",
     "⋯":"more","▾":"chevDown"};
-  var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, .so-t, #readHandle, " +
+  var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, .so-t, #readHandle, .theme-row button, .fkey-btn, " +
             ".pick-item[id^='mobile'], .pick-item[data-pick=''], .nb-pick-batch, .fchip[data-ffav], .modal-head h3, #stageBar button, .pj-ctl button, .tab, .lt, .mobile-dock button, .card-actions button";
   var IGNORE = ".lyrics-area, .lg-ic, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
   var KEYS = Object.keys(CTRL).sort(function (a, b) { return b.length - a.length; });
