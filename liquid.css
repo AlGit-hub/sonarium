@@ -468,14 +468,43 @@ html:root .home-toolbar input#searchInput::placeholder{ text-overflow:ellipsis; 
 #projVeil .pj-ctl{ max-width:calc(100vw - 16px); flex-wrap:wrap; justify-content:center; border-radius:28px; }
 @media (max-width:520px){ #projVeil .pj-ctl button{ min-width:38px; height:38px; } }
 
-/* ---------- Iconos SVG de controles (monocromáticos, trazo fino) ---------- */
-.lg-ic{ display:inline-flex; width:1.2em; height:1.2em; flex:0 0 auto; vertical-align:-.22em; align-items:center; justify-content:center; }
+/* ---------- Iconos SVG de controles (24×24 precisión óptica + duotone sutil en activos/hover) ---------- */
+.lg-ic{ display:inline-flex; width:1.22em; height:1.22em; flex:0 0 auto; vertical-align:-.22em; align-items:center; justify-content:center; }
 .lg-ic.gap{ margin-right:.5em; }
-.lg-ic svg{ width:100%; height:100%; display:block; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round; }
-.lg-ic svg .f{ fill:currentColor; stroke-width:1.2; }
+.lg-ic svg{ width:100%; height:100%; display:block; fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round; overflow:visible; }
+.lg-ic svg .f{ fill:currentColor; stroke:none; }
+.lg-ic svg .d{ fill:currentColor; stroke:none; opacity:0; transition:opacity .26s ease, fill .26s ease; }
+.lg-gi svg .d{ fill:url(#lgGrad); stroke:none; opacity:.22; }
+
+/* Duotone sutil al activar estados, pestañas, controles musicales o en hover */
+html:root :is(.on, .playing, .primary, [aria-pressed="true"], .metro-pill, .fchip.on, .tab.on, .tt.on, .lt.on) .lg-ic svg .d{
+  opacity:.24;
+}
+html:root :is(#chordsBtn[aria-pressed="true"], .fav-btn.on, .metro-pill, .tt.on, .lt.on) .lg-ic svg .d{
+  fill:var(--accent);
+  opacity:.28;
+}
+html:root .fav-btn.on .lg-ic svg .f,
+html:root .fav-btn.on .lg-ic svg .d{
+  fill:#ffd166;
+  opacity:1;
+}
+html:root .fav-btn.on{ color:#ffd166; filter:drop-shadow(0 0 8px rgba(255,209,102,.38)); }
+html:root #chordsBtn[aria-pressed="true"]{ color:var(--accent); }
+html:root #chordsBtn[aria-pressed="false"]{ opacity:.68; }
+@media (hover:hover) and (pointer:fine){
+  html:root :is(.glass-btn, .pick-item, .tt, .lt, .tab, .mobile-dock button, .scrollbar-dock button, .card-actions button):hover .lg-ic svg .d{
+    opacity:.20;
+  }
+}
+/* Péndulo del metrónomo animado al pulso cuando suena */
+html:root .lg-ic[data-ic="metro"] svg .arm{ transform-origin:12px 16.5px; transition:transform .16s var(--spring-snappy); }
+html:root .metro-pill.tick .lg-ic[data-ic="note"]{ animation:lgBeat .24s var(--spring-bouncy) both; }
+html:root .so-t{ display:flex; align-items:center; gap:2px; }
+html:root .so-t .lg-ic{ color:var(--accent); }
+html:root .so-t .lg-ic svg .d{ fill:var(--accent); opacity:.22; }
 html:root .glass-btn.icon-only .lg-ic, html:root .scrollbar-dock .lg-ic{ width:1.3em; height:1.3em; }
 html:root .side-inner .glass-btn .ic .lg-ic{ width:18px; height:18px; }
-html:root .glass-btn.fav-btn.on{ color:#ffd166; }
 
 /* ==========================================================================
    Pantalla de bienvenida · Liquid Glass
@@ -730,9 +759,93 @@ html:root body.song-open .empty-hint::before, html:root body.lg-modal .empty-hin
 html:root[data-motion="reduced"] [data-pop], html:root[data-motion="reduced"] [data-pop] *, html:root[data-motion="reduced"] .empty-hint::before{ animation:none !important; }
 @media (prefers-reduced-motion:reduce){ html:root:not([data-motion="full"]) [data-pop], html:root:not([data-motion="full"]) [data-pop] *{ animation:none !important; } }
 
-/* ═════════ Tipografía · Fraunces con puntas redondeadas (eje SOFT) ═════════ */
-html:root :is(.home-header .greet h1, .topbar h2, .modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, #splash .brand-name, .pr-song h2, .nb-hero h2){
-  font-variation-settings:"SOFT" 100, "WONK" 1; font-optical-sizing:auto;
+/* ═════════ Tipografía · Editorial Musical (Fraunces opsz/SOFT + Manrope + JetBrains Mono) ═════════ */
+html:root :is(.home-header .greet h1, .topbar h2, .tuner-note span, .nb-hero h2, .pr-song h2){
+  font-family:var(--font-display);
+  font-variation-settings:"opsz" 72, "SOFT" 80, "WONK" 1;
+  font-optical-sizing:auto;
+  letter-spacing:-.022em;
+  text-wrap:balance;
+}
+html:root #splash .brand-name{
+  font-family:var(--font-display);
+  font-variation-settings:"opsz" 96, "SOFT" 70, "WONK" 1;
+  font-optical-sizing:auto;
+  letter-spacing:.16em;
+}
+html:root :is(.modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, .nb-brand){
+  font-family:var(--font-display);
+  font-variation-settings:"opsz" 24, "SOFT" 100, "WONK" 1;
+  font-optical-sizing:auto;
+  letter-spacing:-.014em;
+}
+html:root :is(#splash .splash-quote, .quote-card blockquote){
+  font-family:var(--font-display);
+  font-variation-settings:"opsz" 28, "SOFT" 100, "WONK" 1;
+  font-optical-sizing:auto;
+  text-wrap:pretty;
+}
+/* Cifras tabulares en todos los indicadores musicales y numéricos */
+html:root :is(.key-pill .k, .size-pill .sz, .badge, #bpmVal, #metroPillBpm, #speedVal, #speedBubble, #tnHz, #tnCents, #stageBar b, .dur-col input, #spPos, .card .k, .ord){
+  font-variant-numeric:tabular-nums;
+}
+/* Jerarquía de partitura en vista de canción */
+html:root .topbar .artist{
+  font-weight:600;
+  letter-spacing:.01em;
+}
+html:root .chord-tag{
+  font-family:var(--font-mono);
+  font-weight:700;
+  letter-spacing:-.02em;
+  line-height:1.15;
+  padding:0 3px;
+  margin-left:-3px;
+  border-radius:6px;
+  transition:transform .28s var(--spring-snappy), background-color .18s ease, color .18s ease, text-shadow .2s ease;
+}
+html:root[data-theme="dark"] .chord-tag{
+  text-shadow:0 0 14px color-mix(in srgb, var(--accent) 28%, transparent);
+}
+html:root[data-theme="light"] .chord-tag{
+  text-shadow:none;
+}
+@media (hover:hover) and (pointer:fine){
+  html:root .chord-tag:hover{
+    background:color-mix(in srgb, var(--accent) 16%, transparent);
+    transform:translate3d(0,-1px,0);
+  }
+}
+html:root :is(.sec-label, .section-title){
+  font-family:var(--font-ui);
+  font-weight:800;
+  letter-spacing:.15em;
+  text-transform:uppercase;
+  display:flex;
+  align-items:center;
+  gap:10px;
+}
+html:root :is(.sec-label, .section-title)::after{
+  content:"";
+  flex:1 1 auto;
+  height:1px;
+  max-width:140px;
+  background:linear-gradient(90deg, color-mix(in srgb, var(--accent) 42%, transparent), transparent);
+  opacity:.75;
+}
+html:root .chorus{
+  border-left-width:3px;
+  border-radius:0 12px 12px 0;
+  transition:border-color .25s ease, background-color .25s ease;
+}
+html:root body.no-chords .song-line{
+  font-family:var(--font-ui);
+  line-height:1.72;
+  letter-spacing:-.005em;
+}
+html:root #projVeil .pj-txt,
+html:root body.stage .song-line{
+  text-wrap:balance;
 }
 
 /* ═════════ Cierre sin congelamiento: no se pinta lo que está fuera de pantalla ═════════ */
@@ -1129,7 +1242,7 @@ html[data-motion="reduced"] .nb-veil.open .nb-hero, html[data-motion="reduced"] 
 /* ===== Cuenta: clave de recuperación ===== */
 .acc-h{ margin:0 0 6px; font-size:17px; font-weight:700; }
 .rec-code{
-  font-family:'IBM Plex Mono','JetBrains Mono',ui-monospace,monospace; font-size:17px; line-height:1.7; letter-spacing:.06em;
+  font-family:var(--font-mono); font-variant-numeric:tabular-nums; font-size:17px; line-height:1.7; letter-spacing:.06em;
   text-align:center; word-break:break-all; user-select:all; -webkit-user-select:all;
   padding:14px 12px; margin:10px 0; border-radius:16px;
   background:rgba(255,255,255,.07); border:1px dashed var(--glass-border-bright, rgba(255,255,255,.35));
@@ -1172,3 +1285,96 @@ html:root[data-theme="light"] .fkey-pop{
   width:100%; justify-content:space-between; padding:7px 10px; font-size:13px; border-radius:12px;
 }
 html[data-motion="reduced"] .fkey-pop.open{ animation:none; }
+
+/* ==========================================================================
+   COREOGRAFÍA EDITORIAL & MICRO-INTERACCIONES MUSICALES
+   100% compositor GPU (transform / opacity). Respeta movimiento reducido.
+   ========================================================================== */
+@keyframes lgChordShift{
+  0%{ transform:translate3d(0,0,0) scale(1); }
+  38%{ transform:translate3d(0,-2px,0) scale(1.1); filter:brightness(1.22); }
+  100%{ transform:translate3d(0,0,0) scale(1); }
+}
+html:root #songRender.lg-chord-shift .chord-tag{
+  animation:lgChordShift .34s var(--spring-snappy) both;
+}
+@keyframes lgSongSettle{
+  from{ opacity:.82; transform:translate3d(0,5px,0); }
+  to{ opacity:1; transform:none; }
+}
+html:root #songRender.lg-settle{
+  animation:lgSongSettle .28s var(--spring) both;
+}
+
+/* Metrónomo y afinador con respuesta elástica orgánica */
+html:root .metro-dots i{
+  transition:transform .24s var(--spring-bouncy), background-color .1s ease, box-shadow .18s ease;
+}
+html:root .metro-dots i.on{
+  transform:scale(1.42);
+  box-shadow:0 0 18px var(--accent-soft), 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+html:root .tuner-meter i{
+  transition:left .12s cubic-bezier(.22, .9, .28, 1), background-color .18s ease, box-shadow .18s ease;
+  box-shadow:0 0 10px rgba(255,255,255,.45);
+}
+
+/* Brillo especular reactivo al puntero en tarjetas y botones primarios (solo escritorio) */
+@media (hover:hover) and (pointer:fine){
+  html:root .song-grid .card:not(.add-card),
+  html:root .glass-btn.primary{
+    position:relative;
+    overflow:hidden;
+  }
+  html:root .song-grid .card:not(.add-card)::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+    z-index:1;
+    opacity:0;
+    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.14), transparent 62%);
+    transition:opacity .28s ease;
+  }
+  html:root[data-theme="light"] .song-grid .card:not(.add-card)::after{
+    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.55), transparent 62%);
+  }
+  html:root .song-grid .card:not(.add-card).lg-lit::after{ opacity:1; }
+
+  html:root .glass-btn.primary::after{
+    content:"";
+    position:absolute;
+    inset:0;
+    border-radius:inherit;
+    pointer-events:none;
+    opacity:0;
+    background:radial-gradient(120px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.32), transparent 65%);
+    transition:opacity .24s ease;
+  }
+  html:root .glass-btn.primary.lg-lit::after{ opacity:1; }
+}
+
+/* Seguridad para movimiento reducido, contraste alto y modo ligero */
+html:root[data-motion="reduced"] #songRender.lg-chord-shift .chord-tag,
+html:root[data-motion="reduced"] #songRender.lg-settle{
+  animation:none !important;
+}
+html:root[data-motion="reduced"] .song-grid .card::after,
+html:root[data-motion="reduced"] .glass-btn.primary::after,
+html:root[data-contrast="alto"] .song-grid .card::after,
+html:root[data-contrast="alto"] .glass-btn.primary::after,
+html:root body.lite .song-grid .card::after,
+html:root body.lite .glass-btn.primary::after{
+  display:none !important;
+}
+@media (prefers-reduced-motion:reduce){
+  html:root:not([data-motion="full"]) #songRender.lg-chord-shift .chord-tag,
+  html:root:not([data-motion="full"]) #songRender.lg-settle{
+    animation:none !important;
+  }
+  html:root:not([data-motion="full"]) .song-grid .card::after,
+  html:root:not([data-motion="full"]) .glass-btn.primary::after{
+    display:none !important;
+  }
+}

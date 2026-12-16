@@ -87,16 +87,16 @@
   }
 
 
-  /* ---- Icono del saludo: sustituye al emoji por un icono vectorial ---- */
+  /* ---- Icono del saludo: sustituye al emoji por un icono vectorial editorial ---- */
   var P = {
-    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/>',
-    notes:'<path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="16" r="2.2"/>',
-    cloudsun:'<path d="M12 3v1.8M4.2 6.2l1.3 1.3M2 12.5h1.8M19.8 6.2l-1.3 1.3"/><path d="M7.5 12.2a4.5 4.5 0 0 1 8.4-1.7"/><path d="M7 20h10a3.5 3.5 0 0 0 .4-7A5 5 0 0 0 7.8 13.2 3.4 3.4 0 0 0 7 20z"/>',
-    cup:'<path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8.5 3v2.5M12.5 3v2.5"/>',
-    guitar:'<circle cx="9" cy="15" r="5"/><path d="M12.5 11.5l7-7M17 3.5l3.5 3.5"/><circle cx="9" cy="15" r="1.2"/>',
-    hand:'<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
-    moon:'<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>',
-    sparkle:'<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 3v4M17 5h4"/>'
+    sun:'<circle class="d" cx="12" cy="12" r="4"/><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>',
+    notes:'<circle class="d" cx="7" cy="18" r="2.6"/><circle class="d" cx="17" cy="16" r="2.6"/><path d="M9.6 18V5.5l10-2V16"/><path d="M9.6 9.5l10-2"/><circle cx="7" cy="18" r="2.6"/><circle cx="17" cy="16" r="2.6"/>',
+    cloudsun:'<path class="d" d="M7.5 20h9.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 12.6 3.5 3.5 0 0 0 7.5 20z"/><path d="M12 2.5v1.8M4.6 5.6l1.3 1.3M2.5 11.5h1.8M18.1 5.6l-1.3 1.3"/><path d="M8.5 10.6a4 4 0 0 1 7.2-1.2"/><path d="M7.5 20h9.5a3.5 3.5 0 0 0 .5-6.96A5 5 0 0 0 8 12.6 3.5 3.5 0 0 0 7.5 20z"/>',
+    cup:'<path class="d" d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5V9z"/><path d="M16 10.5h1.8a2.2 2.2 0 0 1 0 4.4H16"/><path d="M8.5 3.2c0 1.4 1 1.4 1 2.8M12.5 3.2c0 1.4 1 1.4 1 2.8"/>',
+    guitar:'<path class="d" d="M11.9 12.1a4.2 4.2 0 0 0-3.7-.7 3.8 3.8 0 0 0-2.6 2.2 4.4 4.4 0 0 0 1 4.7 4.4 4.4 0 0 0 4.7 1 3.8 3.8 0 0 0 2.2-2.6 4.2 4.2 0 0 0-.7-3.7l-.9-.9z"/><path d="M11.9 12.1a4.2 4.2 0 0 0-3.7-.7 3.8 3.8 0 0 0-2.6 2.2 4.4 4.4 0 0 0 1 4.7 4.4 4.4 0 0 0 4.7 1 3.8 3.8 0 0 0 2.2-2.6 4.2 4.2 0 0 0-.7-3.7"/><path d="M12.6 11.4L19.5 4.5"/><path d="M17.5 3.5l3 3"/><circle cx="9.6" cy="14.4" r="1.2"/>',
+    hand:'<path class="d" d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8l-1.5-1.5a2 2 0 0 0-2.83 2.82l3.6 3.6C6.77 20.4 8.5 21.25 11.3 21.25h2a8 8 0 0 0 8-8V8a2 2 0 1 0-4 0v3z"/><path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-6-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+    moon:'<path class="d" d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z"/><path d="M20.5 13.2A8.5 8.5 0 1 1 10.8 3.5a6.8 6.8 0 0 0 9.7 9.7z"/>',
+    sparkle:'<path class="d" d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 3v3.5M17.25 4.75h3.5"/>'
   };
   var MAP = {"☀":"sun","🎶":"notes","🌤":"cloudsun","☕":"cup","🌻":"sun","🎸":"guitar","👋":"hand","🌙":"moon","✨":"sparkle"};
 
@@ -120,65 +120,83 @@
     gradDefs();
     var span = document.createElement("span");
     span.className = "lg-gi"; span.setAttribute("aria-hidden", "true");
-    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="url(#lgGrad)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + P[key] + "</svg>";
+    span.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="url(#lgGrad)" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">' + P[key] + "</svg>";
     g.textContent = t.slice(0, m.index);
     g.appendChild(span);
   }
 
 
-  /* ---- Iconos de controles (estilo SF Symbols: trazo fino, un solo color) ---- */
+  /* ---- Iconos de controles (24×24 precisión óptica + capa duotone .d en activos/hover) ---- */
   var I = {
-    trash:'<path d="M4 7h16M9 7V4.5h6V7M6.5 7l1 13h9l1-13M10 11v6M14 11v6"/>',
-    down:'<path d="M12 4v11M7.5 10.5L12 15l4.5-4.5M5 20h14"/>',
-    up:'<path d="M12 20V9M7.5 13.5L12 9l4.5 4.5M5 4h14"/>',
-    doc:'<path d="M7 3h7l4 4v14H7zM14 3v4h4M9.5 12h5M9.5 16h5"/>',
-    clock:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
-    history:'<path d="M4 12a8 8 0 1 0 2.4-5.7M4 4v4h4M12 8v4.5l3 1.5"/>',
-    text:'<path d="M3.5 18L8.5 6l5 12M5.3 14h6.4M15.5 18v-5a2.5 2.5 0 0 1 5 0v5M15.5 15.5h5"/>',
-    mic:'<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M9 21h6"/>',
-    metro:'<path d="M7.5 21L10 4h4l2.5 17zM12 16.5l4-9M14.8 7.5h2.2M6 21h12"/>',
-    globe:'<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.8 3 2.8 15 0 18M12 3c-2.8 3-2.8 15 0 18"/>',
-    folder:'<path d="M3.5 6.5A1.5 1.5 0 0 1 5 5h4l2 2.5h8A1.5 1.5 0 0 1 20.5 9v9a1.5 1.5 0 0 1-1.5 1.5H5A1.5 1.5 0 0 1 3.5 18z"/>',
-    timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V9.5M9.5 3h5M12 3v3M18.5 7l1.3-1.3"/>',
-    left:'<path d="M19 12H5M11 6l-6 6 6 6"/>',
+    trash:'<path class="d" d="M6.5 7l1 12.2A1.8 1.8 0 0 0 9.3 21h5.4a1.8 1.8 0 0 0 1.8-1.8L17.5 7z"/><path d="M4 7h16"/><path d="M9.5 7V4.8A1.3 1.3 0 0 1 10.8 3.5h2.4a1.3 1.3 0 0 1 1.3 1.3V7"/><path d="M6.5 7l1 12.2A1.8 1.8 0 0 0 9.3 21h5.4a1.8 1.8 0 0 0 1.8-1.8L17.5 7"/><path d="M10 11.2v5.6M14 11.2v5.6"/>',
+    down:'<path d="M12 4v11.5"/><path d="M7.5 11L12 15.5L16.5 11"/><path d="M5 19.5h14"/>',
+    up:'<path d="M12 19.5V8"/><path d="M7.5 12.5L12 8l4.5 4.5"/><path d="M5 4.5h14"/>',
+    doc:'<path class="d" d="M6.5 3.5h7.2l4.3 4.3v12.7H6.5z"/><path d="M6.5 5a1.5 1.5 0 0 1 1.5-1.5h5.7L18 7.8V19a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 19z"/><path d="M13.5 3.5V8H18"/><path d="M9.5 12.5h5M9.5 16h3.5"/>',
+    clock:'<circle class="d" cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+    history:'<circle class="d" cx="12" cy="12" r="7.8"/><path d="M3.8 12a8.2 8.2 0 1 0 2.3-5.7"/><path d="M3.8 4.2v4.3h4.3"/><path d="M12 7.8v4.4l2.8 1.6"/>',
+    text:'<path d="M3.5 18L8.2 6l4.7 12M5 14h6.4"/><path d="M15.2 18v-4.8a2.5 2.5 0 0 1 5 0V18M15.2 15.5h5"/>',
+    mic:'<rect class="d" x="9" y="3" width="6" height="11" rx="3"/><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.2a6.5 6.5 0 0 0 13 0"/><path d="M12 17.7V21M8.8 21h6.4"/>',
+    metro:'<path class="d" d="M6.8 20.5L9.8 4h4.4l3 16.5z"/><path d="M6.8 20.5L9.8 4h4.4l3 16.5z"/><path d="M5.5 20.5h13"/><path class="arm" d="M12 16.5l4.4-8.8"/><circle class="f" cx="15.2" cy="10.2" r="1.2"/>',
+    globe:'<circle class="d" cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="8.8"/><path d="M3.4 12h17.2"/><path d="M12 3.2c2.7 2.8 2.7 14.8 0 17.6M12 3.2c-2.7 2.8-2.7 14.8 0 17.6"/>',
+    folder:'<path class="d" d="M3.5 7A1.8 1.8 0 0 1 5.3 5.2h4l2 2.3h7.4A1.8 1.8 0 0 1 20.5 9.3v8.4a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/><path d="M3.5 7A1.8 1.8 0 0 1 5.3 5.2h4l2 2.3h7.4A1.8 1.8 0 0 1 20.5 9.3v8.4a1.8 1.8 0 0 1-1.8 1.8H5.3a1.8 1.8 0 0 1-1.8-1.8z"/>',
+    timer:'<circle class="d" cx="12" cy="13.5" r="7.2"/><circle cx="12" cy="13.5" r="7.2"/><path d="M12 13.5V9.8"/><path d="M9.5 3.2h5M12 3.2v3M18.3 7.4l1.4-1.4"/>',
+    left:'<path d="M18.5 12H5.5"/><path d="M11 6.5L5.5 12l5.5 5.5"/>',
     guitar:P.guitar,
-    projector:'<rect x="3" y="8" width="18" height="9" rx="2"/><circle cx="15" cy="12.5" r="2.2"/><path d="M6.5 12.5h3M7 17v2M17 17v2"/>',
-    star:'<path d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
-    starF:'<path class="f" d="M12 3.8l2.5 5.2 5.7.8-4.1 4 1 5.7L12 16.8l-5.1 2.7 1-5.7-4.1-4 5.7-.8z"/>',
-    pencil:'<path d="M4 20l1-4.5L16.5 4a2 2 0 0 1 3 3L8 18.5zM14.5 6l3.5 3.5"/>',
-    undo:'<path d="M9 14L4 9l5-5M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/>',
-    home:'<path d="M4 11l8-7 8 7M6 9.5V20h12V9.5M10 20v-5.5h4V20"/>',
-    x:'<path d="M6 6l12 12M18 6L6 18"/>',
+    projector:'<rect class="d" x="3.5" y="7.5" width="17" height="9.5" rx="2.2"/><rect x="3.5" y="7.5" width="17" height="9.5" rx="2.2"/><circle cx="15" cy="12.2" r="2.2"/><path d="M6.8 12.2h3.2M7.2 17v2.2M16.8 17v2.2"/>',
+    star:'<path class="d" d="M12 3.6l2.55 5.18 5.72.83-4.14 4.03.98 5.7L12 16.65l-5.11 2.69.98-5.7-4.14-4.03 5.72-.83z"/><path d="M12 3.6l2.55 5.18 5.72.83-4.14 4.03.98 5.7L12 16.65l-5.11 2.69.98-5.7-4.14-4.03 5.72-.83z"/>',
+    starF:'<path class="f" d="M12 3.6l2.55 5.18 5.72.83-4.14 4.03.98 5.7L12 16.65l-5.11 2.69.98-5.7-4.14-4.03 5.72-.83z"/>',
+    pencil:'<path class="d" d="M4.2 19.8l1.1-4.4L16.3 4.4a1.9 1.9 0 0 1 2.7 2.7L8 18.1z"/><path d="M4.2 19.8l1.1-4.4L16.3 4.4a1.9 1.9 0 0 1 2.7 2.7L8 18.1z"/><path d="M14.2 6.5l3.3 3.3"/>',
+    undo:'<path d="M9 14L4.2 9.2L9 4.4"/><path d="M4.5 9.2h10a5.2 5.2 0 0 1 0 10.4H11"/>',
+    home:'<path class="d" d="M5.8 10.2L12 4.6l6.2 5.6V19a1.2 1.2 0 0 1-1.2 1.2H7A1.2 1.2 0 0 1 5.8 19z"/><path d="M3.8 11.2L12 4l8.2 7.2"/><path d="M6 9.8V19a1.2 1.2 0 0 0 1.2 1.2h9.6A1.2 1.2 0 0 0 18 19V9.8"/><path d="M10 20.2v-5.2a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v5.2"/>',
+    x:'<path d="M6.5 6.5l11 11M17.5 6.5l-11 11"/>',
     sun:P.sun, moon:P.moon, sparkle:P.sparkle,
-    contrast:'<circle cx="12" cy="12" r="9"/><path class="f" d="M12 3a9 9 0 0 1 0 18z"/>',
-    note:'<path d="M9 18V4.5l8 2.5"/><circle cx="6.8" cy="18" r="2.2"/>',
-    tap:'<path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5V9.5a1.5 1.5 0 0 1 3 0v1.5M15 11a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2L5.5 14a1.5 1.5 0 0 1 2.3-1.8L9 13.5"/>',
-    save:'<path d="M5 4h11l3 3v13H5zM8 4v5h7V4M8 20v-6h8v6"/>',
-    link:'<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3A4 4 0 0 0 10 18.7l1-1"/>',
-    notepen:'<path d="M5 4h10l4 4v12H5zM8.5 15.5l1-2.5 5-5 1.5 1.5-5 5z"/>',
-    print:'<path d="M7 9V4h10v5M7 17H4.5v-7h15v7H17M7 14h10v6H7z"/>',
-    play:'<path class="f" d="M8 5.5v13l11-6.5z"/>',
-    pause:'<path class="f" d="M8 5h3v14H8zM13 5h3v14h-3z"/>',
-    stop:'<path class="f" d="M6.5 6.5h11v11h-11z"/>',
+    contrast:'<circle class="d" cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="8.8"/><path class="f" d="M12 3.2a8.8 8.8 0 0 1 0 17.6z"/>',
+    note:'<circle class="d" cx="7.4" cy="17.8" r="2.5"/><path d="M9.9 17.8V4.8l7.6 2.2v2.4l-7.6-2.2"/><circle cx="7.4" cy="17.8" r="2.5"/>',
+    tap:'<path class="d" d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11h3v-1a1.5 1.5 0 0 1 3 0v4a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2l-2-2.8a1.5 1.5 0 0 1 2.3-1.8L9 13.5z"/><path d="M9 11V5.5a1.5 1.5 0 0 1 3 0V11M12 10.5V9.5a1.5 1.5 0 0 1 3 0v1.5M15 11a1.5 1.5 0 0 1 3 0v3.5a6 6 0 0 1-6 6h-.5a5 5 0 0 1-4-2L5.5 14a1.5 1.5 0 0 1 2.3-1.8L9 13.5"/>',
+    save:'<path class="d" d="M5 4.5h11l3 3v12H5z"/><path d="M5 5.8A1.3 1.3 0 0 1 6.3 4.5h9.5L19 7.7v10.5a1.3 1.3 0 0 1-1.3 1.3H6.3A1.3 1.3 0 0 1 5 18.2z"/><path d="M8.5 4.5v4.8h6.5V4.5"/><path d="M8 19.5v-5.8h8v5.8"/>',
+    link:'<path d="M9.8 14.2a4.2 4.2 0 0 0 5.9 0l2.8-2.8a4.2 4.2 0 0 0-5.9-5.9l-1.2 1.2"/><path d="M14.2 9.8a4.2 4.2 0 0 0-5.9 0l-2.8 2.8a4.2 4.2 0 0 0 5.9 5.9l1.2-1.2"/>',
+    notepen:'<path class="d" d="M5.5 4h9.5l3.5 3.5V20h-13z"/><path d="M5.5 5.5A1.5 1.5 0 0 1 7 4h8l3.5 3.5v11A1.5 1.5 0 0 1 17 20H7a1.5 1.5 0 0 1-1.5-1.5z"/><path d="M9 15.8l.8-2.4 4.8-4.8 1.6 1.6-4.8 4.8z"/>',
+    print:'<path class="d" d="M7 14h10v6H7z"/><path d="M7.2 9V4.5h9.6V9"/><path d="M7.2 16.5H5.4A1.4 1.4 0 0 1 4 15.1v-4.7A1.4 1.4 0 0 1 5.4 9h13.2a1.4 1.4 0 0 1 1.4 1.4v4.7a1.4 1.4 0 0 1-1.4 1.4h-1.8"/><path d="M7.2 13.5h9.6v6H7.2z"/>',
+    play:'<path class="f" d="M7.8 5.6a.8.8 0 0 1 1.22-.68l10.2 6.4a.8.8 0 0 1 0 1.36l-10.2 6.4a.8.8 0 0 1-1.22-.68z"/>',
+    pause:'<rect class="f" x="6.5" y="5" width="3.8" height="14" rx="1.2"/><rect class="f" x="13.7" y="5" width="3.8" height="14" rx="1.2"/>',
+    stop:'<rect class="f" x="6.2" y="6.2" width="11.6" height="11.6" rx="2.4"/>',
     blackout:'<rect class="f" x="5" y="5" width="14" height="14" rx="3.5"/>',
-    win:'<rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M3.5 9.5h17"/>',
-    sync:'<path d="M20 11a8 8 0 0 0-14.6-4.5M4 4v4.5h4.5M4 13a8 8 0 0 0 14.6 4.5M20 20v-4.5h-4.5"/>',
-    bookopen:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4H11v15H5.5A1.5 1.5 0 0 0 4 20.5zM20 5.5A1.5 1.5 0 0 0 18.5 4H13v15h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',
-    help:'<circle cx="12" cy="12" r="9"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.7 1.1c0 1.7-2.3 2.1-2.3 3.5"/><circle class="f" cx="12" cy="17.2" r=".7"/>',
-    share:'<path d="M12 15V4M8 8l4-4 4 4M5 13v5a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-5"/>',
-    swap:'<path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4"/>'
+    win:'<rect class="d" x="3.5" y="5" width="17" height="14" rx="2.2"/><rect x="3.5" y="5" width="17" height="14" rx="2.2"/><path d="M3.5 9.5h17"/>',
+    sync:'<path d="M20 11a8 8 0 0 0-14.5-4.6"/><path d="M4.2 4.2v4.3h4.3"/><path d="M4 13a8 8 0 0 0 14.5 4.6"/><path d="M19.8 19.8v-4.3h-4.3"/>',
+    bookopen:'<path class="d" d="M4 5.8A1.5 1.5 0 0 1 5.5 4.3H11v14.8H5.5A1.5 1.5 0 0 0 4 20.6zM20 5.8a1.5 1.5 0 0 0-1.5-1.5H13v14.8h5.5a1.5 1.5 0 0 1 1.5 1.5z"/><path d="M4 5.8A1.5 1.5 0 0 1 5.5 4.3H11v14.8H5.5A1.5 1.5 0 0 0 4 20.6z"/><path d="M20 5.8a1.5 1.5 0 0 0-1.5-1.5H13v14.8h5.5a1.5 1.5 0 0 1 1.5 1.5z"/>',
+    help:'<circle class="d" cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="8.8"/><path d="M9.6 9.2a2.5 2.5 0 0 1 4.7 1.1c0 1.7-2.3 2.1-2.3 3.5"/><circle class="f" cx="12" cy="17.2" r=".8"/>',
+    share:'<path d="M12 14.8V4.2"/><path d="M8.2 8L12 4.2L15.8 8"/><path d="M5.2 13v5a1.8 1.8 0 0 0 1.8 1.8h10a1.8 1.8 0 0 0 1.8-1.8v-5"/>',
+    swap:'<path d="M4.5 8.2h14.5M15.2 4.5l3.8 3.7-3.8 3.8"/><path d="M19.5 15.8H5M8.8 12.1L5 15.8l3.8 3.7"/>',
+    more:'<circle class="f" cx="6.2" cy="12" r="1.4"/><circle class="f" cx="12" cy="12" r="1.4"/><circle class="f" cx="17.8" cy="12" r="1.4"/>',
+    plus:'<path d="M12 5.2v13.6M5.2 12h13.6"/>',
+    chevDown:'<path d="M6.5 9.5L12 15l5.5-5.5"/>'
   };
   var CTRL = {"🗑":"trash","⬇":"down","⬆":"up","📄":"doc","🕒":"clock","🕘":"history","🔤":"text","🎤":"mic","🎙":"mic","🎼":"metro",
     "🌐":"globe","📁":"folder","⏱":"timer","←":"left","🎸":"guitar","📽":"projector","☆":"star","★":"starF","✎":"pencil","↩":"undo",
     "🏠":"home","✕":"x","☀":"sun","🌙":"moon","🔆":"sun","✨":"sparkle","🌓":"contrast","♩":"note","👆":"tap","💾":"save","🔗":"link",
-    "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout","⟳":"sync","📖":"bookopen","❔":"help","⇪":"share","⇄":"swap"};
-  var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, " +
+    "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout","⟳":"sync","📖":"bookopen","❔":"help","⇪":"share","⇄":"swap",
+    "⋯":"more","▾":"chevDown"};
+  var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, .so-t, #readHandle, " +
             ".pick-item[id^='mobile'], .pick-item[data-pick=''], .nb-pick-batch, .fchip[data-ffav], .modal-head h3, #stageBar button, .pj-ctl button, .tab, .lt, .mobile-dock button, .card-actions button";
   var IGNORE = ".lyrics-area, .lg-ic, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
   var KEYS = Object.keys(CTRL).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp("^\\s*(" + KEYS.join("|") + ")\\uFE0F?[\\s\\u00a0]*", "u");
 
   function iconize(el) {
+    if (el.id === "mobileNewSong" || el.id === "songSpacesNew" || (el.classList && el.classList.contains("ic") && el.parentElement && el.parentElement.id === "sideNewSong")) {
+      var fn = el.firstChild;
+      if (fn && fn.nodeType === 3 && /^\s*\+\s*/.test(fn.nodeValue)) {
+        var r = fn.nodeValue.replace(/^\s*\+\s*/, "");
+        var sp = document.createElement("span");
+        sp.className = "lg-ic" + (r.trim() ? " gap" : "");
+        sp.setAttribute("data-ic", "plus");
+        sp.setAttribute("aria-hidden", "true");
+        sp.innerHTML = '<svg viewBox="0 0 24 24">' + I.plus + "</svg>";
+        el.insertBefore(sp, fn);
+        if (r) fn.nodeValue = r; else el.removeChild(fn);
+        return;
+      }
+    }
     var n = el.firstChild;
     if (!n || n.nodeType !== 3) return;
     var m = RE.exec(n.nodeValue);
@@ -188,6 +206,7 @@
     var rest = n.nodeValue.slice(m[0].length);
     var span = document.createElement("span");
     span.className = "lg-ic" + (rest.trim() ? " gap" : "");
+    span.setAttribute("data-ic", name);
     span.setAttribute("aria-hidden", "true");
     span.innerHTML = '<svg viewBox="0 0 24 24">' + I[name] + "</svg>";
     el.insertBefore(span, n);
@@ -311,6 +330,18 @@
           { transform: "translate3d(-50%, 18px, 0) scale(.92)", opacity: 0 },
           { transform: "translate3d(-50%, 0, 0) scale(1)", opacity: 1 }
         ], { duration: 480, easing: sp });
+      }
+      if (songRender && !songRender.hasAttribute("data-spdir")) {
+        var rows = songRender.children;
+        var lim = Math.min(rows.length, 10);
+        for (var i = 0; i < lim; i++) {
+          if (rows[i].animate) {
+            rows[i].animate([
+              { transform: "translate3d(0, 10px, 0)", opacity: 0 },
+              { transform: "none", opacity: 1 }
+            ], { duration: 340, delay: 55 + i * 16, easing: sp, fill: "backwards" });
+          }
+        }
       }
       a.onfinish = a.oncancel = function () { song.style.overflow = prev; };
     }
@@ -713,6 +744,104 @@
     if (song) new MutationObserver(function () { if (song.style.display !== "flex") set(false); }).observe(song, { attributes: true, attributeFilter: ["style"] });
   }
 
+  /* ---- Micro-interacciones musicales: rodillo direccional, pulso de acordes y cambio de cifrado ---- */
+  function musicalMotion() {
+    var songRender = document.getElementById("songRender");
+
+    function roll(el, dir) {
+      if (!el || !el.animate || !motionOK()) return;
+      var y = dir > 0 ? 9 : -9;
+      el.animate([
+        { opacity: 0.25, transform: "translate3d(0," + y + "px,0) scale(.92)" },
+        { opacity: 1, transform: "none" }
+      ], { duration: 240, easing: springVar("--spring-snappy", "cubic-bezier(.2,1.04,.32,1)") });
+    }
+
+    var shiftTm = 0;
+    function pulseChords() {
+      if (!songRender || !motionOK()) return;
+      songRender.classList.remove("lg-chord-shift");
+      clearTimeout(shiftTm);
+      requestAnimationFrame(function () {
+        if (!songRender.isConnected) return;
+        songRender.classList.add("lg-chord-shift");
+        shiftTm = setTimeout(function () { songRender.classList.remove("lg-chord-shift"); }, 380);
+      });
+    }
+
+    var settleTm = 0;
+    function settleLyrics() {
+      if (!songRender || !motionOK()) return;
+      songRender.classList.remove("lg-settle");
+      clearTimeout(settleTm);
+      requestAnimationFrame(function () {
+        if (!songRender.isConnected) return;
+        songRender.classList.add("lg-settle");
+        settleTm = setTimeout(function () { songRender.classList.remove("lg-settle"); }, 320);
+      });
+    }
+
+    var ROLL_MAP = {
+      transposeUp: ["keyLabel", 1, true],
+      transposeDown: ["keyLabel", -1, true],
+      capoUp: ["capoLabel", 1, true],
+      capoDown: ["capoLabel", -1, true],
+      fontUp: ["fontSizeLabel", 1, false],
+      fontDown: ["fontSizeLabel", -1, false],
+      bpmUp: ["bpmVal", 1, false],
+      bpmDown: ["bpmVal", -1, false]
+    };
+
+    document.addEventListener("click", function (e) {
+      var btn = e.target.closest && e.target.closest("button");
+      if (!btn || btn.disabled) return;
+      var cfg = ROLL_MAP[btn.id];
+      if (cfg) {
+        roll(document.getElementById(cfg[0]), cfg[1]);
+        if (cfg[2]) pulseChords();
+        return;
+      }
+      if (btn.id === "notaBtn" || btn.id === "capoTip") {
+        roll(document.getElementById("keyLabel"), 1);
+        pulseChords();
+      } else if (btn.id === "chordsBtn") {
+        settleLyrics();
+      }
+    }, { passive: true });
+  }
+
+  /* ---- Brillo especular reactivo al puntero en tarjetas y botones primarios (solo escritorio) ---- */
+  function pointerSheen() {
+    if (!window.matchMedia || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
+    var activeEl = null, raf = 0, px = 0, py = 0;
+    var SHEEN_SEL = ".song-grid .card:not(.add-card), .glass-btn.primary";
+
+    document.addEventListener("pointermove", function (e) {
+      if (e.pointerType !== "mouse" || !motionOK()) return;
+      var el = e.target.closest && e.target.closest(SHEEN_SEL);
+      if (el !== activeEl) {
+        if (activeEl) activeEl.classList.remove("lg-lit");
+        activeEl = el;
+        if (activeEl) activeEl.classList.add("lg-lit");
+      }
+      if (!activeEl) return;
+      px = e.clientX; py = e.clientY;
+      if (raf) return;
+      raf = requestAnimationFrame(function () {
+        raf = 0;
+        if (!activeEl || !activeEl.isConnected) return;
+        var r = activeEl.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        activeEl.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
+        activeEl.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
+      });
+    }, { passive: true });
+
+    document.addEventListener("pointerleave", function () {
+      if (activeEl) { activeEl.classList.remove("lg-lit"); activeEl = null; }
+    });
+  }
+
   function init() {
     scan();
     fixGreeting();
@@ -722,6 +851,8 @@
     watchModals();
     sheetDrag();
     popOnTap();
+    musicalMotion();
+    pointerSheen();
     internalLinks();
     backGesture();
     keepAwake();
