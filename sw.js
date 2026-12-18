@@ -4,12 +4,12 @@
    - Los archivos del código (app.js, styles.css) también van red primero, para que nunca se mezclen versiones.
    - Iconos, manifest y tipografías se guardan para abrir rápido y sin conexión.
    - Firebase/Firestore y cualquier otra petición no se tocan. */
-const VERSION = "sonarium-v58";
+const VERSION = "sonarium-v59";
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {
   // se guarda cada archivo por separado: si alguno falta, los demás igual quedan
-  const files = ["./", "index.html", "styles.css?v=16", "liquid.css?v=37", "i18n.js?v=4", "app.js?v=36", "liquid.js?v=21", "terminos.html", "manifest.webmanifest?v=3", "favicon.svg?v=3", "apple-touch-icon.png?v=7", "icon-192.png?v=7", "icon-512.png?v=7", "icon-maskable-192.png?v=7", "icon-maskable-512.png?v=7"];
+  const files = ["./", "index.html", "styles.css?v=17", "liquid.css?v=38", "i18n.js?v=5", "app.js?v=37", "liquid.js?v=22", "terminos.html", "manifest.webmanifest?v=3", "favicon.svg?v=3", "apple-touch-icon.png?v=7", "icon-192.png?v=7", "icon-512.png?v=7", "icon-maskable-192.png?v=7", "icon-maskable-512.png?v=7"];
   e.waitUntil(
     caches.open(VERSION)
       .then((c) => Promise.allSettled(files.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (r.ok) return c.put(u, r); }))))

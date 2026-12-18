@@ -1,0 +1,16 @@
+# Dependencias de pruebas / Node
+node_modules/
+tests/node_modules/
+tests/package-lock.json
+
+# Reportes y artefactos de Playwright
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Logs y archivos temporales del sistema
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

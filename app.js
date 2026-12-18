@@ -341,7 +341,11 @@ y agrega las [G]tuyas [Am]aquí.`
     const now = Date.now();
     const before = songs.length;
     songs = songs.filter(s => !s.trashedAt || (now - s.trashedAt) < TRASH_DAYS*DAY_MS);
-    if(songs.length !== before) persist();
+    if(songs.length !== before){
+      const aliveIds = new Set(songs.map(s => s.id));
+      spaces.forEach(sp => { if(Array.isArray(sp.songIds)) sp.songIds = sp.songIds.filter(id => aliveIds.has(id)); });
+      persist();
+    }
   }
   function purgeExpiredSpaces(){
     const now = Date.now(), n = spaces.length;
@@ -1209,7 +1213,7 @@ service cloud.firestore {
   }
   function shiftKeyLabel(key, shift){
     if(!key) return "";
-    return toNotation(transposeChord(key.trim(), shift));
+    return toNotation(transposeChord(normChord(String(key).trim()), shift));
   }
 
   /* ---------------- parseo de letra con acordes ---------------- */
@@ -1296,10 +1300,13 @@ service cloud.firestore {
     return html;
   }
   function escapeHtml(str){
-    return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+    return String(str == null ? "" : str).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  }
+  function safeColor(c, fb){
+    return /^#[0-9a-f]{6}$/i.test(String(c || "")) ? String(c) : (fb || PALETTE[0].hex);
   }
   function hexToRgba(hex, alpha){
-    const h = hex.replace('#','');
+    const h = safeColor(hex).replace('#','');
     const r = parseInt(h.substring(0,2),16);
     const g = parseInt(h.substring(2,4),16);
     const b = parseInt(h.substring(4,6),16);
@@ -1372,7 +1379,17 @@ service cloud.firestore {
     colorInput.style.position = "absolute";
     colorInput.style.width = "1px";
     colorInput.style.height = "1px";
-    colorInput.addEventListener("input", (e) => { selectedColor = e.target.value; buildSwatches(); });
+    colorInput.addEventListener("input", (e) => {
+      selectedColor = safeColor(e.target.value);
+      el.swatches.querySelectorAll("button.swatch").forEach(b => {
+        b.classList.remove("selected");
+        b.setAttribute("aria-pressed", "false");
+      });
+      customWrap.style.background = selectedColor;
+      customWrap.classList.add("selected");
+      const txt = customWrap.firstChild;
+      if(txt && txt.nodeType === 3) txt.nodeValue = "";
+    });
     customWrap.appendChild(colorInput);
     el.swatches.appendChild(customWrap);
   }
@@ -1461,7 +1478,7 @@ service cloud.firestore {
   const HANDLE_SVG = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 8h14M5 12h14M5 16h14"/></svg>';
   function songCardHtml(s, i, o){
     o = o || {};
-    const color = s.color || PALETTE[0].hex;
+    const color = safeColor(s.color);
     const acts = o.inSpace
       ? '<button data-act="unspace" class="d" title="Quitar del espacio">✕</button><button class="drag-handle" type="button" title="Arrastra para cambiar el orden" aria-label="Cambiar el orden">' + HANDLE_SVG + '</button>'
       : '<button data-act="fav" class="fav' + (s.fav ? ' on' : '') + '" title="' + (s.fav ? 'Quitar de favoritas' : 'Marcar como favorita') + '">' + (s.fav ? '★' : '☆') + '</button><button data-act="space" title="Agregar a un espacio temporal">⏱</button><button data-act="move" title="Mover a otra carpeta">📁</button><button data-act="del" class="d" title="Eliminar">✕</button>';
@@ -1469,18 +1486,18 @@ service cloud.firestore {
     return '<div class="card song-card"' + (o.inSpace ? '' : ' draggable="true"') + ' data-id="' + attr(s.id) + '" style="--i:' + Math.min(i, 14) +
       ';--c:' + color + ';color:' + color + ';border-color:' + hexToRgba(color, 0.35) + ';">' +
       '<span class="dot" style="background:' + color + ';"></span><div class="glow" style="background:' + color + ';"></div>' +
-      '<div class="txt"><div class="t">' + (o.num ? '<span class="ord">' + o.num + '</span>' : "") + (s.fav ? '<span class="star" aria-label="Favorita">★</span>' : "") + escapeHtml(s.title) + '</div>' +
+      '<div class="txt" data-nt><div class="t">' + (o.num ? '<span class="ord">' + o.num + '</span>' : "") + (s.fav ? '<span class="star" aria-label="Favorita">★</span>' : "") + escapeHtml(s.title) + '</div>' +
       '<div class="a">' + escapeHtml(artistLabel(s.artist)) + '</div>' + sub + '</div>' +
       '<div class="card-actions">' + acts + '</div></div>';
   }
   function folderCardHtml(f, i){
-    const color = f.color || PALETTE[0].hex;
+    const color = safeColor(f.color);
     const nSub = childFolders(f.id).length, nSongs = countSongsRec(f.id);
     const meta = (nSub ? nSub + (nSub === 1 ? " carpeta · " : " carpetas · ") : "") + nSongs + (nSongs === 1 ? " canción" : " canciones");
     return '<div class="card folder-card" draggable="true" data-folder="' + attr(f.id) + '" style="--i:' + Math.min(i, 14) +
       ';--c:' + color + ';color:' + color + ';border-color:' + hexToRgba(color, 0.32) + ';">' +
       '<span class="fico">' + FOLDER_SVG + '</span><div class="glow" style="background:' + color + ';"></div>' +
-      '<div class="txt"><div class="t">' + escapeHtml(f.name) + '</div><div class="a">' + meta + '</div></div>' +
+      '<div class="txt"><div class="t" data-nt>' + escapeHtml(f.name) + '</div><div class="a">' + meta + '</div></div>' +
       '<div class="card-actions"><button data-act="rename" title="Cambiar nombre">✎</button>' +
       '<button data-act="move" title="Mover a otra carpeta">📁</button>' +
       '<button data-act="del" class="d" title="Eliminar carpeta">✕</button></div></div>';
@@ -1491,7 +1508,7 @@ service cloud.firestore {
     const chips = SPACE_OPTIONS.filter(o => o.h <= 336).map(o =>
       '<button class="mini" data-ext="' + o.h + '">+ ' + o.label + '</button>').join("");
     return '<div class="space-head">' +
-      '<div class="sh-top"><div><div class="sh-title">⏱ ' + escapeHtml(sp.name) + '</div>' +
+      '<div class="sh-top"><div><div class="sh-title" data-nt>⏱ ' + escapeHtml(sp.name) + '</div>' +
       '<div class="sh-sub">Vence en <strong>' + fmtLeft(left) + '</strong> · ' + fmtDate(sp.expiresAt).replace(/\.$/, "") +
       '. Al vencer solo se quita el espacio; las canciones se quedan en tu cuaderno.<br>Se tocan en este orden: arrastra <b>≡</b> para cambiarlo.</div></div>' +
       '<div class="sh-actions"><button class="glass-btn primary" data-sact="share">⇪ Compartir</button><button class="glass-btn" data-sact="add">+ Agregar canciones</button>' +
@@ -1653,6 +1670,7 @@ service cloud.firestore {
     stopAutoScroll();
     activeId = null;
     songCtx = null;
+    liveCapo = null;
     el.songScreen.style.display = "none";
     el.homeScreen.style.display = "flex";
     document.body.classList.remove("song-open");
@@ -1764,7 +1782,7 @@ service cloud.firestore {
     return true;
   }
   // Con capo, las formas de los acordes bajan tantos semitonos como trastes; el tono real (keyLabel) no cambia.
-  const capoOf = s => liveCapo !== null ? liveCapo : Math.max(0, Math.min(11, (s && s.capo) || 0));
+  const capoOf = s => (liveCapo !== null && s && s.id === activeId) ? liveCapo : Math.max(0, Math.min(11, (s && s.capo) || 0));
   function paintSongBody(song){
     const capo = capoOf(song);
     el.keyLabel.textContent = shiftKeyLabel(song.key, semitoneShift) || "—";
@@ -1785,12 +1803,13 @@ service cloud.firestore {
     const toks = []; const re = /\[([^\]]+)\]/g; let m;
     while((m = re.exec(song.body || ""))) toks.push(normChord(m[1]));
     if(toks.length < 3) return null;
-    const hard = (c) => { let n = 0; toks.forEach(t => { const sh = transposeChord(t, (song.semi || 0) - c).split("/")[0]; if(!EASY_CH.test(sh)) n++; }); return n; };
+    const semi = (song && song.id === activeId) ? semitoneShift : (song.semi || 0);
+    const hard = (c) => { let n = 0; toks.forEach(t => { const sh = transposeChord(t, semi - c).split("/")[0]; if(!EASY_CH.test(sh)) n++; }); return n; };
     const cur = capoOf(song), curHard = hard(cur);
     let best = cur, bh = curHard;
     for(let c = 0; c <= 7; c++){ const h = hard(c); if(h < bh || (h === bh && c < best && best !== cur)){ best = c; bh = h; } }
     if(best === cur || bh >= curHard) return null;
-    const uniq = [...new Set(toks.map(t => toNotation(transposeChord(t, (song.semi || 0) - best)).split("/")[0]))].slice(0, 6);
+    const uniq = [...new Set(toks.map(t => toNotation(transposeChord(t, semi - best)).split("/")[0]))].slice(0, 6);
     return { capo:best, shapes:uniq, hard:bh, was:curHard };
   }
   function paintCapoTip(song){
@@ -1923,7 +1942,7 @@ service cloud.firestore {
         childFolders(pid).forEach(f => {
           const dis = exclude.includes(f.id);
           html += '<button class="pick-item' + (cur === f.id ? " cur" : "") + '"' + (dis ? " disabled" : "") +
-            ' data-pick="' + attr(f.id) + '" style="padding-left:' + (14 + depth*20) + 'px"><span style="color:' + (f.color || "#fff") + '">▸</span> ' +
+            ' data-pick="' + attr(f.id) + '" style="padding-left:' + (14 + depth*20) + 'px"><span style="color:' + safeColor(f.color, "#ffffff") + '">▸</span> ' +
             escapeHtml(f.name) + '</button>';
           if(!dis) walk(f.id, depth + 1);
         });
@@ -2857,9 +2876,14 @@ service cloud.firestore {
     if(tg.length) data.tags = tg;
     if(editingId){
       const idx = songs.findIndex(s => s.id === editingId);
-      if(!data.tags) delete songs[idx].tags;
-      histPush(songs[idx], data);
-      songs[idx] = Object.assign(songs[idx], data);
+      if(idx === -1){
+        const folderId = (loc.type === "folder" && !el.searchInput.value.trim()) ? loc.id : null;
+        songs.unshift(Object.assign({ id: editingId, folderId }, data));
+      } else {
+        if(!data.tags) delete songs[idx].tags;
+        histPush(songs[idx], data);
+        songs[idx] = Object.assign(songs[idx], data);
+      }
       persist();
       closeModal();
       if(activeId === editingId) openSong(editingId);
@@ -2907,8 +2931,8 @@ service cloud.firestore {
             <div class="d">${daysLeft(s.trashedAt)} día(s) antes de borrarse para siempre</div>
           </div>
           <div class="btns">
-            <button data-restore="${s.id}">Restaurar</button>
-            <button class="del" data-purge="${s.id}">Eliminar ya</button>
+            <button data-restore="${attr(s.id)}">Restaurar</button>
+            <button class="del" data-purge="${attr(s.id)}">Eliminar ya</button>
           </div>
         </div>
       `).join("");
@@ -2973,9 +2997,22 @@ service cloud.firestore {
           const parsed = JSON.parse(text);
           const inc = Array.isArray(parsed) ? { songs: parsed } : parsed;
           if(!inc || !Array.isArray(inc.songs)) throw new Error("formato inválido");
-          (inc.folders || []).forEach(x => { if(x && x.id && x.name) put("f", folders, x); });
-          inc.songs.forEach(x => { if(x && x.id && x.title){ put("s", songs, x); n++; } });
-          (inc.spaces || []).forEach(sp => { if(sp && sp.id && sp.expiresAt) put("e", spaces, sp); });
+          (inc.folders || []).forEach(x => {
+            if(x && typeof x.id === "string" && x.id && typeof x.name === "string" && x.name){
+              x.color = safeColor(x.color);
+              put("f", folders, x);
+            }
+          });
+          inc.songs.forEach(x => {
+            if(x && typeof x.id === "string" && x.id && typeof x.title === "string" && x.title){
+              x.color = safeColor(x.color);
+              if(x.body != null) x.body = String(x.body);
+              if(x.artist != null) x.artist = String(x.artist);
+              if(x.key != null) x.key = String(x.key);
+              put("s", songs, x); n++;
+            }
+          });
+          (inc.spaces || []).forEach(sp => { if(sp && typeof sp.id === "string" && sp.id && sp.expiresAt) put("e", spaces, sp); });
         } else {
           const song = songFromText(f.name, text);
           if(song){ song.updatedAt = now; songs.unshift(song); n++; } else bad++;
@@ -2984,7 +3021,7 @@ service cloud.firestore {
     }
     if(revived.size) tombs = tombs.filter(t => !revived.has(t.k + ":" + t.id));
     if(n){ persist(); goHome(); }
-    if(!n) alert("No se pudo importar. Sirven los respaldos .json de Sonarium y los archivos de texto o ChordPro (.cho, .crd, .pro, .txt).");
+    if(!n) await askDialog({ title:"Importar canciones", text:"No se pudo importar. Sirven los respaldos .json de Sonarium y los archivos de texto o ChordPro (.cho, .crd, .pro, .txt).", ok:"Entendido" });
     else {
       const nbLbl = activeNbLabel();
       toast("Se importaron " + n + (n === 1 ? " canción" : " canciones") + (nbLbl ? " en «" + nbLbl + "»" : "") + (bad ? " · " + bad + " no se pudieron leer" : ""));
@@ -3290,6 +3327,7 @@ service cloud.firestore {
   el.songRender.addEventListener("click", e => {
     const t = e.target.closest(".chord-tag");
     if(!t || !t.dataset.ch || document.body.classList.contains("stage")) return;
+    e.stopPropagation();
     if(!chordPop.hidden && cpState.name === t.dataset.ch && t.classList.contains("sel")){ closeChordPop(); return; }
     document.querySelectorAll(".chord-tag.sel").forEach(n => n.classList.remove("sel"));
     t.classList.add("sel"); cpState.name = t.dataset.ch; cpState.idx = 0;
@@ -3864,6 +3902,11 @@ service cloud.firestore {
       const total = doc.numPages;
       let a = Math.max(1, parseInt(pdfEl.from.value, 10) || 1);
       let b = Math.min(total, parseInt(pdfEl.to.value, 10) || a);
+      if(a > b){
+        pdfEl.status.textContent = "El rango de páginas no es válido (la página inicial es mayor que la final).";
+        pdfEl.read.disabled = false;
+        return;
+      }
       if(b - a > 60){ b = a + 60; }
       for(let p = a; p <= b; p++){
         pdfEl.status.textContent = "Leyendo página " + p + " de " + b + " (el PDF tiene " + total + ")…";
@@ -3892,7 +3935,7 @@ service cloud.firestore {
           <span style="font-size:12px;color:var(--ink-faint);white-space:nowrap;">pág. ${c.page}</span>
           <input type="text" data-pdftitle="${i}" value="${escapeHtml(c.title).replace(/"/g,"&quot;")}" placeholder="Título"
             style="flex:1;background:rgba(255,255,255,.05);border:1px solid var(--glass-border);border-radius:10px;padding:8px 10px;color:var(--ink);font-size:14px;">
-          <input type="text" data-pdfkey="${i}" value="${escapeHtml(c.key)}" placeholder="Tono"
+          <input type="text" data-pdfkey="${i}" value="${attr(c.key)}" placeholder="Tono"
             style="width:64px;background:rgba(255,255,255,.05);border:1px solid var(--glass-border);border-radius:10px;padding:8px 10px;color:var(--ink);font-size:14px;">
         </div>
         ${titleExists(c.title) ? '<div style="font-size:12px;color:var(--amber);">Ya tienes una canción con este título; si la guardas quedará repetida.</div>' : ""}
@@ -3945,6 +3988,7 @@ service cloud.firestore {
   if(_importVeil) _importVeil.addEventListener("click", (e) => { if(e.target === _importVeil) closeImportModal(); });
   document.getElementById("closePdf").addEventListener("click", closePdfModal);
   document.getElementById("cancelPdf").addEventListener("click", closePdfModal);
+  pdfEl.veil.addEventListener("click", (e) => { if(e.target === pdfEl.veil) closePdfModal(); });
   pdfEl.read.addEventListener("click", readPdfRange);
   pdfEl.save.addEventListener("click", savePdfSelection);
 
@@ -4107,6 +4151,7 @@ service cloud.firestore {
   document.getElementById("spSongsSave").addEventListener("click", saveSpaceSongs);
   document.getElementById("spSongsCancel").addEventListener("click", () => document.getElementById("spaceSongsVeil").classList.remove("open"));
   document.getElementById("spSongsClose").addEventListener("click", () => document.getElementById("spaceSongsVeil").classList.remove("open"));
+  document.getElementById("spaceSongsVeil").addEventListener("click", (e) => { if(e.target.id === "spaceSongsVeil") e.target.classList.remove("open"); });
   document.getElementById("songSpacesList").addEventListener("change", (e) => {
     const id = e.target.getAttribute("data-ss");
     if(!id) return;
@@ -4120,6 +4165,7 @@ service cloud.firestore {
   document.getElementById("songSpacesNew").addEventListener("click", () => openSpaceModal([spSong.id]));
   document.getElementById("songSpacesDone").addEventListener("click", () => document.getElementById("songSpacesVeil").classList.remove("open"));
   document.getElementById("songSpacesClose").addEventListener("click", () => document.getElementById("songSpacesVeil").classList.remove("open"));
+  document.getElementById("songSpacesVeil").addEventListener("click", (e) => { if(e.target.id === "songSpacesVeil") e.target.classList.remove("open"); });
   /* cuenta */
   document.getElementById("accClose").addEventListener("click", closeAccount);
   document.getElementById("accDone").addEventListener("click", closeAccount);
@@ -4242,12 +4288,15 @@ service cloud.firestore {
     }
     const purgeBtn = e.target.closest("[data-purge]");
     if(purgeBtn){
-      if(confirm("Esto borrará la canción para siempre. ¿Continuar?")){
-        songs = songs.filter(x => x.id !== purgeBtn.getAttribute("data-purge"));
+      const pid = purgeBtn.getAttribute("data-purge");
+      askDialog({ title:"Eliminar para siempre", text:"¿Eliminar esta canción para siempre? No se puede deshacer.", ok:"Eliminar ya", danger:true }).then(ok => {
+        if(!ok) return;
+        songs = songs.filter(x => x.id !== pid);
+        spaces.forEach(sp => { if(Array.isArray(sp.songIds)) sp.songIds = sp.songIds.filter(id => id !== pid); });
         persist();
         renderTrash();
         renderHome();
-      }
+      });
     }
   });
 
@@ -4475,11 +4524,25 @@ service cloud.firestore {
       if(dlgEl && dlgEl.classList.contains("open")){ closeDialog(null); e.preventDefault(); return; }
       const mvEl = document.getElementById("nbMoveVeil");
       if(mvEl && mvEl.classList.contains("open")) return;
-      closeModal(); closeConfirm(); closeTrash(); closePdfModal(); closeAccount(); closeSpaceModal();
-      closeDialog(null); closePick(undefined); closeMore();
-      if(tour.on) endTour();
-      document.getElementById("spaceSongsVeil").classList.remove("open");
-      document.getElementById("songSpacesVeil").classList.remove("open");
+      if(tour.on){ endTour(); e.preventDefault(); return; }
+      const openVeils = [...document.querySelectorAll(".modal-veil.open")];
+      if(openVeils.length){
+        const top = openVeils.sort((a, b) => (parseInt(getComputedStyle(a).zIndex, 10) || 50) - (parseInt(getComputedStyle(b).zIndex, 10) || 50)).pop();
+        const id = top.id;
+        if(id === "histVeil" || id === "backupVeil" || id === "libVeil" || id === "shareVeil" || id === "printVeil" || id === "spaceSongsVeil" || id === "songSpacesVeil" || id === "importVeil" || id === "a11yVeil"){
+          top.classList.remove("open");
+        } else if(id === "toolsVeil") closeTools();
+        else if(id === "modalVeil") closeModal();
+        else if(id === "confirmVeil") closeConfirm();
+        else if(id === "trashVeil") closeTrash();
+        else if(id === "pdfVeil") closePdfModal();
+        else if(id === "accountVeil") closeAccount();
+        else if(id === "spaceVeil") closeSpaceModal();
+        else if(id === "pickVeil") closePick(undefined);
+        else if(id === "moreVeil") closeMore();
+        else return;
+        e.preventDefault();
+      }
     }
   });
 
@@ -4574,7 +4637,7 @@ service cloud.firestore {
     const k = e.key, ctrlK = (e.ctrlKey || e.metaKey) && (k === "k" || k === "K");
     if(!ctrlK && (e.ctrlKey || e.metaKey)) return;
     if(typing && !ctrlK) return;
-    if(document.querySelector(".modal-veil.open")) return;
+    if(document.querySelector(".modal-veil.open") || (typeof tour !== "undefined" && tour.on)) return;
     const songOpen = el.songScreen.style.display !== "none" && document.body.classList.contains("song-open");
     if(ctrlK || k === "/"){
       if(songOpen) return;
@@ -4582,8 +4645,8 @@ service cloud.firestore {
       if(q){ e.preventDefault(); q.focus(); q.select(); }
       return;
     }
-    if(!songOpen) return;
-    if((k === "PageDown" || k === "PageUp" || k === "ArrowDown" || k === "ArrowUp") && !(typeof stage !== "undefined" && stage.on)){
+    if(!songOpen || (typeof stage !== "undefined" && stage.on)) return;
+    if(k === "PageDown" || k === "PageUp" || k === "ArrowDown" || k === "ArrowUp"){
       // pedales Bluetooth y teclados: avanzan o retroceden casi una pantalla de letra
       const area = el.lyricsArea; if(!area) return;
       e.preventDefault();
@@ -4734,6 +4797,8 @@ service cloud.firestore {
     $t("shareTitle").textContent = "Compartir «" + sp.name + "»";
     $t("shareVeil").classList.add("open");
     $t("shareLinkWarn").hidden = true;
+    const copyBtn = $t("shareLinkCopy"), sendBtn = $t("shareLinkSend");
+    copyBtn.disabled = true; sendBtn.disabled = true; copyBtn.textContent = "Generando enlace…";
     try{
       const packed = await packShare(sp);
       share.link = baseUrl() + "#e=" + packed;
@@ -4747,8 +4812,14 @@ service cloud.firestore {
           if(share.id === id) share.link = baseUrl() + "#c=" + code;
         }
       }catch(e){ console.warn("enlace corto no disponible", e); }
-      if(share.link.length > 7500){ const w = $t("shareLinkWarn"); w.hidden = false; w.textContent = "El enlace es largo (" + Math.round(share.link.length / 1000) + " mil caracteres). Algunas apps lo cortan: si pasa, mejor usa el PDF o la lista."; }
-    }catch(e){ $t("shareLinkWarn").hidden = false; $t("shareLinkWarn").textContent = "No se pudo crear el enlace en este navegador."; }
+      if(share.id === id){
+        copyBtn.disabled = false; sendBtn.disabled = false; copyBtn.textContent = "Copiar enlace";
+        if(share.link.length > 7500){ const w = $t("shareLinkWarn"); w.hidden = false; w.textContent = "El enlace es largo (" + Math.round(share.link.length / 1000) + " mil caracteres). Algunas apps lo cortan: si pasa, mejor usa el PDF o la lista."; }
+      }
+    }catch(e){
+      copyBtn.disabled = false; sendBtn.disabled = false; copyBtn.textContent = "Copiar enlace";
+      $t("shareLinkWarn").hidden = false; $t("shareLinkWarn").textContent = "No se pudo crear el enlace en este navegador.";
+    }
   }
   function copyText(t, okMsg){
     const done = () => toast(okMsg);
@@ -4788,16 +4859,16 @@ service cloud.firestore {
   async function receiveShared(){
     const m = /^#([ecn])=([A-Za-z0-9_-]+)$/.exec(location.hash || "");
     if(!m) return;
-    history.replaceState(null, "", baseUrl());
     let data, packed = m[2];
     if(m[1] === "c" || m[1] === "n"){
       try{
         await fbLoad();
         const { doc, getDoc } = cloud.fs, snap = await getDoc(doc(cloud.db, "compartidos", m[2]));
-        if(!snap.exists()){ toast("Ese enlace ya no existe o está mal escrito"); return; }
+        if(!snap.exists()){ history.replaceState(null, "", baseUrl()); toast("Ese enlace ya no existe o está mal escrito"); return; }
         packed = snap.data().datos;
       }catch(e){ toast(navigator.onLine ? "No pude abrir el enlace" : "Necesitas internet para abrir este enlace"); return; }
     }
+    history.replaceState(null, "", baseUrl());
     try{ data = await unpackShare(packed); }catch(e){ toast("El enlace no es válido o está incompleto"); return; }
     if(data && data.v === 2 && data.k === "nb"){ await receiveNotebook(data); return; }
     if(!data || data.v !== 1 || !Array.isArray(data.s) || !data.s.length){ toast("El enlace no trae canciones"); return; }
@@ -4970,7 +5041,7 @@ service cloud.firestore {
   }
   function closeTools(){ $t("toolsVeil").classList.remove("open"); tunerStop(); refStop(); }
   function toolsTab(t){
-    document.querySelectorAll(".tt").forEach(b => b.classList.toggle("on", b.dataset.tt === t));
+    document.querySelectorAll(".tt").forEach(b => { const on = b.dataset.tt === t; b.classList.toggle("on", on); b.setAttribute("aria-selected", String(on)); });
     $t("tpMetro").classList.toggle("on", t === "metro"); $t("tpTuner").classList.toggle("on", t === "tuner"); $t("tpRef").classList.toggle("on", t === "ref");
     if(t !== "tuner") tunerStop(); if(t !== "ref") refStop();
   }
@@ -4982,7 +5053,7 @@ service cloud.firestore {
   $t("mobileTools").addEventListener("click", () => openTools("metro"));
 
   /* metrónomo (programado con el reloj de audio: no se desfasa) */
-  const metro = { on:false, bpm:100, beats:4, beat:0, next:0, timer:0, taps:[] };
+  const metro = { on:false, bpm:100, beats:4, beat:0, next:0, timer:0, taps:[], uiTimers:[] };
   function buildDots(){
     $t("metroDots").innerHTML = Array.from({ length: metro.beats }, (_, i) => '<i class="' + (i === 0 ? "acc" : "") + '"></i>').join("");
   }
@@ -5002,10 +5073,12 @@ service cloud.firestore {
     while(metro.next < ac.currentTime + 0.12){
       const idx = metro.beat % metro.beats, when = metro.next;
       click(when, idx === 0);
-      setTimeout(() => {
+      const tid = setTimeout(() => {
+        if(!metro.on) return;
         const d = $t("metroDots").children; [...d].forEach((x, k) => x.classList.toggle("on", k === idx));
         const pill = $t("metroPill"); pill.classList.remove("tick"); void pill.offsetWidth; pill.classList.add("tick");
       }, Math.max(0, (when - ac.currentTime) * 1000));
+      metro.uiTimers.push(tid);
       metro.next += 60 / metro.bpm * (metro.beats === 6 ? 0.5 : 1);
       metro.beat++;
     }
@@ -5018,6 +5091,7 @@ service cloud.firestore {
   }
   function metroStop(){
     metro.on = false; clearInterval(metro.timer);
+    metro.uiTimers.forEach(clearTimeout); metro.uiTimers = [];
     $t("metroGo").textContent = "▶ Iniciar"; $t("metroPill").hidden = true;
     [...$t("metroDots").children].forEach(x => x.classList.remove("on"));
   }
@@ -5040,7 +5114,7 @@ service cloud.firestore {
     const song = songs.find(s => s.id === activeId); if(!song) return;
     song.bpm = metro.bpm; persist(); toast("Tempo guardado: " + metro.bpm + " BPM");
   });
-  $t("metroPill").addEventListener("click", (e) => { if(e.target.id === "metroPillStop") metroStop(); else openTools("metro"); });
+  $t("metroPill").addEventListener("click", (e) => { if(e.target.closest("#metroPillStop")) metroStop(); else openTools("metro"); });
   buildDots(); setBpm(100);
 
   /* tonos de referencia (afinar de oído) */
@@ -5101,19 +5175,30 @@ service cloud.firestore {
     } else if(performance.now() - tuner.last > 1200){
       tuner.hist = []; $t("tpTuner").classList.remove("ok");
     }
-    tuner.raf = requestAnimationFrame(() => setTimeout(tunerLoop, 45));
+    tuner.raf = requestAnimationFrame(() => { tuner.tm = setTimeout(tunerLoop, 45); });
   }
   async function tunerStart(){
+    if(tuner.starting || tuner.stream) return;
     const ac = audioCtx(); if(!ac){ toast("Tu navegador no permite audio"); return; }
+    tuner.starting = true;
+    let stream;
     try{
-      tuner.stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
-    }catch(e){ toast("No se pudo usar el micrófono (revisa el permiso del navegador)"); return; }
+      stream = await navigator.mediaDevices.getUserMedia({ audio:{ echoCancellation:false, noiseSuppression:false, autoGainControl:false } });
+    }catch(e){ tuner.starting = false; toast("No se pudo usar el micrófono (revisa el permiso del navegador)"); return; }
+    tuner.starting = false;
+    if(!$t("toolsVeil").classList.contains("open") || !$t("tpTuner").classList.contains("on")){
+      stream.getTracks().forEach(t => t.stop());
+      return;
+    }
+    tuner.stream = stream;
     tuner.src = ac.createMediaStreamSource(tuner.stream);
     tuner.an = ac.createAnalyser(); tuner.an.fftSize = 2048; tuner.src.connect(tuner.an);
     $t("tunerGo").textContent = "■ Detener"; $t("tnHz").textContent = "Escuchando…"; tunerLoop();
   }
   function tunerStop(){
     cancelAnimationFrame(tuner.raf);
+    clearTimeout(tuner.tm);
+    tuner.starting = false;
     if(tuner.stream){ tuner.stream.getTracks().forEach(t => t.stop()); tuner.stream = null; }
     if(tuner.src){ try{ tuner.src.disconnect(); }catch(e){} tuner.src = null; }
     tuner.an = null; tuner.hist = [];
@@ -5758,10 +5843,10 @@ service cloud.firestore {
   function nbRender(){
     const list = nbList(), g = nbById("nbGrid");
     let html = list.map((n, i) => {
-      const nm = escapeHtml(n.name);
-      return '<div class="nb-item' + (n.id === nbActive ? " cur" : "") + '" style="--i:' + i + '" data-nbid="' + n.id + '">' +
-        '<button class="nb-bubble" type="button" data-nbopen="' + n.id + '" style="background:' + nbGrad(n.c) + '" aria-label="Abrir ' + nm + '"' + (n.id === nbActive ? ' aria-current="true"' : "") + '>' + nbIcon(n.icon) + '</button>' +
-        '<button class="nb-pen" type="button" data-nbedit="' + n.id + '" aria-label="Editar ' + nm + '" title="Editar">' + NB_PEN + '</button>' +
+      const nm = escapeHtml(n.name), anm = attr(n.name), nid = attr(n.id);
+      return '<div class="nb-item' + (n.id === nbActive ? " cur" : "") + '" style="--i:' + i + '" data-nbid="' + nid + '">' +
+        '<button class="nb-bubble" type="button" data-nbopen="' + nid + '" style="background:' + nbGrad(n.c) + '" aria-label="Abrir ' + anm + '"' + (n.id === nbActive ? ' aria-current="true"' : "") + '>' + nbIcon(n.icon) + '</button>' +
+        '<button class="nb-pen" type="button" data-nbedit="' + nid + '" aria-label="Editar ' + anm + '" title="Editar">' + NB_PEN + '</button>' +
         '<span class="nb-name">' + nm + '</span>' + (n.id === nbActive ? '<span class="nb-open-dot">Abierto</span>' : "") + '</div>';
     }).join("");
     if(list.length < NB_MAX) html += '<div class="nb-item nb-add" style="--i:' + list.length + '"><button class="nb-bubble nb-plus" type="button" data-nbadd="1" aria-label="Nuevo cuaderno" title="Nuevo cuaderno">' + NB_PLUS + '</button><span class="nb-name">Nuevo</span></div>';
@@ -5887,6 +5972,7 @@ service cloud.firestore {
     btn.disabled = true; err.textContent = "Verificando…";
     const ok = await nbCheckPassword(nbById("nbDelPass").value);
     btn.disabled = false;
+    if(!nbById("nbDelVeil").classList.contains("open")) return;
     if(!ok){ err.textContent = "La contraseña no es correcta."; nbById("nbDelPass").focus(); return; }
     err.textContent = "";
     const st = it.id === nbActive ? currentState() : nbReadStored(it.id);

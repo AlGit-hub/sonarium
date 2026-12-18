@@ -359,7 +359,7 @@ html:root[data-theme="light"] .modal.lg-dragging .lg-grabber span{ background:rg
 }
 html:root .modal-head{ border-bottom:1px solid var(--lg-line); background:transparent; }
 html:root .modal-foot{ border-top:1px solid var(--lg-line); background:transparent; }
-html:root .modal-head h3, html:root .modal-body{ color:var(--lg-ink); }
+html:root .modal-head h2, html:root .modal-head h3, html:root .modal-body{ color:var(--lg-ink); }
 html:root .modal input[type=text], html:root .modal input[type=search], html:root .modal input[type=email],
 html:root .modal input[type=password], html:root .modal input[type=number], html:root .modal textarea, html:root .modal select{
   background-color:var(--lg-field);
@@ -640,11 +640,17 @@ html:root .modal-veil.open{
   backdrop-filter:blur(10px) saturate(1.25) !important;
 }
 
-/* Refracción óptica de lente (#lgLens estilo iOS 27): solo escritorio con puntero fino */
+/* Refracción óptica de lente (#lgLens estilo iOS / visionOS): blur primero, refracción después.
+   WebKit/Safari usa siempre el desenfoque limpio sin url(#lgLens) para evitar pérdida de blur o parpadeo. */
 @media (hover:hover) and (pointer:fine){
   html[data-lens="1"]:root :is(.scrollbar-dock, .space-nav, #toast.show){
-    -webkit-backdrop-filter:url(#lgLens) blur(14px) saturate(1.85) !important;
-    backdrop-filter:url(#lgLens) blur(14px) saturate(1.85) !important;
+    -webkit-backdrop-filter:blur(14px) saturate(1.85) !important;
+    backdrop-filter:blur(14px) saturate(1.85) !important;
+  }
+  @supports (backdrop-filter: url(#lgLens)){
+    html[data-lens="1"]:root :is(.scrollbar-dock, .space-nav, #toast.show){
+      backdrop-filter:blur(14px) saturate(1.85) url(#lgLens) !important;
+    }
   }
 }
 
@@ -683,7 +689,19 @@ html:root .modal-veil.open{
   }
 }
 
-/* Contraste alto y modo ligero: prioridad total sobre cualquier desenfoque */
+/* Contraste alto, transparencia reducida y modo ligero: prioridad total sobre cualquier desenfoque */
+html:root[data-contrast="alto"]{
+  --lg-ink:#ffffff;
+  --lg-ink-dim:#eef0fb;
+  --lg-solid:#0b0e24;
+  --lg-line:rgba(255,255,255,.72);
+}
+html:root[data-contrast="alto"][data-theme="light"]{
+  --lg-ink:#000000;
+  --lg-ink-dim:#12162f;
+  --lg-solid:#ffffff;
+  --lg-line:rgba(10,14,40,.75);
+}
 html:root[data-contrast="alto"] body *,
 html:root body.lite *{
   -webkit-backdrop-filter:none !important;
@@ -693,15 +711,31 @@ html:root body.lite .app > .panel.glass{ transform:none !important; }
 html:root[data-contrast="alto"] .glass, html:root[data-contrast="alto"] .modal,
 html:root[data-contrast="alto"] .mobile-dock, html:root[data-contrast="alto"] .scrollbar-dock,
 html:root[data-contrast="alto"] .side-inner, html:root[data-contrast="alto"] #toast,
-html:root[data-contrast="alto"] .chord-pop, html:root[data-contrast="alto"] .space-nav{
+html:root[data-contrast="alto"] .chord-pop, html:root[data-contrast="alto"] .space-nav,
+html:root[data-contrast="alto"] .tour-card{
   background:var(--lg-solid);
   outline:2px solid var(--lg-ink); outline-offset:-2px;
 }
+html:root[data-contrast="alto"] .glass-btn{
+  border:1.5px solid var(--lg-line) !important;
+}
+@media (prefers-reduced-transparency: reduce){
+  html:root body *{
+    -webkit-backdrop-filter:none !important;
+    backdrop-filter:none !important;
+  }
+  html:root .glass, html:root .modal, html:root .mobile-dock, html:root .scrollbar-dock,
+  html:root .side-inner, html:root #toast, html:root .chord-pop, html:root .space-nav,
+  html:root .tour-card{
+    background:var(--lg-solid) !important;
+    box-shadow:inset 0 0 0 1px var(--lg-line), 0 12px 28px -10px rgba(0,0,0,.45);
+  }
+}
 
-/* Animaciones reducidas: sin rebotes ni desplazamientos */
-html:root[data-motion="reduced"] *,
-html:root[data-motion="reduced"] *::before,
-html:root[data-motion="reduced"] *::after{
+/* Animaciones reducidas: sin rebotes ni desplazamientos (preservando fundido suave del splash) */
+html:root[data-motion="reduced"] :not(#splash):not(#splash *),
+html:root[data-motion="reduced"] :not(#splash):not(#splash *)::before,
+html:root[data-motion="reduced"] :not(#splash):not(#splash *)::after{
   animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
 }
 html:root[data-motion="reduced"] body.lg-modal .app > .panel.glass,
@@ -710,9 +744,9 @@ html:root[data-motion="reduced"] .card:hover,
 html:root[data-motion="reduced"] .space-chip:active,
 html:root[data-motion="reduced"] .av-opt:hover{ transform:none !important; }
 @media (prefers-reduced-motion: reduce){
-  html:root:not([data-motion="full"]) *,
-  html:root:not([data-motion="full"]) *::before,
-  html:root:not([data-motion="full"]) *::after{
+  html:root:not([data-motion="full"]) :not(#splash):not(#splash *),
+  html:root:not([data-motion="full"]) :not(#splash):not(#splash *)::before,
+  html:root:not([data-motion="full"]) :not(#splash):not(#splash *)::after{
     animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important;
   }
   html:root:not([data-motion="full"]) body.lg-modal .app > .panel.glass,
@@ -789,7 +823,7 @@ html:root #splash .brand-name{
   font-optical-sizing:auto;
   letter-spacing:.16em;
 }
-html:root :is(.modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, .nb-brand){
+html:root :is(.modal-head h2, .modal-head h3, .card .t, .tour-card h4, .sh-title, .start-card h2, .nb-brand){
   font-family:var(--font-display);
   font-variation-settings:"opsz" 24, "SOFT" 100, "WONK" 1;
   font-optical-sizing:auto;
@@ -859,9 +893,13 @@ html:root body.no-chords .song-line{
   line-height:1.72;
   letter-spacing:-.005em;
 }
-html:root #projVeil .pj-txt,
+html:root #projVeil .pj-text,
 html:root body.stage .song-line{
   text-wrap:balance;
+}
+@media print{
+  html:root .lg-bg{ display:none !important; }
+  html:root :is(.sec-label, .section-title)::after{ display:none !important; }
 }
 
 /* ═════════ Cierre sin congelamiento: no se pinta lo que está fuera de pantalla ═════════ */
@@ -1369,6 +1407,10 @@ html:root .tuner-meter i{
     position:relative;
     overflow:hidden;
   }
+  html:root .song-grid .card:not(.add-card) > *{
+    position:relative;
+    z-index:2;
+  }
   html:root .song-grid .card:not(.add-card)::after{
     content:"";
     position:absolute;
@@ -1381,7 +1423,7 @@ html:root .tuner-meter i{
     transition:opacity .28s ease;
   }
   html:root[data-theme="light"] .song-grid .card:not(.add-card)::after{
-    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.55), transparent 62%);
+    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.38), transparent 62%);
   }
   html:root .song-grid .card:not(.add-card).lg-lit::after{ opacity:1; }
 
@@ -1597,6 +1639,9 @@ html:root .capo-tip{
   line-height:1.3;
   max-width:520px;
 }
+html:root .capo-tip[hidden]{
+  display:none !important;
+}
 html:root .capo-tip .lg-ic{
   margin-top:1px;
   color:var(--accent);
@@ -1635,7 +1680,7 @@ html:root .capo-tip .lg-ic svg .d{
     gap:7px;
   }
   html:root #songScreen .lyrics-area{
-    padding:14px 28px 120px;
+    padding:14px 28px 28px;
   }
 }
 
@@ -1671,10 +1716,21 @@ html:root[data-theme="light"] .acc-av{
   html:root .av-opt:hover{ transform:translate3d(0,-2px,0) scale(1.07); }
 }
 
-/* Organización compacta y ergonómica en celular y tablet */
+/* Organización compacta y ergonómica en celular y tablet (con soporte safe-area iOS) */
 @media (max-width:900px){
   html:root .app{
-    padding:6px;
+    padding:max(6px, env(safe-area-inset-top, 0px)) max(6px, env(safe-area-inset-right, 0px)) max(6px, env(safe-area-inset-bottom, 0px)) max(6px, env(safe-area-inset-left, 0px));
+  }
+  html:root .mobile-dock,
+  html:root .scrollbar-dock{
+    bottom:calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  html:root .space-nav{
+    bottom:calc(68px + env(safe-area-inset-bottom, 0px));
+  }
+  html:root #toast{
+    bottom:calc(82px + env(safe-area-inset-bottom, 0px));
+    z-index:320;
   }
   html:root .home-header{
     padding:10px 14px 4px;
@@ -1726,6 +1782,8 @@ html:root[data-theme="light"] .acc-av{
     gap:5px;
   }
   html:root .home-toolbar{
+    display:flex;
+    flex-wrap:wrap;
     padding:4px 14px 2px;
     gap:6px;
   }
@@ -1745,7 +1803,7 @@ html:root[data-theme="light"] .acc-av{
   html:root .home-toolbar .sort-sel{
     flex:1.15 1 0;
     min-width:0;
-    height:34px;
+    height:38px;
     padding:0 28px 0 12px;
     font-size:12.5px;
   }
@@ -1753,7 +1811,7 @@ html:root[data-theme="light"] .acc-av{
   html:root .home-toolbar #newSpaceBtn{
     flex:1 1 0;
     min-width:0;
-    height:34px;
+    height:38px;
     padding:0 10px;
     gap:6px;
     font-size:12.5px;
@@ -1799,9 +1857,15 @@ html:root[data-theme="light"] .acc-av{
     gap:4px;
   }
   html:root .song-grid:not(.list) .card .card-actions button{
-    width:26px;
-    height:26px;
+    position:relative;
+    width:30px;
+    height:30px;
     font-size:12px;
+  }
+  html:root .song-grid:not(.list) .card .card-actions button::after{
+    content:"";
+    position:absolute;
+    inset:-6px;
   }
   html:root .song-grid:not(.list) .folder-card{
     padding:44px 12px 12px;
@@ -1852,13 +1916,13 @@ html:root[data-theme="light"] .acc-av{
   html:root #songScreen .topbar .size-pill,
   html:root #songScreen .topbar .key-pill{
     padding:2px 3px;
-    height:34px;
+    height:38px;
   }
   html:root #songScreen .topbar .size-pill button,
   html:root #songScreen .topbar .key-pill button{
-    width:26px;
-    height:26px;
-    font-size:13px;
+    width:32px;
+    height:32px;
+    font-size:13.5px;
   }
   html:root #songScreen .topbar .key-pill .k{
     min-width:30px;
@@ -1882,7 +1946,7 @@ html:root[data-theme="light"] .acc-av{
 }
 
 @media (max-width:420px){
-  html:root .app{ padding:4px; }
+  html:root .app{ padding:max(4px, env(safe-area-inset-top, 0px)) max(4px, env(safe-area-inset-right, 0px)) max(4px, env(safe-area-inset-bottom, 0px)) max(4px, env(safe-area-inset-left, 0px)); }
   html:root .home-header .greet h1{ font-size:19px; }
   html:root .song-grid{ padding:8px 10px 88px; gap:8px; }
   html:root .song-grid:not(.list) .card{ min-height:106px; padding:42px 10px 10px; }
@@ -1896,7 +1960,7 @@ html:root[data-theme="light"] .acc-av{
   html:root .home-header .greet{ flex-wrap:nowrap; gap:8px; }
   html:root .greet-row{ flex:0 1 auto; width:auto; gap:8px; }
   html:root .home-header .greet h1{ font-size:18px; white-space:nowrap; }
-  html:root .home-toolbar{ flex-wrap:nowrap; padding:4px 14px 2px; gap:6px; }
+  html:root .home-toolbar{ display:flex; flex-wrap:nowrap; padding:4px 14px 2px; gap:6px; }
   html:root .home-toolbar input#searchInput{ flex:2 1 180px; width:auto; padding:6px 12px 6px 34px; font-size:13px; }
   html:root .home-toolbar .sort-sel{ flex:0 0 auto; width:auto; height:32px; }
   html:root .home-toolbar #newFolderBtn,

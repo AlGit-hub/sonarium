@@ -66,6 +66,8 @@
 
   function setup(g) {
     if (g.__lg && g.querySelector(":scope > .lg-thumb")) { place(g); return; }
+    if (g.__lgMo) { try { g.__lgMo.disconnect(); } catch (e) {} }
+    if (g.__lgRo) { try { g.__lgRo.disconnect(); } catch (e) {} }
     g.__lg = true;
     var thumb = document.createElement("span");
     thumb.className = "lg-thumb";
@@ -75,7 +77,12 @@
     place(g, true);
     var mo = new MutationObserver(function () { place(g); });
     mo.observe(g, { attributes: true, attributeFilter: ["class"], subtree: true, childList: true });
-    if (window.ResizeObserver) new ResizeObserver(function () { place(g, true); }).observe(g);
+    g.__lgMo = mo;
+    if (window.ResizeObserver) {
+      var ro = new ResizeObserver(function () { place(g, true); });
+      ro.observe(g);
+      g.__lgRo = ro;
+    }
   }
 
   function scan(root) {
@@ -182,11 +189,21 @@
     "⋯":"more","▾":"chevDown","🔑":"key","🛟":"lifebuoy","📚":"books","💡":"bulb"};
   var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, .so-t, #readHandle, .theme-row button, .fkey-btn, #capoTip, " +
             ".pick-item[id^='mobile'], .pick-item[data-pick=''], .nb-pick-batch, .fchip[data-ffav], .modal-head h3, #stageBar button, .pj-ctl button, .tab, .lt, .mobile-dock button, .card-actions button";
-  var IGNORE = ".lyrics-area, .lg-ic, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
+  var IGNORE = ".lyrics-area, .lg-ic, .lg-xfade-clone, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
   var KEYS = Object.keys(CTRL).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp("^\\s*(" + KEYS.join("|") + ")\\uFE0F?[\\s\\u00a0]*", "u");
+  var iconizing = false;
+
+  function ensureAriaLabel(el, fallback) {
+    if (!el || el.getAttribute("aria-label") || el.getAttribute("aria-labelledby")) return;
+    if (el.tagName !== "BUTTON" && el.getAttribute("role") !== "button") return;
+    var lbl = el.getAttribute("title") || el.getAttribute("data-label") || fallback;
+    if (lbl && lbl.trim()) el.setAttribute("aria-label", lbl.trim());
+  }
 
   function iconize(el) {
+    iconizing = true;
+    try {
     if (el.id === "mobileA11y") {
       var an = el.firstChild;
       if (an && an.nodeType === 3 && /^\s*Aa[\s\u00a0]+/.test(an.nodeValue)) {
@@ -211,7 +228,7 @@
         sp.setAttribute("aria-hidden", "true");
         sp.innerHTML = '<svg viewBox="0 0 24 24">' + I.plus + "</svg>";
         el.insertBefore(sp, fn);
-        if (r) fn.nodeValue = r; else el.removeChild(fn);
+        if (r) fn.nodeValue = r; else { ensureAriaLabel(el, "+"); el.removeChild(fn); }
         return;
       }
     }
@@ -228,7 +245,10 @@
     span.setAttribute("aria-hidden", "true");
     span.innerHTML = '<svg viewBox="0 0 24 24">' + I[name] + "</svg>";
     el.insertBefore(span, n);
-    if (rest) n.nodeValue = rest; else el.removeChild(n);
+    if (rest) n.nodeValue = rest; else { ensureAriaLabel(el, m[1]); el.removeChild(n); }
+    } finally {
+      iconizing = false;
+    }
   }
 
   function iconizeIn(root) {
@@ -245,6 +265,7 @@
     iconizeIn(document.body);
     var iconQueue = new Set(), needScan = false, raf = 0;
     new MutationObserver(function (recs) {
+      if (iconizing) return;
       for (var i = 0; i < recs.length; i++) {
         var r = recs[i];
         if (r.type === "characterData") {
@@ -257,8 +278,9 @@
           for (var j = 0; j < added.length; j++) {
             var n = added[j];
             if (n.nodeType === 1) {
+              if (n.classList && (n.classList.contains("lg-ic") || n.classList.contains("lg-thumb") || n.classList.contains("lg-grabber") || n.classList.contains("lg-xfade-clone"))) continue;
               iconQueue.add(n);
-              needScan = true;
+              if (n.matches && (n.matches(GROUPS) || n.querySelector && n.querySelector(GROUPS))) needScan = true;
             } else if (n.nodeType === 3 && t.closest && t.closest(SEL)) {
               iconQueue.add(t);
             }
@@ -344,9 +366,10 @@
       ], { duration: 470, easing: sp });
       var dock = document.getElementById("scrollDock");
       if (dock && dock.animate) {
+        var fixedDock = getComputedStyle(dock).position === "fixed";
         dock.animate([
-          { transform: "translate3d(-50%, 18px, 0) scale(.92)", opacity: 0 },
-          { transform: "translate3d(-50%, 0, 0) scale(1)", opacity: 1 }
+          { transform: fixedDock ? "translate3d(-50%, 18px, 0) scale(.92)" : "translate3d(0, 14px, 0) scale(.96)", opacity: 0 },
+          { transform: fixedDock ? "translate3d(-50%, 0, 0) scale(1)" : "none", opacity: 1 }
         ], { duration: 480, easing: sp });
       }
       if (songRender && !songRender.hasAttribute("data-spdir")) {
@@ -396,6 +419,8 @@
     function closeZoom() {
       if (!motionOK() || !songRect) return;
       var c = song.cloneNode(true);
+      c.removeAttribute("id");
+      c.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
       c.setAttribute("aria-hidden", "true");
       c.inert = true;
       c.className += " lg-xfade-clone";
@@ -478,10 +503,23 @@
 
   /* ---- Marca en <body> cuando hay una ventana abierta (activa profundidad iOS 27 y pausa el fondo) ---- */
   function watchModals() {
-    var veils = document.querySelectorAll(".modal-veil");
+    var observed = new WeakSet();
     function sync() { document.body.classList.toggle("lg-modal", !!document.querySelector(".modal-veil.open")); }
     var mo = new MutationObserver(sync);
-    veils.forEach(function (v) { mo.observe(v, { attributes: true, attributeFilter: ["class"] }); });
+    function hook(v) {
+      if (!v || !v.classList || !v.classList.contains("modal-veil") || observed.has(v)) return;
+      observed.add(v);
+      mo.observe(v, { attributes: true, attributeFilter: ["class"] });
+    }
+    document.querySelectorAll(".modal-veil").forEach(hook);
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        r.addedNodes.forEach(function (n) {
+          if (n.nodeType !== 1) return;
+          if (n.classList && n.classList.contains("modal-veil")) { hook(n); sync(); }
+        });
+      });
+    }).observe(document.body, { childList: true });
     sync();
   }
 
@@ -501,6 +539,13 @@
       });
     }
     addGrabbers();
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        r.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1 && n.classList && n.classList.contains("modal-veil")) addGrabbers();
+        });
+      });
+    }).observe(document.body, { childList: true });
 
     var HEAD_ONLY = { modalVeil: 1, nbDelVeil: 1, accountVeil: 1, pdfVeil: 1, spaceVeil: 1 };
     var NO_DRAG_SEL = 'input, textarea, select, [contenteditable="true"], .gd-chips, .swatches, .dur-row, .a11y-seg, .tools-tabs, .lib-tabs, .tabs, .av-grid';
@@ -598,16 +643,17 @@
         x0: t.clientX, y0: t.clientY, yLock: t.clientY,
         lastY: t.clientY, lastT: now, vy: 0, curY: 0, locked: false
       };
+      document.addEventListener("touchmove", onTouchMove, { passive: false });
     }, { passive: true });
 
-    document.addEventListener("touchmove", function (e) {
+    function onTouchMove(e) {
       if (!st || e.touches.length !== 1) return;
       var t = e.touches[0];
       var dx = t.clientX - st.x0, dy = t.clientY - st.y0;
 
       if (!st.locked) {
-        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { st = null; return; }
-        if (!st.fromHead && dy < -6) { st = null; return; }
+        if (Math.abs(dx) > 10 && Math.abs(dx) > Math.abs(dy)) { st = null; document.removeEventListener("touchmove", onTouchMove); return; }
+        if (!st.fromHead && dy < -6) { st = null; document.removeEventListener("touchmove", onTouchMove); return; }
         if (dy > 10 && dy > Math.abs(dx) * 1.4) {
           st.locked = true;
           st.yLock = t.clientY;
@@ -644,9 +690,10 @@
       } else {
         st.veil.style.opacity = "";
       }
-    }, { passive: false });
+    }
 
     function finishTouch(cancelled) {
+      document.removeEventListener("touchmove", onTouchMove);
       if (!st) return;
       var cur = st; st = null;
       if (!cur.locked) return;
@@ -757,7 +804,20 @@
     });
 
     var mo = new MutationObserver(sync);
-    [].forEach.call(document.querySelectorAll(".modal-veil"), function (v) { mo.observe(v, { attributes: true, attributeFilter: ["class"] }); });
+    var hooked = new WeakSet();
+    function hookVeil(v) {
+      if (!v || !v.classList || !v.classList.contains("modal-veil") || hooked.has(v)) return;
+      hooked.add(v);
+      mo.observe(v, { attributes: true, attributeFilter: ["class"] });
+    }
+    [].forEach.call(document.querySelectorAll(".modal-veil"), hookVeil);
+    new MutationObserver(function (recs) {
+      recs.forEach(function (r) {
+        r.addedNodes.forEach(function (n) {
+          if (n.nodeType === 1 && n.classList && n.classList.contains("modal-veil")) { hookVeil(n); sync(); }
+        });
+      });
+    }).observe(document.body, { childList: true });
     mo.observe(song, { attributes: true, attributeFilter: ["style"] });
     if (crumbs) mo.observe(crumbs, { childList: true });
   }
@@ -864,8 +924,12 @@
   /* ---- Brillo especular reactivo al puntero en tarjetas y botones primarios (solo escritorio) ---- */
   function pointerSheen() {
     if (!window.matchMedia || !matchMedia("(hover:hover) and (pointer:fine)").matches) return;
-    var activeEl = null, raf = 0, px = 0, py = 0;
+    var activeEl = null, activeRect = null, raf = 0, px = 0, py = 0;
     var SHEEN_SEL = ".song-grid .card:not(.add-card), .glass-btn.primary";
+
+    function clearLit() {
+      if (activeEl) { activeEl.classList.remove("lg-lit"); activeEl = null; activeRect = null; }
+    }
 
     document.addEventListener("pointermove", function (e) {
       if (e.pointerType !== "mouse" || !motionOK()) return;
@@ -873,6 +937,7 @@
       if (el !== activeEl) {
         if (activeEl) activeEl.classList.remove("lg-lit");
         activeEl = el;
+        activeRect = activeEl ? activeEl.getBoundingClientRect() : null;
         if (activeEl) activeEl.classList.add("lg-lit");
       }
       if (!activeEl) return;
@@ -880,17 +945,17 @@
       if (raf) return;
       raf = requestAnimationFrame(function () {
         raf = 0;
-        if (!activeEl || !activeEl.isConnected) return;
-        var r = activeEl.getBoundingClientRect();
+        if (!activeEl || !activeEl.isConnected) { clearLit(); return; }
+        var r = activeRect || activeEl.getBoundingClientRect();
         if (!r.width || !r.height) return;
         activeEl.style.setProperty("--mx", ((px - r.left) / r.width * 100).toFixed(1) + "%");
         activeEl.style.setProperty("--my", ((py - r.top) / r.height * 100).toFixed(1) + "%");
       });
     }, { passive: true });
 
-    document.addEventListener("pointerleave", function () {
-      if (activeEl) { activeEl.classList.remove("lg-lit"); activeEl = null; }
-    });
+    document.addEventListener("pointerleave", clearLit);
+    window.addEventListener("blur", clearLit);
+    window.addEventListener("scroll", function () { activeRect = null; }, { passive: true, capture: true });
   }
 
   function init() {

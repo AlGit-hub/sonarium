@@ -56,7 +56,7 @@
     "Sonarium guarda copias solas en este dispositivo (varias al día, y una por día las últimas dos semanas). Si algo sale mal, restaura una.":"Sonarium saves backups on this device by itself (several a day, and one a day for the last two weeks). If something goes wrong, restore one.",
     "Guardar una copia ahora":"Save a backup now","Versiones anteriores":"Earlier versions","Más opciones":"More options",
     "🌓 Cambiar tema claro / oscuro":"🌓 Switch light / dark theme","🎼 Metrónomo y afinador":"🎼 Metronome and tuner","📄 Términos y privacidad":"📄 Terms and privacy",
-    "Aa Accesibilidad":"Aa Accessibility","📖 Guía completa de uso":"📖 Full user guide","🌐 Biblioteca compartida ":"🌐 Shared library","🕘 Copias de seguridad":"🕘 Backups",
+    "Aa Accesibilidad":"Aa Accessibility","📖 Guía completa de uso":"📖 Full user guide","🕘 Copias de seguridad":"🕘 Backups",
     "⬆ Importar repertorio":"⬆ Import repertoire","📄 Importar desde PDF":"📄 Import from PDF","⬇ Exportar repertorio":"⬇ Export repertoire",
     "Herramientas":"Tools","♩ Metrónomo":"♩ Metronome","🎙 Afinador":"🎙 Tuner","🎸 Tonos":"🎸 Pitches","Compás":"Time signature",
     "👆 Marcar tempo":"👆 Tap tempo","▶ Iniciar":"▶ Start","💾 Guardar este tempo en la canción":"💾 Save this tempo in the song",
@@ -97,6 +97,7 @@
     "Canción anterior del espacio":"Previous song in the setlist","Volver al espacio":"Back to the setlist","Siguiente canción del espacio":"Next song in the setlist",
     "Inicio (Cuaderno)":"Home (Notebook)","Ir al inicio":"Go home","Reproducir / pausar auto-scroll":"Play / pause auto-scroll","Nombre de la canción":"Song name",
     "Intérprete o autor":"Performer or author","alegre, jóvenes, entrada":"upbeat, youth, entrance","Ej: C, Am, G#":"e.g. C, Am, G#",
+    "[C]Escribe aquí la letra y coloca los acordes entre corchetes justo antes de la sílaba donde [G]van":"[C]Write the lyrics here\nand put the chords in square brackets\nright before the syllable where they [G]go",
     "[C]Escribe aquí la letra":"[C]Write the lyrics here","y coloca los acordes entre corchetes":"and put the chords in square brackets","justo antes de la sílaba donde [G]van":"right before the syllable where they [G]go",
     "Selecciona las líneas del coro y pulsa aquí":"Select the chorus lines and press here","Buscar en la biblioteca por título o artista":"Search the library by title or artist",
     "Busca por título o artista…":"Search by title or artist…","Tu nombre (opcional, si no, «anónimo»)":"Your name (optional, otherwise “anonymous”)",
@@ -107,14 +108,14 @@
 
     /* ---- cuenta ---- */
     "Entrar":"Sign in","Crear cuenta":"Create account","Usuario":"Username","Clave":"Password","mínimo 6 caracteres":"at least 6 characters",
-    "¿Quieres ver los acordes?":"Do you want to see the chords?","🎸 Sí, toco un instrumento":"🎸 Yes, I play an instrument","Mostrar los acordes sobre la letra ":"Show the chords above the lyrics",
+    "¿Quieres ver los acordes?":"Do you want to see the chords?","🎸 Sí, toco un instrumento":"🎸 Yes, I play an instrument",
     "🎤 No, solo canto":"🎤 No, I only sing","Solo la letra, más limpia y cómoda":"Lyrics only, cleaner and more comfortable",
     "Lo puedes cambiar cuando quieras con el botón 🎸 dentro de cada canción.":"You can change it any time with the 🎸 button inside each song.",
     "Elige tu avatar":"Choose your avatar","Será tu foto en Sonarium y el ícono de la pestaña del navegador.":"It will be your picture in Sonarium and the browser tab icon.",
     "Recordar en este dispositivo":"Remember on this device","Crear mi cuenta":"Create my account","Un momento…":"One moment…",
     "Tu avatar":"Your avatar","(también es el ícono de la pestaña)":"(also the tab icon)","Mostrar acordes en las canciones":"Show chords in songs",
     "Tu cuaderno (canciones, carpetas y espacios temporales) se guarda cifrado en la nube y se sincroniza solo cuando haces cambios.":"Your notebook (songs, folders and temporary setlists) is stored encrypted in the cloud and syncs by itself when you make changes.",
-    "Cuadernos":"Notebooks","⟳ Sincronizar ahora":"⟳ Sync now","📖 Guía completa de uso ":"📖 Full user guide","❔ Ver el recorrido otra vez":"❔ Take the tour again","❔ Ver el recorrido":"❔ Take the tour",
+    "Cuadernos":"Notebooks","⟳ Sincronizar ahora":"⟳ Sync now","❔ Ver el recorrido otra vez":"❔ Take the tour again","❔ Ver el recorrido":"❔ Take the tour",
     "Reemplazar la nube con este dispositivo":"Replace the cloud with this device","🔑 Cambiar contraseña":"🔑 Change password","🛟 Clave de recuperación":"🛟 Recovery code","🛟 Nueva clave de recuperación":"🛟 New recovery code",
     "Cerrar sesión":"Sign out","Cerrar sesión y borrar lo de este dispositivo":"Sign out and erase this device’s data",
     "Protege tu cuenta.":"Protect your account.","Aún no tienes clave de recuperación: si olvidas tu clave no podrías volver a entrar.":"You don’t have a recovery code yet: if you forget your password you could not get back in.",
@@ -124,7 +125,7 @@
     "Copiar":"Copy","Descargar como archivo":"Download as a file","Ya lo guardé en un lugar seguro":"I saved it somewhere safe","Continuar":"Continue",
     "Clave actual":"Current password","Clave nueva":"New password","Repite la clave nueva":"Repeat the new password","Guardar clave nueva":"Save new password",
     "Tus canciones no se vuelven a cifrar: solo cambia la clave de entrada. Los demás dispositivos te pedirán la clave nueva.":"Your songs are not re-encrypted: only the sign-in password changes. Your other devices will ask for the new password.",
-    "Crear mi clave de recuperación":"Create my recovery code","Generar una nueva":"Generate a new one","🛟 Restablecer mi clave":"🛟 Reset my password","Clave de recuperación":"Recovery code",
+    "Crear mi clave de recuperación":"Create my recovery code","Generar una nueva":"Generate a new one","🛟 Restablecer mi clave":"🛟 Reset my password","Clave de recuperación":"Recovery code","clave de recuperación":"recovery code",
     "Restablecer y entrar":"Reset and sign in","¿Olvidaste tu clave?":"Forgot your password?",
     "Si no guardaste el código, la cuenta no se puede recuperar: tendrías que crear una nueva.":"If you didn’t save the code, the account cannot be recovered: you would have to create a new one.",
 
@@ -177,7 +178,7 @@
     "▶ Recorrido de la canción":"▶ Song tour","▶ Recorrido del Cuaderno":"▶ Notebook tour","★ Favoritas":"★ Favorites","⚑ Reportar esta canción":"⚑ Report this song","✎ Editar":"✎ Edit","✕ Quitar filtro":"✕ Clear filter",
     "⬆ Importar un repertorio":"⬆ Import a repertoire","🌐 Explorar la biblioteca":"🌐 Browse the library","💻 Computador":"💻 Computer","📱 Celular y tablet":"📱 Phone and tablet","📲 Instalar Sonarium en este dispositivo":"📲 Install Sonarium on this device",
     "📲 Para instalar: toca Compartir y luego «Agregar a pantalla de inicio».":"📲 To install: tap Share, then “Add to Home Screen”.",
-    "Reportar esta canción":"Report this song","Motivo":"Reason","Enviar reporte":"Send report","Tus apps":"Your apps","Términos y privacidad ":"Terms and privacy","Cerrar sesión ":"Sign out",
+    "Reportar esta canción":"Report this song","Motivo":"Reason","Enviar reporte":"Send report","Tus apps":"Your apps","Términos y privacidad":"Terms and privacy",
     "♪ Tono":"♪ Key","Filtrar por tono":"Filter by key","Todos":"All",
     "Cuaderno":"Notebook","Gestión del cuaderno":"Notebook management","Importar canciones":"Import songs",
     "Elige cómo quieres traer canciones a tu cuaderno:":"Choose how you want to bring songs into your notebook:",
@@ -193,7 +194,34 @@
     "Edición desbloqueada · tono guardado restaurado":"Editing unlocked · saved key restored",
     "Modo solo lectura activo · toca 🔒 para desbloquear":"Read-only mode active · tap 🔒 to unlock",
     "Solo lectura: bloquear edición accidental":"Read-only: lock accidental editing",
-    "Solo lectura activo (toca para desbloquear edición)":"Read-only active (tap to unlock editing)"
+    "Solo lectura: bloquear edición":"Read-only: lock editing",
+    "Solo lectura activo (toca para desbloquear edición)":"Read-only active (tap to unlock editing)",
+    "Importar canciones desde archivo (.json, ChordPro, texto) o PDF":"Import songs from file (.json, ChordPro, text) or PDF",
+    "Gestión del cuaderno: exportar, imprimir y papelera":"Notebook management: export, print and trash",
+    "Velocidad de auto-scroll":"Auto-scroll speed",
+    "Disminuir tamaño de letra":"Decrease lyrics size",
+    "Aumentar tamaño de letra":"Increase lyrics size",
+    "Bajar medio tono":"Transpose down a semitone",
+    "Subir medio tono":"Transpose up a semitone",
+    "Descargar (.cho)":"Download (.cho)",
+    "Metrónomo":"Metronome",
+    "Buscar canción":"Search song",
+    "Por título":"By title",
+    "Por artista":"By artist",
+    "En la letra":"In lyrics",
+    "✔ Afinada":"✔ In tune",
+    "Ver en cuadrícula":"Grid view",
+    "Ver en lista":"List view",
+    "Cambiar a tema oscuro":"Switch to dark theme",
+    "Cambiar a tema claro":"Switch to light theme",
+    "Generando enlace…":"Generating link…",
+    "Descartar cambios":"Discard changes",
+    "Tienes cambios sin guardar. ¿Seguro que quieres cerrar?":"You have unsaved changes. Are you sure you want to close?",
+    "Descartar":"Discard",
+    "Seguir editando":"Keep editing",
+    "Eliminar para siempre":"Delete forever",
+    "¿Eliminar esta canción para siempre? No se puede deshacer.":"Delete this song forever? This cannot be undone.",
+    "El rango de páginas no es válido (la página inicial es mayor que la final).":"Invalid page range (start page is greater than end page)."
   });
 
   /* avisos con datos variables */
@@ -255,7 +283,7 @@
     var out = cur.match(/^\s*/)[0] + t + cur.match(/\s*$/)[0];
     if(out !== cur) n.nodeValue = out;
   }
-  var ATTRS = ["title", "placeholder", "aria-label"];
+  var ATTRS = ["title", "placeholder", "aria-label", "data-label"];
   function doEl(e){
     if(e.nodeType !== 1 || e.tagName === "SCRIPT" || e.tagName === "STYLE") return;
     for(var a = e; a; a = a.parentElement){ if(a.id === "songRender" || a.id === "printRoot" || a.hasAttribute("data-nt")) return; }
