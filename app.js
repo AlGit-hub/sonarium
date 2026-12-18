@@ -1247,11 +1247,21 @@ service cloud.firestore {
   }
   function renderSongBody(body, shift){
     const lines = splitInlineDirectives(body.split("\n"));
+    const isDir = (ln) => /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(ln);
+    const hasLyricAhead = (startIdx) => {
+      for(let j = startIdx + 1; j < lines.length; j++){
+        const raw = lines[j];
+        if(isDir(raw)) break;
+        if(raw.trim() === "") continue;
+        if(parseLine(raw).lyric.trim() !== "") return true;
+      }
+      return false;
+    };
     let html = "", inChorus = false;
     const closeChorus = () => { if(inChorus){ html += "</div>"; inChorus = false; } };
-    lines.forEach(rawLine => {
+    lines.forEach((rawLine, idx) => {
       /* directivas ChordPro: {soc}…{eoc} = coro, {c: texto} = etiqueta; las demás se ocultan */
-      const dm = /^\s*\{\s*([a-z_]+)\s*(?::\s*(.*?))?\s*\}\s*$/i.exec(rawLine);
+      const dm = isDir(rawLine);
       if(dm){
         const d = dm[1].toLowerCase(), arg = (dm[2] || "").trim();
         if(d === "soc" || d === "start_of_chorus"){
@@ -1261,7 +1271,10 @@ service cloud.firestore {
           closeChorus();
         } else if(d === "sov" || d === "start_of_verse" || d === "sob" || d === "start_of_bridge" || d === "c" || d === "comment" || d === "ci" || d === "comment_italic" || d === "cb" || d === "comment_box"){
           const lbl = arg || (/verse/.test(d) || d === "sov" ? "Estrofa" : (/bridge/.test(d) || d === "sob" ? "Puente" : ""));
-          if(lbl) html += '<div class="sec-label solo">' + escapeHtml(lbl) + '</div>';
+          if(lbl){
+            const inst = !hasLyricAhead(idx) ? " inst-only" : "";
+            html += '<div class="sec-label solo' + inst + '">' + escapeHtml(lbl) + '</div>';
+          }
         }
         return;
       }
@@ -1275,8 +1288,9 @@ service cloud.firestore {
         const shown = toNotation(transposeChord(normChord(c.text), shift));
         chordHtml += `<span class="chord-tag" data-ch="${escapeHtml(transposeChord(normChord(c.text), shift)).replace(/"/g, "&quot;")}" style="left:calc(${c.pos}ch / 0.875);">${escapeHtml(shown)}</span>`;
       });
+      const chordsOnly = chords.length > 0 && lyric.trim() === "";
       const lyricClass = lyric.trim() === "" ? "lyric-text faded" : "lyric-text";
-      html += `<div class="song-line${chords.length ? "" : " nc"}">${chordHtml}<span class="${lyricClass}">${escapeHtml(lyric) || "&nbsp;"}</span></div>`;
+      html += `<div class="song-line${chords.length ? "" : " nc"}${chordsOnly ? " chords-only" : ""}">${chordHtml}<span class="${lyricClass}">${escapeHtml(lyric) || "&nbsp;"}</span></div>`;
     });
     closeChorus();
     return html;
@@ -2591,12 +2605,13 @@ service cloud.firestore {
     const curNb = nbCanUse() ? (nbGet(nbActive) || nbGet(NB_MAIN)) : null;
     const lang = document.documentElement.lang || "es";
     const theme = document.documentElement.getAttribute("data-theme") || "";
+    const hasInstall = (typeof installEvt !== "undefined" && !!installEvt);
     return [
       lang, theme, themePref(),
       cloud.user || "", acc.view || "", acc.mode || "", acc.newCode || "",
       cloud.hasRec ? "1" : "0", p ? (p.avatar || "") : "", showChords() ? "1" : "0",
       acc.chords ? "1" : "0", acc.avatar || "", document.body.classList.contains("lite") ? "1" : "0",
-      installPrompt ? "1" : "0", curNb ? (curNb.id + ":" + curNb.c + ":" + curNb.icon) : ""
+      hasInstall ? "1" : "0", curNb ? (curNb.id + ":" + curNb.c + ":" + curNb.icon) : ""
     ].join("|");
   }
   function renderAccount(force){

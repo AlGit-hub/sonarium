@@ -899,13 +899,45 @@ html:root .lyrics-area #songRender[data-cols] .sec-label, html:root .lyrics-area
 html:root[data-theme="dark"]{ color-scheme:dark; }
 html:root[data-theme="light"]{ color-scheme:light; }
 
-/* ═════════ Barra de la canción: acciones secundarias (menú contextual estilo UIMenu iOS 27 en móvil y tablet ≤820px) ═════════ */
-html:root .more-btn{ display:none; }
-html:root .song-more{ display:contents; }
-html:root #notaBtn{ order:0; }
-html:root #favBtn{ order:1; }
-html:root #lockBtn{ order:1; }
-html:root #spaceBtn, html:root #moveBtn, html:root #exportSongBtn, html:root #editBtn, html:root #deleteBtn{ order:2; }
+/* ═════════ Barra de la canción: acciones secundarias bajo menú contextual «⋯» (escritorio y móvil) ═════════ */
+html:root .topbar .controls{ position:relative; }
+html:root .topbar:has(.more-open){ position:relative; z-index:70; overflow:visible; }
+html:root .more-btn{ display:inline-flex; order:3; }
+html:root #lockBtn{ order:2; }
+html:root .controls.more-open .more-btn{ background:var(--lg-tint); }
+html:root .song-more{
+  display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:60; min-width:242px; max-height:min(70vh, 460px);
+  overflow-y:auto; overscroll-behavior:contain; padding:8px;
+  flex-direction:column; gap:2px; border-radius:22px; order:4;
+  background:var(--lg-modal-solid, #1a1e42); border:1px solid var(--lg-line);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 20px 42px -12px rgba(0,0,0,.62);
+}
+html:root[data-theme="light"] .song-more{ box-shadow:inset 0 1px 0 #fff, 0 18px 38px -12px rgba(36,42,96,.32); }
+html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .22s var(--spring-snappy) both; transform-origin:92% 0; }
+html:root #songMore .glass-btn.icon-only{
+  width:100%; height:44px; flex:0 0 auto; padding:0 14px; justify-content:flex-start; gap:12px; border-radius:14px;
+  background:transparent; box-shadow:none; border:0; font-size:14.5px; font-weight:600; color:var(--lg-ink);
+}
+html:root #songMore .glass-btn.icon-only::before{ display:none; }
+html:root #songMore .glass-btn.icon-only:hover{ background:var(--lg-tint); }
+html:root #songMore .glass-btn.icon-only:active{ background:var(--lg-tint); transform:scale(.98); }
+html:root #songMore .glass-btn.icon-only::after{ content:attr(data-label); position:static; opacity:1; inset:auto; background:none; box-shadow:none; transform:none; white-space:nowrap; }
+html:root #songMore .glass-btn.danger{ color:#ff6b7a; }
+
+/* Dock inferior en escritorio: dentro del flujo flex para no tapar las últimas líneas de la letra */
+@media (min-width:901px){
+  html:root #songScreen .lyrics-area{ padding-bottom:28px; }
+  html:root #songScreen .scrollbar-dock{
+    position:relative; left:auto; right:auto; bottom:auto; transform:none;
+    align-self:center; margin:8px auto 12px; flex:0 0 auto;
+  }
+  html:root #songScreen.has-nav .lyrics-area{ padding-bottom:28px; }
+  html:root #songScreen .space-nav{
+    position:relative; left:auto; bottom:auto; transform:none;
+    align-self:center; margin:4px auto 0; flex:0 0 auto;
+  }
+}
+
 html:root .nb-manage-menu{
   background:var(--lg-modal-solid, #1a1e42); border:1px solid var(--lg-line);
   box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 20px 42px -12px rgba(0,0,0,.62);
@@ -915,29 +947,6 @@ html:root .nb-manage-wrap.open .nb-manage-menu{ animation:lgMenuIn .22s var(--sp
 html:root .nb-manage-menu .glass-btn{ background:transparent; box-shadow:none; border:0; }
 html:root .nb-manage-menu .glass-btn::before{ display:none; }
 html:root .nb-manage-menu .glass-btn:hover{ background:var(--lg-tint); }
-@media (max-width:820px){
-  html:root .topbar .controls{ position:relative; }
-  html:root .more-btn{ display:inline-flex; order:3; }
-  html:root .topbar:has(.more-open){ position:relative; z-index:70; overflow:visible; }
-  html:root .controls.more-open .more-btn{ background:var(--lg-tint); }
-  html:root .song-more{
-    display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:60; min-width:242px; max-height:min(70vh, 460px);
-    overflow-y:auto; overscroll-behavior:contain; padding:8px;
-    flex-direction:column; gap:2px; border-radius:22px; order:4;
-    background:var(--lg-modal-solid, #1a1e42); border:1px solid var(--lg-line);
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.22), 0 20px 42px -12px rgba(0,0,0,.62);
-  }
-  html:root[data-theme="light"] .song-more{ box-shadow:inset 0 1px 0 #fff, 0 18px 38px -12px rgba(36,42,96,.32); }
-  html:root .controls.more-open .song-more{ display:flex; animation:lgMenuIn .22s var(--spring-snappy) both; transform-origin:92% 0; }
-  html:root #songMore .glass-btn.icon-only{
-    width:100%; height:44px; flex:0 0 auto; padding:0 14px; justify-content:flex-start; gap:12px; border-radius:14px;
-    background:transparent; box-shadow:none; border:0; font-size:14.5px; font-weight:600; color:var(--lg-ink);
-  }
-  html:root #songMore .glass-btn.icon-only::before{ display:none; }
-  html:root #songMore .glass-btn.icon-only:active{ background:var(--lg-tint); transform:scale(.98); }
-  html:root #songMore .glass-btn.icon-only::after{ content:attr(data-label); position:static; opacity:1; inset:auto; background:none; box-shadow:none; transform:none; white-space:nowrap; }
-  html:root #songMore .glass-btn.danger{ color:#ff6b7a; }
-}
 @media (max-width:640px){
   html:root #songScreen .topbar .controls{ gap:5px; }
   html:root #songScreen .topbar .capo-pill .k{ min-width:50px; font-size:12px; }
