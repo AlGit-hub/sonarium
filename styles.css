@@ -914,7 +914,8 @@
   .acc-err:empty{ display:none; }
   .acc-warn{ font-size:13px; color:var(--amber); background:rgba(243,180,81,.1); border:1px solid rgba(243,180,81,.3); border-radius:12px; padding:10px 12px; }
   .acc-user{ display:flex; align-items:center; gap:14px; }
-  .acc-av{ width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:20px; background:linear-gradient(135deg, var(--teal), var(--violet)); color:#0c1024; }
+  .acc-av{ width:46px; height:46px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-family:'Fraunces',serif; font-weight:700; font-size:20px; background:linear-gradient(135deg, var(--teal), var(--violet)); color:#0c1024; border:2px solid rgba(255,255,255,.42); box-shadow:0 0 0 1px rgba(12,16,36,.18), 0 6px 16px -8px rgba(0,0,0,.55); flex:0 0 auto; }
+  html[data-theme="light"] .acc-av{ border-color:rgba(255,255,255,.92); box-shadow:0 0 0 1.5px rgba(24,30,68,.16), 0 6px 14px -8px rgba(24,30,68,.28); }
   .acc-name{ font-weight:800; font-size:16px; }
   .acc-status{ font-size:12.5px; color:var(--ink-dim); margin-top:2px; }
   .acc-status.st-ok{ color:var(--teal); } .acc-status.st-error{ color:var(--rose); } .acc-status.st-sync{ color:var(--amber); }
@@ -942,7 +943,7 @@
     .sh-title{ font-size:19px; }
   }
   @media (prefers-reduced-motion: reduce){
-    *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
+    html:not([data-motion="full"]) *, html:not([data-motion="full"]) *::before, html:not([data-motion="full"]) *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; transition-duration:.01ms !important; }
   }
 
   /* --- saludo con el botón de sesión al lado --- */
@@ -951,42 +952,9 @@
   .home-header .greet h1{ margin:0; }
   .glass-btn.acct{ margin-left:0; padding:7px 14px; font-size:13px; }
 
-  /* =====================================================
-     LIQUID GLASS v2 — cristal con brillo especular y movimiento suave
-     ===================================================== */
-
-  /* panel principal: borde de luz que recorre el contorno */
-
-  /* superficies de cristal */
-  .glass-btn, .space-chip, .mini{
-    position:relative;
-    background:var(--glass-fill);
-    -webkit-backdrop-filter:blur(18px) saturate(1.7); backdrop-filter:blur(18px) saturate(1.7);
-    box-shadow:var(--glass-edge), 0 10px 24px -14px rgba(0,0,0,.65);
-    transition:transform .45s var(--spring), background .3s ease, box-shadow .35s ease, border-color .3s ease, opacity .25s ease;
-  }
-  .glass-btn:hover, .space-chip:hover, .mini:hover{
-    background:linear-gradient(150deg, rgba(255,255,255,.22), rgba(255,255,255,.07) 50%, rgba(255,255,255,.14));
-    transform:translateY(-2px);
-    box-shadow:var(--glass-edge), 0 16px 30px -14px rgba(0,0,0,.7), 0 0 26px -10px var(--accent-soft);
-  }
-  .glass-btn.danger:hover{ background:linear-gradient(150deg, rgba(251,113,133,.38), rgba(251,113,133,.12)); }
-  .card:hover{
-    transform:perspective(900px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-4px);
-    transition:transform .14s ease-out, border-color .3s ease, box-shadow .4s ease, opacity .3s ease, background .3s ease;
-    box-shadow:var(--glass-edge), 0 34px 54px -26px rgba(0,0,0,.8), 0 0 34px -14px var(--c, var(--accent));
-  }
+  /* Interacciones de arrastre (el acabado Liquid Glass y el brillo especular viven en liquid.css) */
   .card.dragging{ opacity:.45; transform:scale(.97); }
   .folder-card.drop-ok{ transform:translateY(-3px) scale(1.02); }
-
-  /* brillo especular que sigue al puntero */
-  .card::after, .glass-btn::after, .space-chip::after, .mini::after{
-    content:""; position:absolute; inset:0; border-radius:inherit; pointer-events:none; z-index:1;
-    background:radial-gradient(180px circle at var(--mx,50%) var(--my,0%), rgba(255,255,255,.26), rgba(255,255,255,.07) 45%, transparent 70%);
-    opacity:0; transition:opacity .4s ease;
-  }
-  .card:hover::after, .glass-btn:hover::after, .space-chip:hover::after, .mini:hover::after{ opacity:1; }
-  .card::after{ background:radial-gradient(260px circle at var(--mx,50%) var(--my,0%), rgba(255,255,255,.2), rgba(255,255,255,.05) 45%, transparent 70%); }
 
   /* barra flotante de reproducción y dock del celular */
   .scrollbar-dock button:hover{ transform:scale(1.08); }
@@ -1016,7 +984,7 @@
   }
   .cursor-light.on{ opacity:1; }
   @media (hover:none), (pointer:coarse){ .cursor-light{ display:none; } .card:hover{ transform:none; } }
-  @media (prefers-reduced-motion: reduce){ .card:hover{ transform:none; } .cursor-light{ display:none; } .blob{ animation:none !important; } }
+  @media (prefers-reduced-motion: reduce){ html:not([data-motion="full"]) .card:hover{ transform:none; } html:not([data-motion="full"]) .cursor-light{ display:none; } html:not([data-motion="full"]) .blob{ animation:none !important; } }
 
   /* --- modo "solo canto": sin acordes --- */
   .chords-btn{ font-size:16px; }
@@ -1154,19 +1122,26 @@
   .dup-hint.shake{ animation:dupShake .4s ease; }
   .av-grid{ display:grid; grid-template-columns:repeat(6, 1fr); gap:8px; max-width:340px; }
   .av-opt{
-    aspect-ratio:1; border-radius:50%; border:2px solid rgba(255,255,255,.18); font-size:21px; line-height:1; cursor:pointer;
+    aspect-ratio:1; border-radius:50%; border:2px solid rgba(255,255,255,.32); font-size:21px; line-height:1; cursor:pointer;
     display:flex; align-items:center; justify-content:center; padding:0;
-    box-shadow:inset 0 1px 0 rgba(255,255,255,.4), 0 6px 14px -8px rgba(0,0,0,.6);
-    transition:transform .25s var(--spring, ease), border-color .2s ease, box-shadow .25s ease;
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.42), 0 0 0 1px rgba(12,16,36,.22), 0 6px 14px -8px rgba(0,0,0,.6);
+    transition:transform .22s var(--spring, ease), border-color .2s ease, box-shadow .22s ease;
+  }
+  html[data-theme="light"] .av-opt{
+    border-color:rgba(255,255,255,.92);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.75), 0 0 0 1.5px rgba(24,30,68,.18), 0 6px 14px -8px rgba(24,30,68,.24);
   }
   @keyframes dupShake{ 20%{ transform:translateX(-4px); } 40%{ transform:translateX(4px); } 60%{ transform:translateX(-3px); } 80%{ transform:translateX(2px); } }
   /* ---------- avatares ---------- */
   .av-opt svg, .glass-btn.acct .av-mini svg, .acc-av svg{ width:56%; height:56%; display:block; pointer-events:none; }
-  .av-opt:hover{ transform:scale(1.1); }
-  .av-opt.on{ border-color:#fff; transform:scale(1.12); box-shadow:0 0 0 4px var(--accent-soft), inset 0 1px 0 rgba(255,255,255,.4); }
+  .av-opt:hover{ transform:scale(1.08); }
+  .av-opt.on{ border-color:#fff; transform:scale(1.1); box-shadow:0 0 0 3.5px var(--accent), inset 0 1px 0 rgba(255,255,255,.45); }
+  html[data-theme="light"] .av-opt.on{ border-color:#fff; box-shadow:0 0 0 3.5px var(--accent), 0 6px 16px -6px rgba(24,30,68,.28); }
   .hint-inline{ font-weight:400; color:var(--ink-faint); font-size:11.5px; }
-  .glass-btn.acct .av-mini{ position:relative; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; line-height:1; margin-left:-4px; box-shadow:inset 0 1px 0 rgba(255,255,255,.4); }
+  .glass-btn.acct .av-mini{ position:relative; width:24px; height:24px; border-radius:50%; display:inline-flex; align-items:center; justify-content:center; font-size:14px; line-height:1; margin-left:-4px; border:1.5px solid rgba(255,255,255,.45); box-shadow:0 0 0 1px rgba(12,16,36,.2), inset 0 1px 0 rgba(255,255,255,.4); box-sizing:border-box; }
+  html[data-theme="light"] .glass-btn.acct .av-mini{ border-color:rgba(255,255,255,.95); box-shadow:0 0 0 1.5px rgba(24,30,68,.18), inset 0 1px 0 rgba(255,255,255,.6); }
   .glass-btn.acct .av-mini .adot{ position:absolute; right:-2px; bottom:-2px; width:9px; height:9px; border:2px solid rgba(20,22,50,.95); box-sizing:border-box; }
+  html[data-theme="light"] .glass-btn.acct .av-mini .adot{ border-color:#f4f6fc; }
   .chorus{
     position:relative; margin:8px 0 10px; padding:6px 10px 6px 14px; border-left:3px solid var(--accent);
     background:linear-gradient(90deg, var(--accent-soft), transparent 75%); border-radius:0 12px 12px 0; break-inside:avoid;
@@ -1673,11 +1648,10 @@
     .home-header .greet .home-sub{ margin-top:4px; font-size:11.5px; flex-wrap:nowrap; overflow-x:auto; scrollbar-width:none; white-space:nowrap; gap:6px; }
     .home-header .greet .home-sub::-webkit-scrollbar{ display:none; }
     .home-header .greet .home-sub > *{ flex:0 0 auto; padding:3px 10px !important; font-size:11.5px !important; }
-    .home-toolbar{ display:grid !important; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; padding:8px 16px 2px; align-items:center; }
+    .home-toolbar{ display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:8px; padding:8px 16px 2px; align-items:center; }
     .home-toolbar #searchInput{ grid-column:1 / -1; height:42px; font-size:14px; }
     .home-toolbar .sort-sel{ height:38px; min-width:0; width:100%; }
-    .home-toolbar #newFolderBtn, .home-toolbar #newSpaceBtn{ width:42px; height:38px; padding:0; justify-content:center; }
-    .home-toolbar #newFolderBtn .lb, .home-toolbar #newSpaceBtn .lb{ display:none; }
+    .home-toolbar #newFolderBtn, .home-toolbar #newSpaceBtn{ min-width:42px; height:38px; padding:0 12px; justify-content:center; }
     .crumbs{ padding:4px 16px 0; min-height:0; }
     .crumbs:has(.crumb.current:only-child){ display:none; }
     .filter-row{ padding:6px 16px 0 !important; }
@@ -1721,56 +1695,47 @@
 
 
   /* =====================================================
-     LIQUID GLASS v3 — dock transparente con refracción, como iOS
+     MODO LIGERO, CONTRASTE ALTO Y NUEVOS CONTROLES DE GESTIÓN / SOLO LECTURA
+     (El sistema visual Liquid Glass se centraliza en liquid.css)
      ===================================================== */
-  /* en Chrome/Edge/Android: el fondo se curva en los bordes (lente) */
-  /* el texto debe leerse sobre cristal claro */
-  .mobile-dock .glass-btn, .scrollbar-dock button, .space-nav button{ text-shadow:0 1px 8px rgba(0,0,0,.55); }
-  .mobile-dock .glass-btn:not(.primary){
-    background:linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.06));
-    border-color:rgba(255,255,255,.28);
-    -webkit-backdrop-filter:none; backdrop-filter:none;
-  }
-  /* la barra de espacio y el aviso también */
-  #toast{
-    background:linear-gradient(160deg, rgba(255,255,255,.2), rgba(255,255,255,.07));
-    -webkit-backdrop-filter:blur(12px) saturate(2) brightness(1.05); backdrop-filter:blur(12px) saturate(2) brightness(1.05);
-    box-shadow:inset 0 1.5px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.2), 0 16px 34px -14px rgba(0,0,0,.6);
-    text-shadow:0 1px 8px rgba(0,0,0,.5);
-  }
-  /* menos movimiento: sin hinchazón */
-  html[data-motion="reduced"] .mobile-dock .glass-btn:active, html[data-motion="reduced"] .scrollbar-dock button:active{ transform:none; }
-  /* contraste alto: vuelve el fondo sólido para leer bien */
-  html[data-contrast="alto"] .mobile-dock, html[data-contrast="alto"] .scrollbar-dock, html[data-contrast="alto"] .space-nav{
-    background:rgba(8,10,28,.92); -webkit-backdrop-filter:blur(18px); backdrop-filter:blur(18px);
-  }
-
-
-  /* =====================================================
-     LIQUID GLASS v4 — toda la página
-     ===================================================== */
-  :root{
-    --lg-fill:radial-gradient(120% 160% at 10% -40%, rgba(255,255,255,.30), rgba(255,255,255,0) 50%), linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.03) 55%, rgba(255,255,255,.07));
-    --lg-rim:inset 0 1.5px 1px rgba(255,255,255,.6), inset 0 -1px 1px rgba(255,255,255,.2), inset 2px 0 3px -1px rgba(120,225,255,.38), inset -2px 0 3px -1px rgba(255,140,210,.34), inset 0 0 20px rgba(255,255,255,.05);
-  }
-  /* tarjetas, paneles y ventanas: cristal con brillo (sin lente, para que sea fluido) */
-  .card:hover{ box-shadow:var(--lg-rim), 0 34px 54px -26px rgba(0,0,0,.8), 0 0 34px -14px var(--c, var(--accent)); }
-  /* botones, chips, pestañas: gotas de cristal con refracción */
-  .glass-btn, .space-chip, .mini, .tab, .tt, .crumb, .metro-pill{
-    background:linear-gradient(160deg, rgba(255,255,255,.20), rgba(255,255,255,.05) 60%, rgba(255,255,255,.10));
-    border-color:rgba(255,255,255,.26); border-top-color:rgba(255,255,255,.55);
-    -webkit-backdrop-filter:blur(6px) saturate(2) brightness(1.06); backdrop-filter:blur(6px) saturate(2) brightness(1.06);
-    box-shadow:var(--lg-rim), 0 10px 22px -14px rgba(0,0,0,.6);
-  }
-  /* buscador y campos: vidrio hundido */
-  .home-toolbar input, .field input, .field textarea, .field select, .metro-row select{
-    background:linear-gradient(180deg, rgba(0,0,0,.16), rgba(255,255,255,.07));
-    box-shadow:inset 0 2px 6px rgba(0,0,0,.28), inset 0 -1px 1px rgba(255,255,255,.22), 0 1px 0 rgba(255,255,255,.12);
-    -webkit-backdrop-filter:blur(8px) saturate(1.6); backdrop-filter:blur(8px) saturate(1.6);
-  }
-  /* luz de modo claro */
-  html[data-theme="light"]{ --lg-fill:radial-gradient(120% 160% at 10% -40%, rgba(255,255,255,.9), rgba(255,255,255,0) 55%), linear-gradient(180deg, rgba(255,255,255,.5), rgba(255,255,255,.22)); --lg-rim:inset 0 1.5px 1px rgba(255,255,255,.95), inset 0 -1px 1px rgba(255,255,255,.55), inset 2px 0 3px -1px rgba(120,200,255,.3), inset -2px 0 3px -1px rgba(255,150,210,.25); }
-  /* modo ligero, movimiento reducido y contraste alto siguen mandando */
+  .mobile-dock .glass-btn, .scrollbar-dock button, .space-nav button{ text-shadow:0 1px 8px rgba(0,0,0,.45); }
+  html[data-theme="light"] .mobile-dock .glass-btn,
+  html[data-theme="light"] .scrollbar-dock button,
+  html[data-theme="light"] .space-nav button{ text-shadow:none; }
   body.lite .card, body.lite .panel.glass, body.lite .topbar, body.lite .modal.glass, body.lite .glass-btn{ background:rgba(22,25,56,.9); }
-  html[data-motion="reduced"] .glass-btn:active, html[data-motion="reduced"] .space-chip:active{ transform:none; }
+  html[data-theme="light"] body.lite .card, html[data-theme="light"] body.lite .panel.glass, html[data-theme="light"] body.lite .topbar, html[data-theme="light"] body.lite .modal.glass, html[data-theme="light"] body.lite .glass-btn{ background:rgba(255,255,255,.94); }
+  html[data-contrast="alto"] .mobile-dock, html[data-contrast="alto"] .scrollbar-dock, html[data-contrast="alto"] .space-nav{
+    background:rgba(8,10,28,.94);
+  }
   html[data-contrast="alto"] .card, html[data-contrast="alto"] .panel.glass, html[data-contrast="alto"] .topbar, html[data-contrast="alto"] .modal.glass, html[data-contrast="alto"] .glass-btn{ background:var(--glass-bg); -webkit-backdrop-filter:none; backdrop-filter:none; }
+
+  /* Menú de gestión del cuaderno (desktop) */
+  .nb-manage-wrap{ position:relative; display:inline-flex; }
+  .nb-manage-wrap #nbManageBtn{ position:relative; }
+  .nb-manage-wrap #manageBadge{ position:absolute; top:-5px; right:-5px; }
+  .nb-manage-menu{
+    display:none; position:absolute; right:0; top:calc(100% + 8px); z-index:70; min-width:206px; padding:8px;
+    flex-direction:column; gap:4px; border-radius:20px;
+    background:var(--lg-modal-solid, rgba(22,26,56,.96)); border:1px solid var(--glass-border);
+    box-shadow:0 18px 38px -12px rgba(0,0,0,.55);
+  }
+  .nb-manage-wrap.open .nb-manage-menu{ display:flex; }
+  .nb-manage-menu .glass-btn, .nb-manage-menu .icon-btn-wrap{ width:100%; }
+  .nb-manage-menu .glass-btn{ justify-content:flex-start; gap:10px; height:40px; padding:0 12px; border-radius:12px; }
+  .nb-manage-menu .icon-btn-wrap{ position:relative; display:flex; }
+  .nb-manage-menu .icon-btn-wrap .badge{ top:50%; right:10px; transform:translateY(-50%); }
+
+  /* Opciones de importación unificada y separador en "Más opciones" móvil */
+  .import-opt{ width:100%; text-align:left; display:flex; flex-direction:column; gap:4px; padding:14px 16px; border-radius:16px; }
+  .import-opt b{ font-size:14.5px; }
+  .import-opt span{ font-size:12.5px; color:var(--ink-dim); line-height:1.4; }
+  .more-sep{ font-size:11.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-faint); padding:10px 10px 4px; margin-top:4px; border-top:1px solid var(--glass-border); }
+
+  /* Interruptor Solo lectura / Bloqueo de edición en #songScreen */
+  .lock-btn{ font-size:15px; }
+  #songScreen.read-lock .lock-btn{ background:var(--accent-soft); color:var(--ink); box-shadow:0 0 0 1.5px var(--accent); }
+  #songScreen.read-lock #editBtn,
+  #songScreen.read-lock #deleteBtn,
+  #songScreen.read-lock #moveBtn,
+  #songScreen.read-lock #spaceBtn,
+  #songScreen.read-lock #favBtn{ opacity:.42; }

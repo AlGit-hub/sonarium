@@ -502,9 +502,38 @@
     }
     addGrabbers();
 
-    var HEAD_ONLY = { modalVeil: 1, nbDelVeil: 1 };
-    var NO_DRAG_SEL = 'input, textarea, select, [contenteditable="true"], .gd-chips, .swatches, .dur-row, .a11y-seg, .tools-tabs, .lib-tabs, .tabs';
+    var HEAD_ONLY = { modalVeil: 1, nbDelVeil: 1, accountVeil: 1, pdfVeil: 1, spaceVeil: 1 };
+    var NO_DRAG_SEL = 'input, textarea, select, [contenteditable="true"], .gd-chips, .swatches, .dur-row, .a11y-seg, .tools-tabs, .lib-tabs, .tabs, .av-grid';
     var st = null;
+
+    /* Guardia anti-cierre accidental por backdrop: exige que el toque/clic empiece
+       y termine sobre el velo (evita cierres al arrastrar desde dentro del modal o por tap fantasma). */
+    var veilOpenedAt = new WeakMap();
+    var downVeil = null;
+    new MutationObserver(function (muts) {
+      muts.forEach(function (m) {
+        var el = m.target;
+        if (el && el.classList && el.classList.contains("modal-veil") && el.classList.contains("open")) {
+          if (!veilOpenedAt.has(el)) veilOpenedAt.set(el, performance.now());
+        } else if (el && veilOpenedAt.has(el)) {
+          veilOpenedAt.delete(el);
+        }
+      });
+    }).observe(document.body, { subtree: true, attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("pointerdown", function (e) {
+      downVeil = (e.target && e.target.classList && e.target.classList.contains("modal-veil")) ? e.target : null;
+    }, { capture: true, passive: true });
+    document.addEventListener("click", function (e) {
+      if (!e.isTrusted) return;
+      var t = e.target;
+      if (!t || !t.classList || !t.classList.contains("modal-veil") || !t.classList.contains("open")) return;
+      var opened = veilOpenedAt.get(t) || 0;
+      if (downVeil !== t || (performance.now() - opened) < 240) {
+        e.stopImmediatePropagation();
+        e.preventDefault();
+      }
+      downVeil = null;
+    }, { capture: true });
 
     function hasScrolledAncestor(node, stopAt) {
       var cur = node;
@@ -538,8 +567,11 @@
         var anim = modal.animate([
           { transform: "translate3d(0," + (curY || 0).toFixed(1) + "px,0)", opacity: 1 },
           { transform: "translate3d(0," + dropY.toFixed(1) + "px,0) scale(.96)", opacity: 0 }
-        ], { duration: 190, easing: "cubic-bezier(.32,.72,0,1)" });
-        anim.onfinish = anim.oncancel = triggerClose;
+        ], { duration: 180, easing: "cubic-bezier(.32,.72,0,1)", fill: "forwards" });
+        anim.onfinish = anim.oncancel = function () {
+          triggerClose();
+          try { anim.cancel(); } catch (e) {}
+        };
       } else {
         triggerClose();
       }
@@ -620,7 +652,7 @@
       if (!cur.locked) return;
       cur.modal.classList.remove("lg-dragging");
       cur.veil.classList.remove("lg-dragging");
-      var shouldDismiss = !cancelled && (cur.curY > 92 || (cur.curY > 34 && cur.vy > 0.55));
+      var shouldDismiss = !cancelled && (cur.curY > 105 || (cur.curY > 52 && cur.vy > 0.72));
       if (shouldDismiss) {
         dismissModal(cur.veil, cur.modal, cur.curY);
       } else {
@@ -637,6 +669,7 @@
   function popOnTap() {
     var POP_SEL = "button, .card .fav, .chord-tag, .fchip, .space-chip, .a-chip, .gd-chip, .choice-opt, .pick-item, .tab, .tt, .lt";
     document.addEventListener("click", function (e) {
+      if (!motionOK()) return;
       var b = e.target.closest && e.target.closest(POP_SEL);
       if (!b || b.disabled) return;
       clearTimeout(b.__pt);

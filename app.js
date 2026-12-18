@@ -1663,6 +1663,7 @@ service cloud.firestore {
     const song = songs.find(s => s.id === id);
     if(!song) return goHome();
     semitoneShift = song.semi || 0;      // cada canción recuerda su tono
+    liveCapo = null;                     // reinicia capo temporal de solo lectura
     el.homeScreen.style.display = "none";
     el.songScreen.style.display = "flex";
     document.body.classList.add("song-open");
@@ -1680,6 +1681,7 @@ service cloud.firestore {
     updateSpaceNav();
     updateFavBtn();
     renderSongTags(song);
+    applyReadLockUI();
     stageSync();
   }
   function setAccent(hex){
@@ -1702,8 +1704,53 @@ service cloud.firestore {
     if(!song) return;
     paintSongBody(song);
   }
+  /* ---------------- bloqueo de edición / solo lectura (ensayo / misa) ---------------- */
+  const READ_LOCK_KEY = "sonarium.soloLectura";
+  let readLocked = false;
+  try{ readLocked = localStorage.getItem(READ_LOCK_KEY) === "1"; }catch(e){}
+  let liveCapo = null;
+  function applyReadLockUI(){
+    const on = !!readLocked;
+    if(el.songScreen) el.songScreen.classList.toggle("read-lock", on);
+    const lb = document.getElementById("lockBtn");
+    if(lb){
+      lb.textContent = on ? "🔒" : "🔓";
+      lb.setAttribute("aria-pressed", on ? "true" : "false");
+      lb.title = on ? "Solo lectura activo (toca para desbloquear edición)" : "Solo lectura: bloquear edición accidental";
+      lb.classList.toggle("on", on);
+    }
+    ["editBtn", "deleteBtn", "moveBtn", "spaceBtn", "favBtn", "metroSave"].forEach(id => {
+      const n = document.getElementById(id);
+      if(n) n.setAttribute("aria-disabled", on ? "true" : "false");
+    });
+  }
+  function setReadLock(on){
+    readLocked = !!on;
+    try{ localStorage.setItem(READ_LOCK_KEY, readLocked ? "1" : "0"); }catch(e){}
+    let restored = false;
+    if(!readLocked && activeId){
+      const song = songs.find(s => s.id === activeId);
+      if(song){
+        const savedCapo = Math.max(0, Math.min(11, song.capo || 0));
+        const savedSemi = song.semi || 0;
+        restored = (liveCapo !== null && liveCapo !== savedCapo) || semitoneShift !== savedSemi;
+        liveCapo = null;
+        semitoneShift = savedSemi;
+        paintSongBody(song);
+      }
+    }
+    applyReadLockUI();
+    toast(readLocked
+      ? "Solo lectura activo · edición bloqueada"
+      : (restored ? "Edición desbloqueada · tono guardado restaurado" : "Edición desbloqueada"));
+  }
+  function guardReadLock(){
+    if(!readLocked) return false;
+    toast("Modo solo lectura activo · toca 🔒 para desbloquear");
+    return true;
+  }
   // Con capo, las formas de los acordes bajan tantos semitonos como trastes; el tono real (keyLabel) no cambia.
-  const capoOf = s => Math.max(0, Math.min(11, (s && s.capo) || 0));
+  const capoOf = s => liveCapo !== null ? liveCapo : Math.max(0, Math.min(11, (s && s.capo) || 0));
   function paintSongBody(song){
     const capo = capoOf(song);
     el.keyLabel.textContent = shiftKeyLabel(song.key, semitoneShift) || "—";
@@ -1743,6 +1790,12 @@ service cloud.firestore {
     const song = songs.find(x => x.id === activeId), box = document.getElementById("capoTip");
     if(!song || box.dataset.capo === "") return;
     const n = parseInt(box.dataset.capo, 10) || 0;
+    if(readLocked){
+      liveCapo = n;
+      paintSongBody(song);
+      toast((n ? "Capo temporal en traste " + n : "Sin capo temporal") + " (solo lectura)");
+      return;
+    }
     if(n) song.capo = n; else delete song.capo;
     persist(); paintSongBody(song); toast(n ? "Capo en el traste " + n : "Capo quitado");
   });
@@ -1750,8 +1803,10 @@ service cloud.firestore {
     const song = songs.find(s => s.id === activeId);
     if(!song) return;
     semitoneShift += delta;
-    if(semitoneShift) song.semi = semitoneShift; else delete song.semi;
-    persist();
+    if(!readLocked){
+      if(semitoneShift) song.semi = semitoneShift; else delete song.semi;
+      persist();
+    }
     paintSongBody(song);
   }
   function setCapo(delta){
@@ -1759,12 +1814,19 @@ service cloud.firestore {
     if(!song) return;
     const n = Math.max(0, Math.min(11, capoOf(song) + delta));
     if(n === capoOf(song)) return;
-    if(n) song.capo = n; else delete song.capo;
-    persist();
+    if(readLocked){
+      liveCapo = n;
+    } else {
+      if(n) song.capo = n; else delete song.capo;
+      persist();
+    }
     paintSongBody(song);
   }
   document.getElementById("capoDown").addEventListener("click", () => setCapo(-1));
   document.getElementById("capoUp").addEventListener("click", () => setCapo(1));
+  const _lockBtn = document.getElementById("lockBtn");
+  if(_lockBtn) _lockBtn.addEventListener("click", () => setReadLock(!readLocked));
+  applyReadLockUI();
 
   /* ---------------- auto-scroll ---------------- */
   function startAutoScroll(){
@@ -2523,9 +2585,26 @@ service cloud.firestore {
     }
     return null;
   }
-  function renderAccount(){
+  let accLastSig = "";
+  function accRenderSig(){
+    const p = prefsNow();
+    const curNb = nbCanUse() ? (nbGet(nbActive) || nbGet(NB_MAIN)) : null;
+    const lang = document.documentElement.lang || "es";
+    const theme = document.documentElement.getAttribute("data-theme") || "";
+    return [
+      lang, theme, themePref(),
+      cloud.user || "", acc.view || "", acc.mode || "", acc.newCode || "",
+      cloud.hasRec ? "1" : "0", p ? (p.avatar || "") : "", showChords() ? "1" : "0",
+      acc.chords ? "1" : "0", acc.avatar || "", document.body.classList.contains("lite") ? "1" : "0",
+      installPrompt ? "1" : "0", curNb ? (curNb.id + ":" + curNb.c + ":" + curNb.icon) : ""
+    ].join("|");
+  }
+  function renderAccount(force){
     const body = document.getElementById("accBody");
     if(cloud.user && !acc.newCode && acc.view === "forgot") acc.view = null;
+    const sig = accRenderSig();
+    if(!force && body.childElementCount && sig === accLastSig){ updateAccountChip(); return; }
+    accLastSig = sig;
     const vh = accViewHtml();
     if(vh){ body.innerHTML = vh; updateAccountChip(); return; }
     if(cloud.user){
@@ -2786,8 +2865,8 @@ service cloud.firestore {
     pendingDeleteId = id;
     const song = songs.find(s => s.id === id);
     el.confirmText.textContent = song
-      ? `¿Seguro que quieres eliminar "${song.title}"? Se guardará en la papelera 12 días antes de borrarse para siempre.`
-      : "¿Seguro que quieres eliminar esta canción?";
+      ? `¿Seguro que quieres eliminar "${song.title}"? Se guardará en la papelera ${TRASH_DAYS} días antes de borrarse para siempre.`
+      : `¿Seguro que quieres eliminar esta canción? Se guardará en la papelera ${TRASH_DAYS} días antes de borrarse para siempre.`;
     el.confirmVeil.classList.add("open");
   }
   function closeConfirm(){ el.confirmVeil.classList.remove("open"); pendingDeleteId = null; }
@@ -3837,10 +3916,18 @@ service cloud.firestore {
     const nbLbl = activeNbLabel();
     toast("Se importaron " + chosen.length + (chosen.length === 1 ? " canción" : " canciones") + " desde PDF" + (nbLbl ? " en «" + nbLbl + "»" : ""));
   }
-  function openPdfModal(){ pdfEl.veil.classList.add("open"); }
+  function openPdfModal(){ closeImportModal(); pdfEl.veil.classList.add("open"); }
   function closePdfModal(){ pdfEl.veil.classList.remove("open"); }
-  document.getElementById("pdfBtn").addEventListener("click", openPdfModal);
-  document.getElementById("mobilePdf").addEventListener("click", openPdfModal);
+  function openImportModal(){ const v = document.getElementById("importVeil"); if(v) v.classList.add("open"); }
+  function closeImportModal(){ const v = document.getElementById("importVeil"); if(v) v.classList.remove("open"); }
+  const _pdfBtn = document.getElementById("pdfBtn");
+  if(_pdfBtn) _pdfBtn.addEventListener("click", openPdfModal);
+  const _importFromFile = document.getElementById("importFromFile");
+  if(_importFromFile) _importFromFile.addEventListener("click", () => { closeImportModal(); document.getElementById("importFile").click(); });
+  const _closeImport = document.getElementById("closeImport");
+  if(_closeImport) _closeImport.addEventListener("click", closeImportModal);
+  const _importVeil = document.getElementById("importVeil");
+  if(_importVeil) _importVeil.addEventListener("click", (e) => { if(e.target === _importVeil) closeImportModal(); });
   document.getElementById("closePdf").addEventListener("click", closePdfModal);
   document.getElementById("cancelPdf").addEventListener("click", closePdfModal);
   pdfEl.read.addEventListener("click", readPdfRange);
@@ -3951,9 +4038,9 @@ service cloud.firestore {
   document.getElementById("newFolderBtn").addEventListener("click", newFolder);
   document.getElementById("newSpaceBtn").addEventListener("click", () => openSpaceModal([]));
   document.getElementById("accountBtn").addEventListener("click", openAccount);
-  document.getElementById("moveBtn").addEventListener("click", () => { if(activeId) moveSong(activeId); });
+  document.getElementById("moveBtn").addEventListener("click", () => { if(guardReadLock()) return; if(activeId) moveSong(activeId); });
   document.getElementById("exportSongBtn").addEventListener("click", exportSongCho);
-  document.getElementById("spaceBtn").addEventListener("click", () => { if(activeId) openSongSpaces(activeId); });
+  document.getElementById("spaceBtn").addEventListener("click", () => { if(guardReadLock()) return; if(activeId) openSongSpaces(activeId); });
 
   /* diálogo genérico */
   document.getElementById("dlgOk").addEventListener("click", dlgAccept);
@@ -4090,10 +4177,11 @@ service cloud.firestore {
   document.getElementById("newSongBtn").addEventListener("click", () => openModal(null));
   document.getElementById("backBtn").addEventListener("click", goHome);
   document.getElementById("editBtn").addEventListener("click", () => {
+    if(guardReadLock()) return;
     const song = songs.find(s => s.id === activeId);
     if(song) openModal(song);
   });
-  document.getElementById("deleteBtn").addEventListener("click", () => askDelete(activeId));
+  document.getElementById("deleteBtn").addEventListener("click", () => { if(guardReadLock()) return; askDelete(activeId); });
 
   document.getElementById("closeModal").addEventListener("click", closeModal);
   document.getElementById("cancelModal").addEventListener("click", closeModal);
@@ -4241,11 +4329,23 @@ service cloud.firestore {
   document.getElementById("readHandle").addEventListener("click", () => setReading(false));
 
   document.getElementById("exportBtn").addEventListener("click", exportSongs);
-  document.getElementById("importBtn").addEventListener("click", () => document.getElementById("importFile").click());
+  document.getElementById("importBtn").addEventListener("click", openImportModal);
   document.getElementById("importFile").addEventListener("change", (e) => {
     if(e.target.files.length) importSongs(e.target.files);
     e.target.value = "";
   });
+
+  /* ---------------- menú de gestión del cuaderno (desktop) ---------------- */
+  (function initManageMenu(){
+    const wrap = document.getElementById("nbManageWrap"), btn = document.getElementById("nbManageBtn"), menu = document.getElementById("nbManageMenu");
+    if(!wrap || !btn || !menu) return;
+    const set = (on) => { wrap.classList.toggle("open", !!on); btn.setAttribute("aria-expanded", on ? "true" : "false"); };
+    btn.addEventListener("click", (e) => { e.stopPropagation(); set(!wrap.classList.contains("open")); });
+    menu.addEventListener("click", () => setTimeout(() => set(false), 0));
+    document.addEventListener("click", (e) => { if(wrap.classList.contains("open") && !wrap.contains(e.target)) set(false); });
+    document.addEventListener("keydown", (e) => { if(e.key === "Escape") set(false); });
+    window.addEventListener("resize", () => set(false));
+  })();
 
   /* ---------------- accesibilidad de ventanas ---------------- */
   (function initModalAccessibility(){
@@ -4371,15 +4471,26 @@ service cloud.firestore {
   /* ---------------- dock móvil ---------------- */
   document.getElementById("mobileTrash").addEventListener("click", openTrash);
   document.getElementById("mobileExport").addEventListener("click", exportSongs);
-  document.getElementById("mobileImport").addEventListener("click", () => document.getElementById("importFile").click());
+  document.getElementById("mobileImport").addEventListener("click", openImportModal);
+  const _mobilePrint = document.getElementById("mobilePrint");
+  if(_mobilePrint) _mobilePrint.addEventListener("click", () => openPrint());
+  const _mobileTrashMenu = document.getElementById("mobileTrashMenu");
+  if(_mobileTrashMenu) _mobileTrashMenu.addEventListener("click", openTrash);
   document.getElementById("mobileNewSong").addEventListener("click", () => openModal(null));
   const mobileTrashBadge = document.getElementById("mobileTrashBadge");
+  const manageBadge = document.getElementById("manageBadge");
   const _updateTrashBadgeOrig = updateTrashBadge;
   updateTrashBadge = function(){
     _updateTrashBadgeOrig();
     const n = trashedSongs().length;
-    if(n > 0){ mobileTrashBadge.style.display = "flex"; mobileTrashBadge.textContent = n; }
-    else mobileTrashBadge.style.display = "none";
+    if(n > 0){
+      mobileTrashBadge.style.display = "flex"; mobileTrashBadge.textContent = n;
+      if(manageBadge){ manageBadge.style.display = "flex"; manageBadge.textContent = n; }
+    } else {
+      mobileTrashBadge.style.display = "none";
+      if(manageBadge) manageBadge.style.display = "none";
+    }
+    if(_mobileTrashMenu) _mobileTrashMenu.textContent = n > 0 ? "🗑\u00a0 Papelera (" + n + ")" : "🗑\u00a0 Papelera";
   };
 
   /* ---------------- splash de bienvenida ---------------- */
@@ -4509,7 +4620,7 @@ service cloud.firestore {
   document.getElementById("spPrev").addEventListener("click", () => stepSpace(-1));
   document.getElementById("spNext").addEventListener("click", () => stepSpace(1));
   document.getElementById("spBack").addEventListener("click", backToSpace);
-  document.getElementById("favBtn").addEventListener("click", () => { if(activeId) toggleFav(activeId); });
+  document.getElementById("favBtn").addEventListener("click", () => { if(guardReadLock()) return; if(activeId) toggleFav(activeId); });
   document.getElementById("homeBtn").addEventListener("click", () => {
     el.searchInput.value = "";
     loc = { type:"folder", id:null };
@@ -4910,6 +5021,7 @@ service cloud.firestore {
     }
   });
   $t("metroSave").addEventListener("click", () => {
+    if(guardReadLock()) return;
     const song = songs.find(s => s.id === activeId); if(!song) return;
     song.bpm = metro.bpm; persist(); toast("Tempo guardado: " + metro.bpm + " BPM");
   });
@@ -5124,30 +5236,42 @@ service cloud.firestore {
   const isWide = () => window.matchMedia("(min-width:901px)").matches;
   function sidePref(){ try{ return localStorage.getItem(SIDE_KEY); }catch(e){ return null; } }
   function sideNodes(){
-    return ["newFolderBtn", "newSpaceBtn", "pdfBtn", "importBtn", "exportBtn", "printBtn"].map(id => document.getElementById(id))
-      .concat([document.getElementById("trashToggle").parentElement]);
+    const base = ["newFolderBtn", "newSpaceBtn", "importBtn", "exportBtn", "printBtn"]
+      .map(id => document.getElementById(id)).filter(Boolean);
+    const tr = document.getElementById("trashToggle");
+    if(tr && tr.parentElement) base.push(tr.parentElement);
+    return base;
   }
   function applySide(animate){
     const want = isWide() && sidePref() === "on";
     if(want === sideState.on) return;
     const home = el.homeScreen, slot = document.getElementById("sideSlot"), nodes = sideNodes();
+    const manageWrap = document.getElementById("nbManageWrap"), manageBtn = document.getElementById("nbManageBtn");
+    if(manageWrap){ manageWrap.classList.remove("open"); if(manageBtn) manageBtn.setAttribute("aria-expanded", "false"); }
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const doAnim = !!animate && !reduce && home.style.display !== "none";
-    const before = doAnim ? nodes.map(n => n.getBoundingClientRect()) : null;
+    const fallbackRect = manageBtn ? manageBtn.getBoundingClientRect() : null;
+    const before = doAnim ? nodes.map(n => {
+      const r = n.getBoundingClientRect();
+      return (r.width > 0 || r.height > 0) ? r : fallbackRect;
+    }) : null;
     if(want){
       nodes.forEach(n => {
+        if(!n || !n.parentNode || sideState.holders.has(n)) return;
         const c = document.createComment("slot");
         n.parentNode.insertBefore(c, n); sideState.holders.set(n, c); slot.appendChild(n);
       });
     } else {
-      nodes.forEach(n => { const c = sideState.holders.get(n); if(c && c.parentNode) c.parentNode.replaceChild(n, c); });
+      sideState.holders.forEach((c, n) => { if(c && c.parentNode) c.parentNode.replaceChild(n, c); });
       sideState.holders.clear();
     }
     home.classList.toggle("has-side", want);
     sideState.on = want;
+    updateTrashBadge();
     if(doAnim){
       nodes.forEach((n, i) => {
         const a = before[i], b = n.getBoundingClientRect();
+        if(!a || (b.width === 0 && b.height === 0)) return;
         n.animate([
           { transform:"translate(" + (a.left - b.left) + "px," + (a.top - b.top) + "px) scale(.92)", opacity:.55 },
           { transform:"none", opacity:1 }
@@ -5373,7 +5497,7 @@ service cloud.firestore {
     { id:"nube", n:"Cuenta y nube", items:[
       ["☁","Sincronización","Tu Cuaderno se guarda cifrado en la nube y se sincroniza solo, para verlo en todos tus dispositivos.",null],
       ["📓","Cuadernos","Con tu perfil puedes tener hasta 10 cuadernos, cada uno con sus propias canciones, carpetas y espacios. Aparece en Tu cuenta, arriba de «Sincronizar ahora», tras unas cuantas visitas o cuando tu repertorio crece (más de 50 canciones). Toca el «+» para crear uno, el lápiz para cambiar su nombre, ícono o color, y un cuaderno para abrirlo.",{ pc:"Con 2 o más cuadernos puedes mover o copiar canciones de uno a otro desde 📁 o con «Pasar canciones entre cuadernos».", m:"Con 2 o más cuadernos puedes mover o copiar canciones de uno a otro desde 📁 o con «Pasar canciones entre cuadernos»." }],
-      ["♻️","Papelera de cuadernos","Un cuaderno eliminado se guarda 12 días y lo restauras desde la papelera de la pantalla de cuadernos. Para eliminar piden tu contraseña, el nombre del cuaderno y la frase «Eliminar cuaderno»; si tenía canciones, además se descarga una copia.",null],
+      ["♻️","Papelera de cuadernos","Un cuaderno eliminado se guarda " + TRASH_DAYS + " días y lo restauras desde la papelera de la pantalla de cuadernos. Para eliminar piden tu contraseña, el nombre del cuaderno y la frase «Eliminar cuaderno»; si tenía canciones, además se descarga una copia.",null],
       ["🙂","Avatar","Elige un ícono: también es el favicon de la pestaña y el ícono de la app instalada.",null],
       ["📲","Instalar la app","Instala Sonarium como app desde el menú del navegador o desde Tu cuenta. Funciona sin internet con lo que ya guardaste.",null],
       ["❔","Recorridos","En Tu cuenta puedes repetir el recorrido guiado del Cuaderno y el de la canción.",null]
@@ -5743,7 +5867,8 @@ service cloud.firestore {
     const it = nbGet(nbDel.id), err = nbById("nbDelErr"), btn = nbById("nbDelOk");
     if(!it) return;
     if(nbNorm(nbById("nbDelName").value) !== nbNorm(it.name)){ err.textContent = "El nombre no coincide con el del cuaderno."; nbById("nbDelName").focus(); return; }
-    if(nbNorm(nbById("nbDelPhrase").value) !== nbNorm("Eliminar cuaderno")){ err.textContent = "Escribe la frase «Eliminar cuaderno»."; nbById("nbDelPhrase").focus(); return; }
+    const phrase = nbNorm(nbById("nbDelPhrase").value);
+    if(phrase !== nbNorm("Eliminar cuaderno") && phrase !== nbNorm("Delete notebook")){ err.textContent = "Escribe la frase «Eliminar cuaderno»."; nbById("nbDelPhrase").focus(); return; }
     btn.disabled = true; err.textContent = "Verificando…";
     const ok = await nbCheckPassword(nbById("nbDelPass").value);
     btn.disabled = false;

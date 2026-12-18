@@ -178,7 +178,22 @@
     "⬆ Importar un repertorio":"⬆ Import a repertoire","🌐 Explorar la biblioteca":"🌐 Browse the library","💻 Computador":"💻 Computer","📱 Celular y tablet":"📱 Phone and tablet","📲 Instalar Sonarium en este dispositivo":"📲 Install Sonarium on this device",
     "📲 Para instalar: toca Compartir y luego «Agregar a pantalla de inicio».":"📲 To install: tap Share, then “Add to Home Screen”.",
     "Reportar esta canción":"Report this song","Motivo":"Reason","Enviar reporte":"Send report","Tus apps":"Your apps","Términos y privacidad ":"Terms and privacy","Cerrar sesión ":"Sign out",
-    "♪ Tono":"♪ Key","Filtrar por tono":"Filter by key","Todos":"All"
+    "♪ Tono":"♪ Key","Filtrar por tono":"Filter by key","Todos":"All",
+    "Cuaderno":"Notebook","Gestión del cuaderno":"Notebook management","Importar canciones":"Import songs",
+    "Elige cómo quieres traer canciones a tu cuaderno:":"Choose how you want to bring songs into your notebook:",
+    "📁 Desde archivo (.json, ChordPro o texto)":"📁 From file (.json, ChordPro or text)",
+    "Restaura un respaldo de Sonarium o importa archivos .cho, .crd, .pro y .txt.":"Restore a Sonarium backup or import .cho, .crd, .pro and .txt files.",
+    "📄 Desde PDF":"📄 From PDF",
+    "Lee un cancionero en PDF en tu navegador y convierte los acordes a [C].":"Read a PDF songbook in your browser and convert chords to [C].",
+    "⬆ Importar canciones (archivo o PDF)":"⬆ Import songs (file or PDF)",
+    "🖨 Imprimir o guardar en PDF":"🖨 Print or save as PDF",
+    "Cifrado (ABC / Do Re Mi)":"Notation (ABC / Do Re Mi)",
+    "Solo lectura activo · edición bloqueada":"Read-only active · editing locked",
+    "Edición desbloqueada":"Editing unlocked",
+    "Edición desbloqueada · tono guardado restaurado":"Editing unlocked · saved key restored",
+    "Modo solo lectura activo · toca 🔒 para desbloquear":"Read-only mode active · tap 🔒 to unlock",
+    "Solo lectura: bloquear edición accidental":"Read-only: lock accidental editing",
+    "Solo lectura activo (toca para desbloquear edición)":"Read-only active (tap to unlock editing)"
   });
 
   /* avisos con datos variables */

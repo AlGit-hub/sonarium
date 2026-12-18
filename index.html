@@ -10,7 +10,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Sonarium">
-  <link rel="manifest" href="manifest.webmanifest?v=2">
+  <link rel="manifest" href="manifest.webmanifest?v=3">
   <link rel="canonical" href="https://www.sonarium.lat/">
   <title>Sonarium · Cancionero con acordes para todos</title>
   <meta name="description"
@@ -32,16 +32,16 @@
   <link rel="icon" href="favicon.ico?v=3" sizes="any">
   <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png?v=3">
   <link rel="icon" type="image/png" sizes="16x16" href="favicon-16.png?v=3">
-  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=6">
+  <link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png?v=7">
   <script>(function () { try { var t = localStorage.getItem("sonarium.tema") || "dark"; var l = t === "light" || (t === "auto" && window.matchMedia("(prefers-color-scheme: light)").matches); document.documentElement.setAttribute("data-theme", l ? "light" : "dark"); var m = document.querySelector('meta[name="theme-color"]'); if (m) m.content = l ? "#eef1fa" : "#0c1024"; } catch (e) { } try { var mo = localStorage.getItem("sonarium.movimiento") || "auto"; var rd = mo === "reduced" || (mo === "auto" && window.matchMedia("(prefers-reduced-motion: reduce)").matches); document.documentElement.setAttribute("data-motion", rd ? "reduced" : "full"); document.documentElement.setAttribute("data-text", localStorage.getItem("sonarium.texto") || "0"); document.documentElement.setAttribute("data-contrast", localStorage.getItem("sonarium.contraste") || "normal"); } catch (e) { document.documentElement.setAttribute("data-motion", "full"); } try { var ua = navigator.userAgent; if ((/Chrome\//.test(ua) && !/Edg\/|OPR\/|Firefox|FxiOS|CriOS/.test(ua) || /Edg\//.test(ua)) && window.matchMedia("(hover:hover) and (pointer:fine)").matches) { document.documentElement.setAttribute("data-lens", "1"); } } catch (e) { } })();</script>
-  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=6">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=7">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
     href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..600,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=14">
-  <link rel="stylesheet" href="liquid.css?v=35">
+  <link rel="stylesheet" href="styles.css?v=15">
+  <link rel="stylesheet" href="liquid.css?v=36">
   <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -119,20 +119,25 @@
               <p id="homeSub" class="home-sub"></p>
             </div>
             <div class="actions desktop-actions">
-              <div class="icon-btn-wrap">
-                <button class="glass-btn icon-only" id="trashToggle" title="Papelera"><span class="ic">🗑</span><span
-                    class="lb">Papelera</span></button>
-                <span class="badge" id="trashBadge" style="display:none;">0</span>
-              </div>
-              <button class="glass-btn" id="exportBtn" title="Exportar repertorio"><span class="ic">⬇</span><span
-                  class="lb">Exportar</span></button>
-              <button class="glass-btn" id="printBtn" title="Imprimir o guardar como PDF"><span class="ic">🖨</span><span
-                  class="lb">Imprimir</span></button>
               <button class="glass-btn" id="importBtn"
-                title="Importar: respaldo .json o canciones en ChordPro / texto"><span class="ic">⬆</span><span
+                title="Importar canciones desde archivo (.json, ChordPro, texto) o PDF"><span class="ic">⬆</span><span
                   class="lb">Importar</span></button>
-              <button class="glass-btn" id="pdfBtn" title="Importar canciones desde un PDF"><span
-                  class="ic">📄</span><span class="lb">Desde PDF</span></button>
+              <div class="nb-manage-wrap" id="nbManageWrap">
+                <button class="glass-btn" id="nbManageBtn" type="button" title="Gestión del cuaderno: exportar, imprimir y papelera"
+                  aria-haspopup="menu" aria-expanded="false"><span class="ic">⋯</span><span class="lb">Cuaderno</span><span
+                    class="badge" id="manageBadge" style="display:none;">0</span></button>
+                <div class="nb-manage-menu" id="nbManageMenu" role="menu" aria-label="Gestión del cuaderno">
+                  <button role="menuitem" class="glass-btn" id="exportBtn" title="Exportar repertorio"><span class="ic">⬇</span><span
+                      class="lb">Exportar</span></button>
+                  <button role="menuitem" class="glass-btn" id="printBtn" title="Imprimir o guardar como PDF"><span class="ic">🖨</span><span
+                      class="lb">Imprimir</span></button>
+                  <div class="icon-btn-wrap">
+                    <button role="menuitem" class="glass-btn" id="trashToggle" title="Papelera"><span class="ic">🗑</span><span
+                        class="lb">Papelera</span></button>
+                    <span class="badge" id="trashBadge" style="display:none;">0</span>
+                  </div>
+                </div>
+              </div>
               <button class="glass-btn icon-only" id="sideToggle" title="Mover los botones a una barra lateral"
                 aria-label="Mover los botones a una barra lateral" type="button"></button>
               <input type="file" id="importFile" multiple
@@ -193,8 +198,6 @@
             </div>
             <button class="glass-btn icon-only chords-btn" id="chordsBtn" title="Ocultar acordes"
               aria-pressed="true">🎸</button>
-            <button class="glass-btn icon-only nota-btn" id="notaBtn"
-              title="Cambiar entre cifrado americano (A B C) y Do Re Mi">ABC</button>
             <div class="key-pill" title="Tono (sube o baja semitonos)">
               <button id="transposeDown">−</button>
               <span class="k" id="keyLabel">C</span>
@@ -205,11 +208,16 @@
               <span class="k" id="capoLabel">Sin capo</span>
               <button id="capoUp" aria-label="Subir un traste de capo">+</button>
             </div>
+            <button class="glass-btn icon-only lock-btn" id="lockBtn" type="button"
+              title="Solo lectura: bloquear edición accidental" aria-label="Solo lectura: bloquear edición"
+              aria-pressed="false">🔓</button>
             <button class="glass-btn icon-only more-btn" id="songMoreBtn" type="button" title="Más acciones"
               aria-label="Más acciones" aria-haspopup="menu" aria-expanded="false">⋯</button>
-            <button class="glass-btn icon-only fav-btn" id="favBtn" title="Marcar como favorita" aria-label="Favorita"
-              aria-pressed="false">☆</button>
             <div class="song-more" id="songMore" role="menu" aria-label="Más acciones de la canción">
+              <button role="menuitem" class="glass-btn icon-only nota-btn" id="notaBtn" data-label="Cifrado (ABC / Do Re Mi)"
+                title="Cambiar entre cifrado americano (A B C) y Do Re Mi">ABC</button>
+              <button role="menuitem" class="glass-btn icon-only fav-btn" id="favBtn" data-label="Favorita"
+                title="Marcar como favorita" aria-label="Favorita" aria-pressed="false">☆</button>
               <button role="menuitem" class="glass-btn icon-only" id="stageBtn" data-label="Modo escenario"
                 title="Modo escenario: letra grande y sin distracciones" aria-label="Modo escenario">🎤</button>
               <button role="menuitem" class="glass-btn icon-only" id="projBtn" data-label="Proyectar letra"
@@ -468,15 +476,17 @@
       <div class="modal-body" id="moreList" style="gap:4px;">
         <button class="pick-item" id="mobileTheme" type="button">🌓&nbsp; Cambiar tema claro / oscuro</button>
         <button class="pick-item" id="mobileTools" type="button">🎼&nbsp; Metrónomo y afinador</button>
-        <a class="pick-item" id="mobileTerms" href="terminos.html" target="_blank" rel="noopener"
-          style="text-decoration:none;display:block;">📄&nbsp; Términos y privacidad</a>
         <button class="pick-item" id="mobileA11y" type="button">Aa&nbsp; Accesibilidad</button>
-        <button class="pick-item" id="mobileGuide" type="button">📖&nbsp; Guía completa de uso</button>
         <button class="pick-item" id="mobileLib" type="button">🌐&nbsp; Biblioteca compartida</button>
         <button class="pick-item" id="mobileBackup" type="button">🕘&nbsp; Copias de seguridad</button>
-        <button class="pick-item" id="mobileImport" type="button">⬆&nbsp; Importar repertorio</button>
-        <button class="pick-item" id="mobilePdf" type="button">📄&nbsp; Importar desde PDF</button>
+        <button class="pick-item" id="mobileGuide" type="button">📖&nbsp; Guía completa de uso</button>
+        <a class="pick-item" id="mobileTerms" href="terminos.html" target="_blank" rel="noopener"
+          style="text-decoration:none;display:block;">📄&nbsp; Términos y privacidad</a>
+        <div class="more-sep">Gestión del cuaderno</div>
+        <button class="pick-item" id="mobileImport" type="button">⬆&nbsp; Importar canciones (archivo o PDF)</button>
         <button class="pick-item" id="mobileExport" type="button">⬇&nbsp; Exportar repertorio</button>
+        <button class="pick-item" id="mobilePrint" type="button">🖨&nbsp; Imprimir o guardar en PDF</button>
+        <button class="pick-item" id="mobileTrashMenu" type="button">🗑&nbsp; Papelera</button>
       </div>
     </div>
   </div>
@@ -702,6 +712,27 @@
     </div>
   </div>
 
+  <!-- Modal: importar (punto de entrada unificado) -->
+  <div class="modal-veil" id="importVeil">
+    <div class="modal glass narrow" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+      <div class="modal-head">
+        <h3 id="importTitle">Importar canciones</h3>
+        <button class="glass-btn icon-only" id="closeImport" type="button" aria-label="Cerrar">✕</button>
+      </div>
+      <div class="modal-body" style="gap:12px;">
+        <p class="confirm-text">Elige cómo quieres traer canciones a tu cuaderno:</p>
+        <button class="choice-opt import-opt" id="importFromFile" type="button">
+          <b>📁 Desde archivo (.json, ChordPro o texto)</b>
+          <span>Restaura un respaldo de Sonarium o importa archivos .cho, .crd, .pro y .txt.</span>
+        </button>
+        <button class="choice-opt import-opt" id="pdfBtn" type="button">
+          <b>📄 Desde PDF</b>
+          <span>Lee un cancionero en PDF en tu navegador y convierte los acordes a [C].</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- Modal: importar desde PDF -->
   <div class="modal-veil" id="pdfVeil">
     <div class="modal glass" style="max-width:680px;">
@@ -739,9 +770,9 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=3"></script>
-  <script src="app.js?v=34"></script>
-  <script src="liquid.js?v=20" defer></script>
+  <script src="i18n.js?v=4"></script>
+  <script src="app.js?v=35"></script>
+  <script src="liquid.js?v=21" defer></script>
 </body>
 
 </html>
