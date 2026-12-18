@@ -41,7 +41,7 @@
     href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght,SOFT,WONK@0,9..144,400..700,0..100,0..1;1,9..144,400..600,0..100,0..1&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
     rel="stylesheet">
   <link rel="stylesheet" href="styles.css?v=14">
-  <link rel="stylesheet" href="liquid.css?v=33">
+  <link rel="stylesheet" href="liquid.css?v=35">
   <!-- Vercel Web Analytics: solo cuenta visitas, sin cookies -->
   <script>window.va = window.va || function () { (window.vaq = window.vaq || []).push(arguments); };</script>
   <script defer src="/_vercel/insights/script.js"></script>
@@ -80,9 +80,10 @@
       <div class="sp-line" aria-hidden="true"></div>
       <div class="splash-quote" id="splashQuote"></div>
     </div>
-    <div class="hint">toca para continuar</div>
+    <div class="hint">Toca para continuar</div>
     <div class="sp-bar" aria-hidden="true"><i></i></div>
   </div>
+  <script>(function(){try{var sp=document.getElementById("splash");if(!sp)return;if(sessionStorage.getItem("cancionero.splashSeen")){sp.remove();return;}var b=document.getElementById("splashBrand"),w="Sonarium",st=[[222,255,250],[47,216,196],[167,139,250]],mx=function(u,v,t){return u.map(function(c,i){return Math.round(c+(v[i]-c)*t);});};if(b&&!b.children.length){b.innerHTML=w.split("").map(function(ch,i){var t=i/(w.length-1)*2,c=t<1?mx(st[0],st[1],t):mx(st[1],st[2],t-1);return '<span aria-hidden="true" style="--i:'+i+';color:rgb('+c.join(",")+')">'+ch+"</span>";}).join("");}var done=false;window.__sonariumDismissSplash=function(){if(done)return;done=true;try{sessionStorage.setItem("cancionero.splashSeen","1");}catch(e){}sp.classList.add("fade-out");setTimeout(function(){if(sp.parentNode)sp.remove();},900);};sp.addEventListener("click",window.__sonariumDismissSplash);document.addEventListener("keydown",function onK(e){if(done){document.removeEventListener("keydown",onK);return;}if(e.key==="Enter"||e.key===" "||e.key==="Escape"){window.__sonariumDismissSplash();document.removeEventListener("keydown",onK);}});setTimeout(window.__sonariumDismissSplash,5000);}catch(e){}})();</script>
 
   <div class="aurora">
     <div class="blob b1"></div>
@@ -738,9 +739,9 @@
     </div>
   </div>
 
-  <script src="i18n.js?v=2"></script>
-  <script src="app.js?v=33"></script>
-  <script src="liquid.js?v=19" defer></script>
+  <script src="i18n.js?v=3"></script>
+  <script src="app.js?v=34"></script>
+  <script src="liquid.js?v=20" defer></script>
 </body>
 
 </html>

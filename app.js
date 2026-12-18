@@ -2136,15 +2136,74 @@ service cloud.firestore {
   }
   // Saludo con nombre solo para quien aparezca aquí; los demás ven "Hola 👋".
   const GREETING_NAMES = { "alvaroguzm": "Al" };
-  // Saludos variados según la hora; se elige uno al abrir la página y se mantiene durante la sesión.
+  // Saludos cercanos y adaptativos según hora, día y frecuencia de visita (se mantiene durante la sesión).
   const GREET_POOL = {
-    m:[["Buenos días","☀️"],["Qué bonito día para cantar","🎶"],["Buen día","🌤️"],["Bienvenido de vuelta","☕"]],
-    t:[["Buenas tardes","🌻"],["Qué gusto verte","🎸"],["Hola de nuevo","👋"],["Bienvenido de vuelta","🎶"]],
-    n:[["Buenas noches","🌙"],["Qué bueno verte por aquí","✨"],["Hola de nuevo","👋"],["Una canción antes de dormir","🎶"]]
+    d:[ // madrugada (0–4h)
+      ["Trasnochando con música","🌙"],
+      ["Noche tranquila para tocar","✨"],
+      ["Acordes de madrugada","🎸"],
+      ["Silencio y música","🎶"]
+    ],
+    m:[ // mañana (5–11h)
+      ["Buenos días","☀️"],
+      ["Qué bonito día para cantar","🎶"],
+      ["Buen día","🌤️"],
+      ["Café y acordes","☕"],
+      ["Listo para afinar la mañana","🎸"],
+      ["Un nuevo día, una nueva canción","✨"],
+      ["Empecemos con buena música","☀️"]
+    ],
+    t:[ // tarde (12–18h)
+      ["Buenas tardes","🌻"],
+      ["Qué gusto verte","🎸"],
+      ["Hola de nuevo","👋"],
+      ["Tarde perfecta para ensayar","🎶"],
+      ["¿Qué tocamos hoy?","🎸"],
+      ["A darle ritmo a la tarde","✨"],
+      ["Qué bien tenerte por aquí","👋"]
+    ],
+    n:[ // noche (19–23h)
+      ["Buenas noches","🌙"],
+      ["Qué bueno verte por aquí","✨"],
+      ["Una canción antes de descansar","🎶"],
+      ["Noche serena para tocar","🌙"],
+      ["Cerrando el día con música","🎸"],
+      ["Qué gusto volver a verte","👋"]
+    ],
+    away:[ // si llevas 3+ días sin entrar
+      ["¡Cuánto tiempo sin verte!","👋"],
+      ["Tus canciones te esperaban","🎶"],
+      ["Qué alegría volver a verte","✨"]
+    ],
+    sun:[ // domingo en la mañana
+      ["Feliz domingo de música","☀️"],
+      ["Todo listo para cantar hoy","🎶"],
+      ["Buen domingo para tocar","🎸"]
+    ],
+    same:[ // segunda visita en el mismo día
+      ["De vuelta por aquí","👋"],
+      ["Seguimos donde quedaste","🎸"],
+      ["Listos para otra canción","🎶"]
+    ]
   };
   const greetPick = (function(){
-    const h = new Date().getHours();
-    const pool = GREET_POOL[h >= 5 && h < 12 ? "m" : (h >= 12 && h < 19 ? "t" : "n")];
+    const now = new Date(), h = now.getHours(), dow = now.getDay();
+    let poolKey = h < 5 ? "d" : (h < 12 ? "m" : (h < 19 ? "t" : "n"));
+    try{
+      const prev = parseInt(localStorage.getItem("sonarium.ultimaVisita") || "0", 10);
+      const saved = sessionStorage.getItem("sonarium.saludoPool");
+      if(saved && GREET_POOL[saved]){
+        poolKey = saved;
+      }else{
+        const diffH = prev ? (Date.now() - prev) / 36e5 : 0;
+        if(prev && diffH >= 72) poolKey = "away";
+        else if(dow === 0 && h >= 6 && h < 13 && Math.random() < 0.65) poolKey = "sun";
+        else if(prev && diffH >= 1 && diffH < 10 && Math.random() < 0.4) poolKey = "same";
+        sessionStorage.setItem("sonarium.saludoPool", poolKey);
+        localStorage.setItem("sonarium.ultimaVisita", String(Date.now()));
+      }
+    }catch(e){}
+    const pool = GREET_POOL[poolKey] || GREET_POOL.t;
     let i = -1;
     try{ i = parseInt(sessionStorage.getItem("sonarium.saludo"), 10); }catch(e){}
     if(!(i >= 0 && i < pool.length)){
@@ -2153,9 +2212,14 @@ service cloud.firestore {
     }
     return pool[i];
   })();
-  function makeGreeting(name){ return greetPick[0] + (name ? ", " + name : "") + " " + greetPick[1]; }
+  function makeGreeting(name){
+    const txt = greetPick[0];
+    if(!name) return txt + " " + greetPick[1];
+    if(/[!?]$/.test(txt)) return txt.slice(0, -1) + ", " + name + txt.slice(-1) + " " + greetPick[1];
+    return txt + ", " + name + " " + greetPick[1];
+  }
 
-  // Frase del día (cambia cada día, igual para todos).
+  // Frase del día (24 frases musicales cálidas y variadas; cambia cada día).
   const QUOTES = [
     ["Quien canta bien, ora dos veces.", "San Agustín (atribuida)"],
     ["Sin música, la vida sería un error.", "Friedrich Nietzsche"],
@@ -2165,7 +2229,22 @@ service cloud.firestore {
     ["Lo bueno de la música es que cuando te golpea no sientes dolor.", "Bob Marley"],
     ["Canten al Señor un canto nuevo.", "Salmo 98"],
     ["La música es una revelación más alta que toda sabiduría y filosofía.", "Ludwig van Beethoven (atribuida)"],
-    ["La música lava del alma el polvo de la vida cotidiana.", "Berthold Auerbach (atribuida)"]
+    ["La música lava del alma el polvo de la vida cotidiana.", "Berthold Auerbach (atribuida)"],
+    ["La música puede cambiar el mundo porque puede cambiar a las personas.", "Bono"],
+    ["Tocar una nota equivocada es insignificante; tocar sin pasión es imperdonable.", "Ludwig van Beethoven"],
+    ["La música es el arte más directo: entra por el oído y va al corazón.", "Magdalena Martínez"],
+    ["Una canción es un puente invisible entre dos almas.", "Proverbio musical"],
+    ["La melodía es la esencia de la música.", "Wolfgang Amadeus Mozart"],
+    ["A veces solo hace falta un acorde honesto para cambiar el día entero.", "Sonarium"],
+    ["La música da alma al universo, alas a la mente y vuelo a la imaginación.", "Platón (atribuida)"],
+    ["El silencio entre las notas es tan importante como las notas mismas.", "Claude Debussy"],
+    ["Cantar juntos nos recuerda que nunca caminamos solos.", "Sonarium"],
+    ["La guitarra es una pequeña orquesta: cada cuerda guarda una historia.", "Andrés Segovia (inspirada)"],
+    ["La música es la memoria que el corazón nunca olvida.", "Anónimo"],
+    ["Alaben al Señor con arpa, cántenle con instrumentos de cuerdas.", "Salmo 33"],
+    ["Donde hay música, no puede haber cosa mala.", "Miguel de Cervantes"],
+    ["No importa cuán sencillo sea el acorde, si se toca con el corazón suena gigante.", "Sonarium"],
+    ["La música empieza donde terminan las posibilidades del lenguaje.", "Jean Sibelius"]
   ];
   function todayQuote(){
     const d = new Date(), n = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
@@ -4306,28 +4385,34 @@ service cloud.firestore {
   /* ---------------- splash de bienvenida ---------------- */
   (function initSplash(){
     const splash = document.getElementById("splash");
+    if(!splash) return;
     const ALREADY_SEEN = sessionStorage.getItem("cancionero.splashSeen");
     if(ALREADY_SEEN){ splash.remove(); return; }
 
     const sq = todayQuote();
-    document.getElementById("splashQuote").innerHTML = "“" + escapeHtml(sq[0]) + "”<small>— " + escapeHtml(sq[1]) + "</small>";
+    const qEl = document.getElementById("splashQuote");
+    if(qEl) qEl.innerHTML = "“" + escapeHtml(sq[0]) + "”<small>— " + escapeHtml(sq[1]) + "</small>";
     const brand = document.getElementById("splashBrand"), word = "Sonarium";
-    const stops = [[222,255,250], [47,216,196], [167,139,250]];
-    const mix = (u, v, t) => u.map((c, i) => Math.round(c + (v[i] - c) * t));
-    brand.innerHTML = word.split("").map((ch, i) => {
-      const t = i / (word.length - 1) * 2, c = t < 1 ? mix(stops[0], stops[1], t) : mix(stops[1], stops[2], t - 1);
-      return '<span aria-hidden="true" style="--i:' + i + ';color:rgb(' + c.join(",") + ')">' + ch + '</span>';
-    }).join("");
-    let dismissed = false;
-    function dismiss(){
-      if(dismissed) return;
-      dismissed = true;
-      sessionStorage.setItem("cancionero.splashSeen", "1");
-      splash.classList.add("fade-out");
-      setTimeout(() => splash.remove(), 1000);
+    if(brand && !brand.children.length){
+      const stops = [[222,255,250], [47,216,196], [167,139,250]];
+      const mix = (u, v, t) => u.map((c, i) => Math.round(c + (v[i] - c) * t));
+      brand.innerHTML = word.split("").map((ch, i) => {
+        const t = i / (word.length - 1) * 2, c = t < 1 ? mix(stops[0], stops[1], t) : mix(stops[1], stops[2], t - 1);
+        return '<span aria-hidden="true" style="--i:' + i + ';color:rgb(' + c.join(",") + ')">' + ch + '</span>';
+      }).join("");
     }
-    splash.addEventListener("click", dismiss);
-    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(dismiss, 4600)));
+    if(!window.__sonariumDismissSplash){
+      let dismissed = false;
+      function dismiss(){
+        if(dismissed) return;
+        dismissed = true;
+        sessionStorage.setItem("cancionero.splashSeen", "1");
+        splash.classList.add("fade-out");
+        setTimeout(() => splash.remove(), 900);
+      }
+      splash.addEventListener("click", dismiss);
+      requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(dismiss, 4600)));
+    }
   })();
 
   /* ---------------- brillo del cristal que sigue al puntero ---------------- */

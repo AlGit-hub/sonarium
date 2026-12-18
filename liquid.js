@@ -169,20 +169,38 @@
     swap:'<path d="M4.5 8.2h14.5M15.2 4.5l3.8 3.7-3.8 3.8"/><path d="M19.5 15.8H5M8.8 12.1L5 15.8l3.8 3.7"/>',
     more:'<circle class="f" cx="6.2" cy="12" r="1.4"/><circle class="f" cx="12" cy="12" r="1.4"/><circle class="f" cx="17.8" cy="12" r="1.4"/>',
     plus:'<path d="M12 5.2v13.6M5.2 12h13.6"/>',
-    chevDown:'<path d="M6.5 9.5L12 15l5.5-5.5"/>'
+    chevDown:'<path d="M6.5 9.5L12 15l5.5-5.5"/>',
+    key:'<circle class="d" cx="8.2" cy="14.5" r="4.2"/><circle cx="8.2" cy="14.5" r="4.2"/><path d="M11.3 11.4L19.5 4.5"/><path d="M16.2 7.3l2.3 2.3"/><path d="M18.3 5.5l2 2"/>',
+    lifebuoy:'<circle class="d" cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="8.8"/><circle cx="12" cy="12" r="3.6"/><path d="M5.8 5.8l3.6 3.6M14.6 14.6l3.6 3.6M18.2 5.8l-3.6 3.6M9.4 14.6l-3.6 3.6"/>',
+    books:'<rect class="d" x="4" y="4.5" width="4.5" height="15" rx="1"/><rect class="d" x="10.2" y="4.5" width="4.5" height="15" rx="1"/><rect x="4" y="4.5" width="4.5" height="15" rx="1"/><rect x="10.2" y="4.5" width="4.5" height="15" rx="1"/><path d="M16.5 5.2l3.4 13.8"/>',
+    bulb:'<path class="d" d="M8.5 14.2a5.5 5.5 0 1 1 7 0c-.8.7-1.2 1.6-1.3 2.6h-4.4c-.1-1-.5-1.9-1.3-2.6z"/><path d="M8.5 14.2a5.5 5.5 0 1 1 7 0c-.8.7-1.2 1.6-1.3 2.6h-4.4c-.1-1-.5-1.9-1.3-2.6z"/><path d="M9.8 19.6h4.4M10.8 21.8h2.4"/>'
   };
   var CTRL = {"🗑":"trash","⬇":"down","⬆":"up","📄":"doc","🕒":"clock","🕘":"history","🔤":"text","🎤":"mic","🎙":"mic","🎼":"metro",
     "🌐":"globe","📁":"folder","⏱":"timer","←":"left","🎸":"guitar","📽":"projector","☆":"star","★":"starF","✎":"pencil","↩":"undo",
     "🏠":"home","✕":"x","☀":"sun","🌙":"moon","🔆":"sun","✨":"sparkle","🌓":"contrast","♩":"note","♪":"note","👆":"tap","💾":"save","🔗":"link",
     "📝":"notepen","🖨":"print","▶":"play","❚❚":"pause","■":"stop","🪟":"win","⬛":"blackout","⟳":"sync","📖":"bookopen","❔":"help","⇪":"share","⇄":"swap",
-    "⋯":"more","▾":"chevDown"};
-  var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, .so-t, #readHandle, .theme-row button, .fkey-btn, " +
+    "⋯":"more","▾":"chevDown","🔑":"key","🛟":"lifebuoy","📚":"books","💡":"bulb"};
+  var SEL = ".glass-btn, .ic, .tt, .metro-pill, .sp-back, #homeBtn, #playBtn, #stPlay, .icon-btn-wrap, .cp-x, .crumb, .so-t, #readHandle, .theme-row button, .fkey-btn, #capoTip, " +
             ".pick-item[id^='mobile'], .pick-item[data-pick=''], .nb-pick-batch, .fchip[data-ffav], .modal-head h3, #stageBar button, .pj-ctl button, .tab, .lt, .mobile-dock button, .card-actions button";
   var IGNORE = ".lyrics-area, .lg-ic, #tpTuner, #metroDots, #bpmVal, #speedVal, #speedBubble, #metroPillBpm, #toast, #printRoot, #lgBg";
   var KEYS = Object.keys(CTRL).sort(function (a, b) { return b.length - a.length; });
   var RE = new RegExp("^\\s*(" + KEYS.join("|") + ")\\uFE0F?[\\s\\u00a0]*", "u");
 
   function iconize(el) {
+    if (el.id === "mobileA11y") {
+      var an = el.firstChild;
+      if (an && an.nodeType === 3 && /^\s*Aa[\s\u00a0]+/.test(an.nodeValue)) {
+        var ar = an.nodeValue.replace(/^\s*Aa[\s\u00a0]+/, "");
+        var asp = document.createElement("span");
+        asp.className = "lg-ic gap";
+        asp.setAttribute("data-ic", "text");
+        asp.setAttribute("aria-hidden", "true");
+        asp.innerHTML = '<svg viewBox="0 0 24 24">' + I.text + "</svg>";
+        el.insertBefore(asp, an);
+        an.nodeValue = ar;
+        return;
+      }
+    }
     if (el.id === "mobileNewSong" || el.id === "songSpacesNew" || (el.classList && el.classList.contains("ic") && el.parentElement && el.parentElement.id === "sideNewSong")) {
       var fn = el.firstChild;
       if (fn && fn.nodeType === 3 && /^\s*\+\s*/.test(fn.nodeValue)) {

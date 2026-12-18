@@ -25,7 +25,7 @@
 
   var EN = {
     /* ---- pantalla principal ---- */
-    "toca para continuar":"tap to continue","Nueva canción":"New song","Botones arriba":"Buttons on top","Hola 👋":"Hello 👋",
+    "toca para continuar":"tap to continue","Toca para continuar":"Tap to continue","Nueva canción":"New song","Botones arriba":"Buttons on top","Hola 👋":"Hello 👋",
     "Iniciar sesión":"Sign in","Papelera":"Trash","Exportar":"Export","Imprimir":"Print","Importar":"Import","Desde PDF":"From PDF",
     "Recientes":"Recent","A – Z":"A – Z","Artistas":"Artists","+ Nueva canción":"+ New song","Carpeta":"Folder","Espacio":"Setlist",
     "Sin capo":"No capo","Anterior":"Previous","↩ Espacio":"↩ Setlist","Siguiente":"Next","velocidad":"speed",

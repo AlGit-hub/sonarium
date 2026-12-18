@@ -1447,7 +1447,11 @@ html:root .home-toolbar input#searchInput{
   font-size:13.5px;
   background-position:13px center;
 }
-html:root .home-toolbar .sort-sel,
+html:root .home-toolbar .sort-sel{
+  height:36px;
+  padding:0 30px 0 13px;
+  font-size:13px;
+}
 html:root .home-toolbar .glass-btn{
   height:36px;
   padding:0 13px;
@@ -1455,6 +1459,11 @@ html:root .home-toolbar .glass-btn{
   display:inline-flex;
   align-items:center;
   justify-content:center;
+}
+html:root .home-toolbar #newSongBtn{
+  padding:0 20px;
+  gap:6px;
+  letter-spacing:.01em;
 }
 html:root .home-toolbar .glass-btn.icon-only{
   width:36px;
@@ -1483,11 +1492,38 @@ html:root .song-grid{
   gap:12px;
   grid-template-columns:repeat(auto-fill, minmax(200px, 1fr));
 }
-html:root .song-grid .card{
+html:root .song-grid.list{
+  gap:8px;
+  grid-template-columns:1fr;
+}
+html:root .song-grid:not(.list) .card{
   min-height:118px;
   padding:14px 16px;
   border-radius:18px;
   contain-intrinsic-size:auto 130px;
+}
+html:root .song-grid.list .song-card{
+  min-height:52px;
+  padding:9px 12px 9px 36px;
+  border-radius:16px;
+  contain-intrinsic-size:auto 58px;
+}
+html:root .song-grid.list .song-card .dot{
+  top:50%;
+  left:15px;
+  transform:translateY(-50%);
+}
+html:root .song-grid.list .add-card{
+  min-height:0;
+  padding:15px 20px;
+  gap:12px;
+  font-size:15px;
+  border-radius:16px;
+}
+@media (hover:hover) and (pointer:fine){
+  html:root .song-grid.list .card:not(.add-card):hover{
+    transform:translate3d(0,-1.5px,0);
+  }
 }
 html:root .song-grid .card .t{
   font-size:15.5px;
@@ -1497,7 +1533,7 @@ html:root .song-grid .card .t{
 html:root .song-grid .card .a{
   font-size:11.5px;
 }
-html:root .song-grid .card .dot{
+html:root .song-grid:not(.list) .card .dot{
   top:12px;
   left:12px;
 }
@@ -1506,6 +1542,58 @@ html:root .song-grid .card:not(.add-card)::before{
   height:96px;
   top:-28px;
   right:-28px;
+}
+html:root .capo-tip{
+  display:inline-flex;
+  align-items:flex-start;
+  gap:6px;
+  margin-top:4px;
+  padding:4px 10px;
+  border-radius:10px;
+  font-size:11.5px;
+  line-height:1.3;
+  max-width:520px;
+}
+html:root .capo-tip .lg-ic{
+  margin-top:1px;
+  color:var(--accent);
+}
+html:root .capo-tip .lg-ic svg .d{
+  fill:var(--accent);
+  opacity:.24;
+}
+
+/* Vista de canción más compacta en escritorio: título limpio y más espacio para letra/acordes */
+@media (min-width:901px){
+  html:root #songScreen .topbar{
+    padding:12px 24px 10px;
+    gap:14px;
+    align-items:center;
+  }
+  html:root #songScreen .topbar .left{
+    flex:1 1 auto;
+    min-width:0;
+    align-items:center;
+    gap:12px;
+  }
+  html:root #songScreen .topbar .titles{
+    min-width:0;
+  }
+  html:root #songScreen .topbar h2{
+    font-size:21px;
+    line-height:1.15;
+    margin:0;
+  }
+  html:root #songScreen .topbar .artist{
+    font-size:11.5px;
+    margin-top:2px;
+  }
+  html:root #songScreen .topbar .controls{
+    gap:7px;
+  }
+  html:root #songScreen .lyrics-area{
+    padding:14px 28px 120px;
+  }
 }
 
 /* Avatares en "Tu cuenta": acabado pulido con brillo sutil */
@@ -1658,11 +1746,14 @@ html:root .av-opt.on{
     height:26px;
     font-size:12px;
   }
-  html:root .song-grid:not(.list) .folder-card .f-ic{
-    top:9px;
+  html:root .song-grid:not(.list) .folder-card{
+    padding:44px 12px 12px;
+  }
+  html:root .song-grid:not(.list) .folder-card .fico{
+    top:10px;
     left:11px;
     width:24px;
-    height:24px;
+    height:20px;
   }
   html:root .song-grid .card .t{
     font-size:14.5px;
@@ -1737,5 +1828,28 @@ html:root .av-opt.on{
   html:root .app{ padding:4px; }
   html:root .home-header .greet h1{ font-size:19px; }
   html:root .song-grid{ padding:8px 10px 88px; gap:8px; }
-  html:root .song-grid:not(.list) .card{ min-height:106px; padding:40px 10px 10px; }
+  html:root .song-grid:not(.list) .card{ min-height:106px; padding:42px 10px 10px; }
+  html:root .song-grid:not(.list) .folder-card{ padding:44px 10px 10px; }
+}
+
+/* Celular en horizontal (landscape): ultra-compacto para dejar espacio al repertorio */
+@media (max-height:500px) and (orientation:landscape){
+  html:root .app{ padding:4px; }
+  html:root .home-header{ padding:6px 14px 2px; }
+  html:root .home-header .greet{ flex-wrap:nowrap; gap:8px; }
+  html:root .greet-row{ flex:0 1 auto; width:auto; gap:8px; }
+  html:root .home-header .greet h1{ font-size:18px; white-space:nowrap; }
+  html:root .home-toolbar{ flex-wrap:nowrap; padding:4px 14px 2px; gap:6px; }
+  html:root .home-toolbar input#searchInput{ flex:2 1 180px; width:auto; padding:6px 12px 6px 34px; font-size:13px; }
+  html:root .home-toolbar .sort-sel{ flex:0 0 auto; width:auto; height:32px; }
+  html:root .home-toolbar #newFolderBtn,
+  html:root .home-toolbar #newSpaceBtn{ flex:0 0 auto; width:auto; height:32px; padding:0 10px; }
+  html:root .crumbs,
+  html:root .filter-row,
+  html:root .spaces-strip{ padding:2px 14px 0; }
+  html:root .song-grid{ padding:6px 14px 66px; gap:8px; grid-template-columns:repeat(auto-fill, minmax(175px, 1fr)); }
+  html:root .song-grid:not(.list) .card{ min-height:92px; padding:34px 10px 10px; }
+  html:root .mobile-dock{ padding:5px 6px; bottom:6px; }
+  html:root .mobile-dock .glass-btn{ height:36px; font-size:13px; }
+  html:root .mobile-dock .glass-btn.icon-only{ width:36px; height:36px; }
 }
