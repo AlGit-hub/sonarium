@@ -1676,7 +1676,7 @@ service cloud.firestore {
     document.body.classList.remove("song-open");
     setReading(false);
     setAccent(null);
-    renderHome(true);
+    renderHome(false);
   }
   function openFolder(id){
     loc = { type:"folder", id: id || null };

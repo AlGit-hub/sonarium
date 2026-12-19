@@ -907,16 +907,59 @@ html:root .song-grid .card:not(.add-card){ contain:layout style; }
 html:root .song-grid.list .card:not(.add-card){ contain:layout style; }
 html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(40,50,120,.28); }
 
-/* ═════════ Regreso fluido de canción (estilo SpringBoard iOS 27) ═════════ */
+/* ═════════ Regreso fluido de canción (estilo SpringBoard iOS / visionOS) ═════════ */
 html:root #homeScreen.lg-xfade{ animation:none !important; }
 html:root .lg-xfade-clone{
   position:fixed; z-index:60; pointer-events:none; overflow:hidden; margin:0; animation:none !important;
+  display:flex; flex-direction:column;
   will-change:transform, opacity; transform-origin:50% 50%;
   border-radius:26px;
   box-shadow:0 24px 60px -18px rgba(0,0,0,.55);
   background:var(--lg-modal-solid, var(--lg-solid, #1a1e42));
 }
+html:root .lg-xfade-clone .topbar{ flex:0 0 auto; }
+html:root .lg-xfade-clone .lyrics-area{ flex:1 1 auto; min-height:0; overflow:hidden; }
 html:root .lg-xfade-clone *{ animation:none !important; transition:none !important; }
+
+/* ═════════ Sistema unificado de superficies y microinteracciones iOS / visionOS ═════════ */
+@keyframes lgPopIn{
+  from{ opacity:0; transform:translate3d(0,-6px,0) scale(.94); }
+  to{ opacity:1; transform:none; }
+}
+@keyframes lgTipIn{
+  from{ opacity:0; transform:translate3d(0,-4px,0) scale(.97); }
+  to{ opacity:1; transform:none; }
+}
+@media (min-width:641px){
+  html:root .chord-pop:not([hidden]){
+    animation:lgPopIn .19s var(--spring-snappy) both;
+    transform-origin:50% 0;
+  }
+}
+html:root .capo-tip:not([hidden]){
+  animation:lgTipIn .22s var(--spring) both;
+}
+html:root :is(.fchip, .crumb, .mini, .a11y-seg button, .tt, .lt, .size-pill button, .key-pill button){
+  transition:transform .22s var(--spring-snappy), background-color .18s ease, color .18s ease, opacity .18s ease;
+}
+html:root :is(.fchip, .crumb, .mini, .size-pill button, .key-pill button):active{
+  transform:scale(.93);
+}
+html:root .song-grid .card:not(.add-card){
+  transition:transform .26s var(--spring-snappy), box-shadow .22s ease;
+}
+html:root .song-grid .card:not(.add-card):active{
+  transform:scale(.975);
+}
+html:root #songRender .chord-tag{
+  transition:transform .18s var(--spring-snappy), opacity .16s ease;
+}
+html:root #songRender .chord-tag:active{
+  transform:scale(.93);
+}
+html:root[data-motion="reduced"] :is(.fchip, .crumb, .mini, .size-pill button, .key-pill button, .card:not(.add-card), #songRender .chord-tag):active{
+  transform:none !important;
+}
 
 /* ═════════ Ajustes de interfaz y legibilidad ═════════ */
 @media (max-width:640px){

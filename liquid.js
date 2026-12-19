@@ -311,8 +311,18 @@
         grid = document.getElementById("songGrid"),
         songRender = document.getElementById("songRender");
     if (!home || !song || !grid || !song.animate) return;
-    var last = null, lastSongId = null, songRect = null, wasOpen = false;
+    var last = null, lastSongId = null, songRect = null, wasOpen = false, lastScrollTop = 0;
+    var activeSongAnim = null, activeHomeAnim = null, activeGridAnim = null, activeClone = null;
+    var lyricsArea = document.getElementById("lyricsArea");
+    if (lyricsArea) {
+      lyricsArea.addEventListener("scroll", function () { lastScrollTop = lyricsArea.scrollTop; }, { passive: true });
+    }
 
+    function cancelAnim(a) { if (a) { try { a.cancel(); } catch (e) {} } return null; }
+    function clearClone() {
+      if (activeClone) { try { activeClone.remove(); } catch (e) {} activeClone = null; }
+      home.classList.remove("lg-xfade");
+    }
     function fresh() { return last && performance.now() - last.t < 700; }
 
     /* Limpia el atributo direccional de paso entre canciones de un Espacio al terminar */
@@ -328,6 +338,11 @@
       var crumb = e.target.closest && e.target.closest(".crumb");
       if (crumb && crumb.tagName === "BUTTON") {
         last = { rect: null, t: performance.now(), kind: "crumb" };
+        return;
+      }
+      var spChip = e.target.closest && e.target.closest(".space-chip");
+      if (spChip) {
+        last = { rect: spChip.getBoundingClientRect(), t: performance.now(), kind: "folder" };
         return;
       }
       var c = e.target.closest && e.target.closest(".song-card, .folder-card");
@@ -350,8 +365,11 @@
       return { s: s, dx: dx, dy: dy, b: b };
     }
 
-    /* Abrir canción: transición rápida, nítida y en una sola capa GPU (estilo iOS nativo) */
+    /* Abrir canción: transición rápida, simétrica, interrumpible y en una sola capa GPU */
     function openZoom() {
+      activeSongAnim = cancelAnim(activeSongAnim);
+      activeHomeAnim = cancelAnim(activeHomeAnim);
+      clearClone();
       if (!motionOK() || !fresh() || last.kind !== "song") return;
       var m = fromTo(song, last.rect);
       if (!m) return;
@@ -367,6 +385,7 @@
         { transform: "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + s0.toFixed(3) + ")", opacity: 0.01 },
         { transform: "none", opacity: 1 }
       ], { duration: 240, easing: ease });
+      activeSongAnim = a;
       var dock = document.getElementById("scrollDock");
       if (dock && dock.animate) {
         var fixedDock = window.innerWidth <= 900;
@@ -376,78 +395,109 @@
         ], { duration: 240, easing: ease });
       }
       a.onfinish = a.oncancel = function () {
+        if (activeSongAnim === a) activeSongAnim = null;
         song.style.overflow = prev;
         song.style.willChange = "";
       };
     }
 
-    /* Navegar carpetas: hacia adentro crece desde la carpeta; con migas de pan asienta desde arriba */
+    /* Navegar carpetas y espacios: entrada y salida simétricas, sin doble disparo de .enter */
     function folderZoom() {
+      activeGridAnim = cancelAnim(activeGridAnim);
       if (!motionOK() || !fresh() || home.style.display === "none") return;
       var kind = last.kind;
       if (kind !== "folder" && kind !== "crumb") return;
-      var sp = springVar("--spring", "cubic-bezier(.24,1.12,.36,1)");
+      var ease = "cubic-bezier(.22, 1, .36, 1)";
+      grid.classList.remove("enter");
+      grid.classList.add("lg-zoom");
+      grid.style.willChange = "transform, opacity";
       if (kind === "crumb") {
         last = null;
-        grid.classList.add("lg-zoom");
         var ac = grid.animate([
-          { transform: "scale(1.035)", opacity: 0 },
+          { transform: "translate3d(0, -6px, 0) scale(1.032)", opacity: 0.01 },
           { transform: "none", opacity: 1 }
-        ], { duration: 340, easing: sp });
-        ac.onfinish = ac.oncancel = function () { grid.classList.remove("lg-zoom"); };
+        ], { duration: 220, easing: ease });
+        activeGridAnim = ac;
+        ac.onfinish = ac.oncancel = function () {
+          if (activeGridAnim === ac) activeGridAnim = null;
+          grid.style.willChange = "";
+          grid.classList.remove("lg-zoom");
+        };
         return;
       }
       var m = fromTo(grid, last.rect);
-      if (!m) return;
       last = null;
-      grid.classList.add("lg-zoom");
+      var startTf = m
+        ? "translate3d(" + (m.dx * 0.16).toFixed(1) + "px," + (m.dy * 0.16).toFixed(1) + "px,0) scale(0.94)"
+        : "translate3d(0, 8px, 0) scale(0.96)";
       var a = grid.animate([
-        { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + Math.max(m.s, 0.5) + ")", opacity: 0 },
-        { opacity: 1, offset: 0.22 },
+        { transform: startTf, opacity: 0.01 },
         { transform: "none", opacity: 1 }
-      ], { duration: 440, easing: sp });
-      a.onfinish = a.oncancel = function () { grid.classList.remove("lg-zoom"); };
+      ], { duration: 240, easing: ease });
+      activeGridAnim = a;
+      a.onfinish = a.oncancel = function () {
+        if (activeGridAnim === a) activeGridAnim = null;
+        grid.style.willChange = "";
+        grid.classList.remove("lg-zoom");
+      };
     }
 
-    /* Volver al Cuaderno: repliegue fluido estilo SpringBoard hacia la tarjeta (si está a la vista) */
+    /* Volver al Cuaderno: repliegue simétrico estilo SpringBoard iOS sin saltos ni re-disparos */
     function closeZoom() {
+      activeSongAnim = cancelAnim(activeSongAnim);
+      activeHomeAnim = cancelAnim(activeHomeAnim);
+      clearClone();
+      grid.classList.remove("enter");
       if (!motionOK() || !songRect) return;
       var c = song.cloneNode(true);
       c.removeAttribute("id");
       c.querySelectorAll("[id]").forEach(function (el) { el.removeAttribute("id"); });
       c.setAttribute("aria-hidden", "true");
       c.inert = true;
-      c.className += " lg-xfade-clone";
+      c.className = (c.className ? c.className + " " : "") + "lg-xfade-clone";
       var pr = (song.parentElement || home).getBoundingClientRect();
-      c.style.cssText = "display:flex;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px";
+      c.style.cssText = "display:flex;flex-direction:column;left:" + pr.left + "px;top:" + pr.top + "px;width:" + pr.width + "px;height:" + pr.height + "px";
       document.body.appendChild(c);
+      activeClone = c;
+      var cloneArea = c.querySelector(".lyrics-area");
+      if (cloneArea && lastScrollTop > 0) cloneArea.scrollTop = lastScrollTop;
+
       home.classList.add("lg-xfade");
       grid.classList.add("lg-zoom");
 
-      var endTransform = "scale(0.94)";
+      var endTransform = "scale(0.92)";
       if (lastSongId && window.CSS && CSS.escape) {
         var card = grid.querySelector('.song-card[data-id="' + CSS.escape(lastSongId) + '"]');
         if (card) {
           var cr = card.getBoundingClientRect();
           if (cr.width > 0 && cr.bottom > 0 && cr.top < window.innerHeight) {
-            var dx = (cr.left + cr.width / 2 - (pr.left + pr.width / 2)) * 0.34;
-            var dy = (cr.top + cr.height / 2 - (pr.top + pr.height / 2)) * 0.34;
-            endTransform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(0.86)";
+            var dx = (cr.left + cr.width / 2 - (pr.left + pr.width / 2)) * 0.24;
+            var dy = (cr.top + cr.height / 2 - (pr.top + pr.height / 2)) * 0.24;
+            endTransform = "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(0.9)";
           }
         }
       }
 
       if (home.animate) {
-        home.animate([
-          { transform: "scale(0.98)", opacity: 0.88 },
+        home.style.willChange = "transform, opacity";
+        var ha = home.animate([
+          { transform: "scale(0.975)", opacity: 0.86 },
           { transform: "none", opacity: 1 }
-        ], { duration: 340, easing: springVar("--spring", "cubic-bezier(.24,1.12,.36,1)") });
+        ], { duration: 240, easing: "cubic-bezier(.22, 1, .36, 1)" });
+        activeHomeAnim = ha;
+        ha.onfinish = ha.oncancel = function () {
+          if (activeHomeAnim === ha) activeHomeAnim = null;
+          home.style.willChange = "";
+        };
       }
       var a = c.animate([
         { transform: "none", opacity: 1 },
         { transform: endTransform, opacity: 0 }
-      ], { duration: 270, easing: "cubic-bezier(.32,.72,0,1)" });
+      ], { duration: 220, easing: "cubic-bezier(.32, .72, 0, 1)" });
+      activeSongAnim = a;
       a.onfinish = a.oncancel = function () {
+        if (activeSongAnim === a) activeSongAnim = null;
+        if (activeClone === c) activeClone = null;
         c.remove();
         home.classList.remove("lg-xfade");
         grid.classList.remove("lg-zoom");
@@ -457,7 +507,7 @@
 
     new MutationObserver(function () {
       var open = song.style.display === "flex";
-      if (open && !wasOpen) { songRect = song.getBoundingClientRect(); openZoom(); }
+      if (open && !wasOpen) { lastScrollTop = 0; songRect = song.getBoundingClientRect(); openZoom(); }
       else if (!open && wasOpen) closeZoom();
       wasOpen = open;
     }).observe(song, { attributes: true, attributeFilter: ["style"] });
@@ -697,9 +747,17 @@
       if (shouldDismiss) {
         dismissModal(cur.veil, cur.modal, cur.curY);
       } else {
-        /* Rebota suavemente a su lugar usando la transición CSS --spring del modal (instantáneo en reduced) */
+        /* Rebote elástico natural estilo iOS al soltar sin cerrar (interrumpible) */
+        var fromY = cur.curY || 0;
         cur.veil.style.opacity = "";
         cur.modal.style.transform = "";
+        if (motionOK() && cur.modal.animate && Math.abs(fromY) > 1) {
+          cur.modal.animate([
+            { transform: "translate3d(0," + fromY.toFixed(1) + "px,0)" },
+            { transform: "translate3d(0,-3px,0)", offset: 0.72 },
+            { transform: "none" }
+          ], { duration: 280, easing: "cubic-bezier(.22, 1, .36, 1)" });
+        }
       }
     }
     document.addEventListener("touchend", function () { finishTouch(false); }, { passive: true });
