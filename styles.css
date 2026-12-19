@@ -1177,8 +1177,8 @@
   .spaces-strip{ padding:6px 28px 0; }
   .song-grid{ padding:16px 28px 40px; }
   .glass-btn .ic{ display:inline-block; }
-  .glass-btn.icon-only .lb, .icon-btn-wrap .lb{ display:none; }
-  .side-inner .glass-btn.icon-only .lb{ display:inline; }
+  .glass-btn.icon-only .lb{ display:none; }
+  .side-inner .glass-btn.icon-only .lb, .side-inner .icon-btn-wrap .lb, .nb-manage-menu .icon-btn-wrap .lb{ display:inline; }
 
   /* barra lateral (solo pantallas anchas) */
   .side-rail{ position:relative; width:0; flex:0 0 auto; z-index:6; transition:width .6s var(--ease-soft); }

@@ -1407,7 +1407,7 @@ html:root .tuner-meter i{
     position:relative;
     overflow:hidden;
   }
-  html:root .song-grid .card:not(.add-card) > *{
+  html:root .song-grid .card:not(.add-card) > .txt{
     position:relative;
     z-index:2;
   }
