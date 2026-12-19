@@ -1708,7 +1708,12 @@ service cloud.firestore {
     })();
     paintSongBody(song);
     el.lyricsArea.scrollTop = 0;
-    el.songRender.classList.remove("song-in"); void el.songRender.offsetWidth; el.songRender.classList.add("song-in");
+    if(el.songRender.hasAttribute("data-spdir")){
+      el.songRender.classList.remove("song-in");
+      requestAnimationFrame(() => el.songRender.classList.add("song-in"));
+    } else {
+      el.songRender.classList.remove("song-in");
+    }
     setAccent(song.color);
     updateSpaceNav();
     updateFavBtn();

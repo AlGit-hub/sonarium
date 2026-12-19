@@ -141,7 +141,7 @@ html:root .side-inner::after{
   -webkit-mask-composite:xor; mask-composite:exclude;
 }
 
-/* Barras de cabecera dentro del panel: sin blur anidado ni animación costosa de max-height/padding */
+/* Barras de cabecera dentro del panel: sin blur anidado ni animación redundante al abrir */
 html:root .topbar{
   -webkit-backdrop-filter:none; backdrop-filter:none; box-shadow:none; background:transparent; position:relative;
 }
@@ -149,7 +149,7 @@ html:root .topbar::before{ display:none; }
 html:root #songScreen .topbar{
   max-height:none;
   transition:none;
-  animation:lgTopbarIn .3s var(--spring) both;
+  animation:none;
 }
 html:root #songScreen.reading .topbar{
   display:none !important;
@@ -902,9 +902,9 @@ html:root body.stage .song-line{
   html:root :is(.sec-label, .section-title)::after{ display:none !important; }
 }
 
-/* ═════════ Cierre sin congelamiento: no se pinta lo que está fuera de pantalla ═════════ */
-html:root .song-grid .card:not(.add-card){ content-visibility:auto; contain-intrinsic-size:auto 250px; }
-html:root .song-grid.list .card:not(.add-card){ contain-intrinsic-size:auto 78px; }
+/* ═════════ Fluidez de scroll sin cuadros vacíos al bajar rápido ═════════ */
+html:root .song-grid .card:not(.add-card){ contain:layout style; }
+html:root .song-grid.list .card:not(.add-card){ contain:layout style; }
 html:root[data-theme="light"] .card:not(.add-card){ box-shadow:var(--lg-hair), var(--lg-inner), 0 6px 14px -9px rgba(40,50,120,.28); }
 
 /* ═════════ Regreso fluido de canción (estilo SpringBoard iOS 27) ═════════ */

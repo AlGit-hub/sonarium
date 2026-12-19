@@ -350,7 +350,7 @@
       return { s: s, dx: dx, dy: dy, b: b };
     }
 
-    /* Abrir canción: expansión fluida desde la tarjeta + paralaje sutil en controles */
+    /* Abrir canción: transición rápida, nítida y en una sola capa GPU (estilo iOS nativo) */
     function openZoom() {
       if (!motionOK() || !fresh() || last.kind !== "song") return;
       var m = fromTo(song, last.rect);
@@ -358,33 +358,27 @@
       last = null;
       var prev = song.style.overflow;
       song.style.overflow = "hidden";
-      var sp = springVar("--spring", "cubic-bezier(.24,1.12,.36,1)");
+      song.style.willChange = "transform, opacity";
+      var dx = m.dx * 0.24;
+      var dy = m.dy * 0.24;
+      var s0 = Math.max(m.s, 0.9);
+      var ease = "cubic-bezier(.22, 1, .36, 1)";
       var a = song.animate([
-        { transform: "translate3d(" + m.dx + "px," + m.dy + "px,0) scale(" + m.s + ")", opacity: 0 },
-        { opacity: 1, offset: 0.18 },
+        { transform: "translate3d(" + dx.toFixed(1) + "px," + dy.toFixed(1) + "px,0) scale(" + s0.toFixed(3) + ")", opacity: 0.01 },
         { transform: "none", opacity: 1 }
-      ], { duration: 470, easing: sp });
+      ], { duration: 240, easing: ease });
       var dock = document.getElementById("scrollDock");
       if (dock && dock.animate) {
-        var fixedDock = getComputedStyle(dock).position === "fixed";
+        var fixedDock = window.innerWidth <= 900;
         dock.animate([
-          { transform: fixedDock ? "translate3d(-50%, 18px, 0) scale(.92)" : "translate3d(0, 14px, 0) scale(.96)", opacity: 0 },
-          { transform: fixedDock ? "translate3d(-50%, 0, 0) scale(1)" : "none", opacity: 1 }
-        ], { duration: 480, easing: sp });
+          { transform: fixedDock ? "translate3d(-50%, 14px, 0)" : "translate3d(0, 10px, 0)", opacity: 0 },
+          { transform: fixedDock ? "translate3d(-50%, 0, 0)" : "none", opacity: 1 }
+        ], { duration: 240, easing: ease });
       }
-      if (songRender && !songRender.hasAttribute("data-spdir")) {
-        var rows = songRender.children;
-        var lim = Math.min(rows.length, 10);
-        for (var i = 0; i < lim; i++) {
-          if (rows[i].animate) {
-            rows[i].animate([
-              { transform: "translate3d(0, 10px, 0)", opacity: 0 },
-              { transform: "none", opacity: 1 }
-            ], { duration: 340, delay: 55 + i * 16, easing: sp, fill: "backwards" });
-          }
-        }
-      }
-      a.onfinish = a.oncancel = function () { song.style.overflow = prev; };
+      a.onfinish = a.oncancel = function () {
+        song.style.overflow = prev;
+        song.style.willChange = "";
+      };
     }
 
     /* Navegar carpetas: hacia adentro crece desde la carpeta; con migas de pan asienta desde arriba */
