@@ -37,10 +37,14 @@ async function openAt(browser, isoDate, storage, query = "") {
     isIntro: !!document.querySelector("#xmasVeil.intro"),
     snow: !!document.getElementById("xmasSnow"),
     fav: !!document.getElementById("xmasIcon"),
+    shards: document.querySelectorAll("#xmasVeil .xm-shard").length,
+    cracks: !!document.querySelector("#xmasVeil .xm-cracks"),
+    man: document.querySelector('link[rel="manifest"]')?.getAttribute("href"),
+    apple: document.querySelector('link[rel="apple-touch-icon"]')?.getAttribute("href"),
     saved: localStorage.getItem("sonarium.xmas.2026")
   }));
-  T(s1.xmas && s1.xmas.mode === "intro" && s1.attr === "1" && s1.isIntro && s1.saved === "seen" && s1.snow && s1.fav,
-    "1. primera visita en temporada (23 dic): apertura + data-xmas + nieve + favicon + clave sonarium.xmas.2026=seen");
+  T(s1.xmas && s1.xmas.mode === "intro" && s1.attr === "1" && s1.isIntro && s1.shards === 5 && s1.cracks && /manifest-xmas/.test(s1.man) && /apple-touch-icon-xmas/.test(s1.apple) && s1.saved === "seen" && s1.snow && s1.fav,
+    "1. primera visita en temporada (23 dic): hielo quebradizo (5 placas+grietas) + PWA manifest/apple-touch-icon navideños + nieve + clave sonarium.xmas.2026=seen");
   await r1.ctx.close();
 
   // 2. Segunda visita en temporada (27 dic 2026) -> sin repetir apertura

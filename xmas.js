@@ -1,12 +1,12 @@
 /* ==========================================================================
-   Sonarium · Modo Navideño (vigencia automática, estados y ambiente invernal)
+   Sonarium · Modo Navideño (vigencia automática, hielo quebradizo, PWA y nieve)
    - Vigencia anual: 1 de diciembre al 7 de enero inclusive (hora local).
      Desde el 8 de enero 00:00 vuelve a la normalidad.
    - Clave de estado anclada al año de diciembre: "sonarium.xmas.<añoDic>"
      (ej. en dic 2026 y ene/feb 2027 siempre usa "sonarium.xmas.2026").
-   - Apertura: 1 sola vez por dispositivo durante la temporada.
-   - Despedida: 1 sola vez tras el 7 de enero (solo si vivió la temporada),
-     incluso 30+ días después.
+   - Apertura: hielo escarchado quebradizo que se fisura y abre suavemente hacia Inicio.
+   - Despedida: deshielo cálido 1 vez tras el 7 de enero (incluso 30+ días después).
+   - Íconos PWA: cambia manifest y apple-touch-icon a versión navideña en temporada.
    - Parámetros de prueba: ?xmas=intro | ?xmas=on | ?xmas=bye | ?xmas=off
    ========================================================================== */
 (function () {
@@ -14,7 +14,6 @@
 
   var CLEF_D = "M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z";
 
-  /* Gorrito navideño vectorial posado sobre la curva superior de la clave de Sol (viewBox 90 -960 482 1281) */
   var HAT_SVG =
     '<g class="xm-hat-g">' +
       '<path d="M294 -846 C318 -965, 434 -992, 502 -896 C512 -882, 515 -864, 504 -856 C462 -884, 412 -868, 388 -826 Z" fill="url(#xmHatRed)" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-linejoin="round"/>' +
@@ -22,11 +21,25 @@
       '<circle cx="512" cy="-862" r="30" fill="#ffffff" stroke="rgba(195,228,255,.7)" stroke-width="5"/>' +
     '</g>';
 
+  var CRACKS_SVG =
+    '<svg class="xm-cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M50 50 L51 34 L54 18 L54 0"/>' +
+      '<path d="M50 50 L68 49 L86 47 L100 46"/>' +
+      '<path d="M50 50 L52 68 L55 86 L56 100"/>' +
+      '<path d="M50 50 L31 58 L14 65 L0 70"/>' +
+      '<path d="M50 50 L32 47 L15 44 L0 42"/>' +
+      '<path class="sub" d="M51 34 L40 24 L32 14"/>' +
+      '<path class="sub" d="M68 49 L76 34 L84 22"/>' +
+      '<path class="sub" d="M52 68 L66 76 L78 86"/>' +
+      '<path class="sub" d="M31 58 L24 76 L18 90"/>' +
+      '<path class="sub" d="M32 47 L22 33 L12 24"/>' +
+    '</svg>';
+
   var SNOW_ICON_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="url(#xmSnowG)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<defs><linearGradient id="xmSnowG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#bae6fd"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>' +
       '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/>' +
-      '<path d="M9.6 4.8L12 7l2.4-2.2M9.6 19.2L12 17l2.4 2.2M5 10.6l2.6-.7-.8-2.6M19 13.4l-2.6.7.8 2.6M19 10.6l-2.6-.7.8-2.6M5 13.4l2.6.7-.8 2.6"/>' +
+      '<path d="M9.6 4.8L12 7l2.4-2.2M9.6 19.2L12 17l2.4 2.2M5 10.6l2.6-.7-.8-2.6M19 13.4l-2.6.7.8 2.6M19 10.6l-2.6-.7.8 2.6M5 13.4l2.6.7-.8 2.6"/>' +
     '</svg>';
 
   function isEn() { return window.SonariumLang === "en" || document.documentElement.lang === "en"; }
@@ -38,8 +51,6 @@
   }
   function highContrast() { return document.documentElement.getAttribute("data-contrast") === "alto"; }
 
-  /* Clave de temporada anclada al año de diciembre:
-     dic 2026 -> 2026 | ene–nov 2027 -> 2026 | dic 2027 -> 2027 */
   function getSeasonInfo(now) {
     var m = now.getMonth(), d = now.getDate(), y = now.getFullYear();
     var seasonYear = (m === 11) ? y : (y - 1);
@@ -55,14 +66,9 @@
     return null;
   }
 
-  function readState(key) {
-    try { return localStorage.getItem(key); } catch (e) { return null; }
-  }
-  function writeState(key, val) {
-    try { localStorage.setItem(key, val); } catch (e) {}
-  }
+  function readState(key) { try { return localStorage.getItem(key); } catch (e) { return null; } }
+  function writeState(key, val) { try { localStorage.setItem(key, val); } catch (e) {} }
 
-  /* Determinar modo activo: "intro" | "on" | "bye" | "off" */
   var preview = getPreviewMode();
   var info = getSeasonInfo(new Date());
   var stored = readState(info.key);
@@ -86,7 +92,6 @@
     }
   }
 
-  /* Exponer solo para diagnóstico/pruebas */
   window.SonariumXmas = { mode: mode, seasonKey: info.key, inSeason: info.inSeason, preview: preview };
 
   if (mode === "off") return;
@@ -121,7 +126,7 @@
     if (g) { g.style.opacity = "1"; g.style.transform = "none"; }
   }
 
-  /* ---------- 2. Favicon navideño dinámico (si el usuario no tiene avatar propio) ---------- */
+  /* ---------- 2. Favicon y Logo de app instalada (PWA manifest + apple-touch-icon) ---------- */
   var xmasFavUrl = (function () {
     var s =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
@@ -139,18 +144,17 @@
     return "data:image/svg+xml," + encodeURIComponent(s);
   })();
 
-  function syncFavicon() {
-    if (!document.documentElement.hasAttribute("data-xmas")) {
+  var origManifest = null, origApple = null;
+
+  function syncIcons() {
+    var on = document.documentElement.hasAttribute("data-xmas");
+    var hasUserAvatar = !!document.getElementById("dynIcon");
+
+    /* Favicon de pestaña */
+    if (!on || hasUserAvatar) {
       var old = document.getElementById("xmasIcon");
       if (old) old.remove();
-      return;
-    }
-    if (document.getElementById("dynIcon")) {
-      var x = document.getElementById("xmasIcon");
-      if (x) x.remove();
-      return;
-    }
-    if (!document.getElementById("xmasIcon")) {
+    } else if (!document.getElementById("xmasIcon")) {
       var l = document.createElement("link");
       l.id = "xmasIcon";
       l.rel = "icon";
@@ -158,9 +162,28 @@
       l.href = xmasFavUrl;
       document.head.appendChild(l);
     }
+
+    /* Manifest PWA (estático: mantiene el aviso «Instalar» en Android/Chrome) */
+    var man = document.querySelector('link[rel="manifest"]');
+    if (man) {
+      if (!origManifest) origManifest = man.getAttribute("href");
+      var wantMan = on ? "manifest-xmas.webmanifest?v=1" : origManifest;
+      if (man.getAttribute("href") !== wantMan) man.setAttribute("href", wantMan);
+    }
+
+    /* Apple Touch Icon (iOS «Agregar a pantalla de inicio», respeta avatar de usuario) */
+    var touch = document.querySelector('link[rel="apple-touch-icon"]:not(#dynApple)');
+    if (touch) {
+      var curHref = touch.getAttribute("href") || "";
+      if (!origApple && curHref.indexOf("data:") !== 0 && curHref.indexOf("xmas") === -1) origApple = curHref;
+      if (!hasUserAvatar && curHref.indexOf("data:") !== 0) {
+        var wantTouch = on ? "apple-touch-icon-xmas.png?v=1" : (origApple || "apple-touch-icon.png?v=7");
+        if (curHref !== wantTouch) touch.setAttribute("href", wantTouch);
+      }
+    }
   }
 
-  /* ---------- 3. Saludo navideño cálido (respeta el nombre del usuario e idioma) ---------- */
+  /* ---------- 3. Saludo navideño cálido ---------- */
   var XMAS_GREETS_ES = [
     "¡Feliz Navidad!",
     "Felices fiestas con música",
@@ -182,7 +205,6 @@
     if (!g || g.dataset.xmasApplied === g.textContent) return;
     var raw = (g.textContent || "").trim();
     if (!raw) return;
-    /* Extraer nombre si el saludo trae ", Nombre" (ej. "Buenas tardes, Al") */
     var m = /,\s*([^,!?.👋☀🎶🌤☕🌻🎸🌙✨]+)[!?.]?\s*$/u.exec(raw);
     var name = m ? m[1].trim() : "";
     var pool = isEn() ? XMAS_GREETS_EN : XMAS_GREETS_ES;
@@ -300,9 +322,8 @@
     sync();
   }
 
-  /* ---------- 5. Overlay cinematográfico de apertura y despedida ---------- */
+  /* ---------- 5. Overlay de apertura (hielo quebradizo) y despedida (deshielo) ---------- */
   function showOverlay(kind) {
-    /* Evitar doble splash: si el splash normal existe, lo retiramos limpiamente */
     var sp = document.getElementById("splash");
     if (sp) sp.remove();
     try { sessionStorage.setItem("cancionero.splashSeen", "1"); } catch (e) {}
@@ -322,8 +343,16 @@
     veil.className = isBye ? "bye frosted hat-on" : "intro";
     veil.setAttribute("role", "status");
     veil.setAttribute("aria-live", "polite");
+
+    var backdropHtml = isBye
+      ? '<div class="xm-aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>'
+      : '<div class="xm-ice-layer" aria-hidden="true">' +
+          '<div class="xm-shard s1"></div><div class="xm-shard s2"></div><div class="xm-shard s3"></div>' +
+          '<div class="xm-shard s4"></div><div class="xm-shard s5"></div>' +
+        '</div>' + CRACKS_SVG;
+
     veil.innerHTML =
-      '<div class="xm-aurora" aria-hidden="true"><i class="a1"></i><i class="a2"></i><i class="a3"></i></div>' +
+      backdropHtml +
       '<div class="xm-stage">' +
         '<div class="xm-disc" aria-hidden="true">' +
           '<span class="xm-frost-ring"></span>' +
@@ -353,27 +382,44 @@
 
     document.body.appendChild(veil);
 
-    var done = false;
-    var timers = [];
-    function dismiss() {
+    var breaking = false, done = false, timers = [];
+
+    function finishRemove() {
       if (done) return;
       done = true;
       timers.forEach(clearTimeout);
       document.removeEventListener("keydown", onKey);
-      veil.classList.add("out");
       if (isBye) {
         document.documentElement.removeAttribute("data-xmas");
-        syncFavicon();
+        syncIcons();
       }
-      setTimeout(function () { if (veil.parentNode) veil.remove(); }, 560);
+      if (veil.parentNode) veil.remove();
     }
+
+    function triggerExit(fast) {
+      if (breaking) return;
+      breaking = true;
+      timers.forEach(clearTimeout);
+      if (reducedMotion() || isBye) {
+        veil.classList.add("out");
+        timers.push(setTimeout(finishRemove, 540));
+        return;
+      }
+      /* Hielo quebradizo: fisura breve y apertura en placas translúcidas hacia Inicio */
+      veil.classList.add("cracking");
+      timers.push(setTimeout(function () {
+        veil.classList.add("shatter");
+        timers.push(setTimeout(finishRemove, 880));
+      }, fast ? 240 : 540));
+    }
+
     function onKey(e) {
       if (e.key === "Enter" || e.key === " " || e.key === "Escape") {
         e.preventDefault();
-        dismiss();
+        triggerExit(true);
       }
     }
-    veil.addEventListener("click", dismiss);
+    veil.addEventListener("click", function () { triggerExit(true); });
     document.addEventListener("keydown", onKey);
 
     requestAnimationFrame(function () {
@@ -381,16 +427,16 @@
       if (reducedMotion()) {
         if (!isBye) veil.classList.add("frosted", "hat-on");
         else veil.classList.add("melt");
-        timers.push(setTimeout(dismiss, 2200));
+        timers.push(setTimeout(function () { triggerExit(false); }, 2100));
         return;
       }
       if (!isBye) {
-        timers.push(setTimeout(function () { veil.classList.add("frosted"); }, 220));
-        timers.push(setTimeout(function () { veil.classList.add("hat-on"); }, 560));
-        timers.push(setTimeout(dismiss, 2700));
+        timers.push(setTimeout(function () { veil.classList.add("frosted"); }, 200));
+        timers.push(setTimeout(function () { veil.classList.add("hat-on"); }, 520));
+        timers.push(setTimeout(function () { triggerExit(false); }, 1750));
       } else {
         timers.push(setTimeout(function () { veil.classList.add("melt"); }, 780));
-        timers.push(setTimeout(dismiss, 2500));
+        timers.push(setTimeout(function () { triggerExit(false); }, 2400));
       }
     });
   }
@@ -399,15 +445,14 @@
   function boot() {
     if (activeTheme) {
       decorateSplashLogo();
-      syncFavicon();
+      syncIcons();
       applyXmasGreeting();
       initSnow();
-      /* Observar cambios en #greeting (al iniciar sesión) y en <head> (si app.js pone/quita #dynIcon) */
       var g = document.getElementById("greeting");
       if (g) {
         new MutationObserver(applyXmasGreeting).observe(g, { childList: true, characterData: true, subtree: true });
       }
-      new MutationObserver(syncFavicon).observe(document.head, { childList: true });
+      new MutationObserver(syncIcons).observe(document.head, { childList: true });
     }
     if (mode === "intro") showOverlay("intro");
     else if (mode === "bye") showOverlay("bye");
