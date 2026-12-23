@@ -1,12 +1,9 @@
 /* ==========================================================================
-   Sonarium · Modo Navideño (vigencia automática, hielo quebradizo, PWA y nieve)
+   Sonarium · Modo Navideño Inmersivo (vigencia automática, hielo quebradizo,
+   nieve acumulada, esferas de cuadernos, bokeh ambiental, íconos y PWA)
    - Vigencia anual: 1 de diciembre al 7 de enero inclusive (hora local).
-     Desde el 8 de enero 00:00 vuelve a la normalidad.
-   - Clave de estado anclada al año de diciembre: "sonarium.xmas.<añoDic>"
-     (ej. en dic 2026 y ene/feb 2027 siempre usa "sonarium.xmas.2026").
-   - Apertura: hielo escarchado quebradizo que se fisura y abre suavemente hacia Inicio.
-   - Despedida: deshielo cálido 1 vez tras el 7 de enero (incluso 30+ días después).
-   - Íconos PWA: cambia manifest y apple-touch-icon a versión navideña en temporada.
+     Desde el 8 de enero 00:00 vuelve a la normalidad sin dejar rastro.
+   - Clave de estado anclada al año de diciembre: "sonarium.xmas.<añoDic>".
    - Parámetros de prueba: ?xmas=intro | ?xmas=on | ?xmas=bye | ?xmas=off
    ========================================================================== */
 (function () {
@@ -14,12 +11,13 @@
 
   var CLEF_D = "M434 2Q464 -103 464 -170Q464 -223 427.0 -257.0Q390 -291 337 -291Q287 -291 250.0 -261.5Q213 -232 213 -190Q213 -160 233.5 -133.5Q254 -107 283.5 -107.0Q313 -107 331.5 -128.5Q350 -150 350 -178Q350 -240 280 -240Q298 -268 338 -268Q353 -268 368.5 -263.5Q384 -259 401.0 -248.0Q418 -237 428.5 -213.5Q439 -190 439 -157Q439 -136 411 -6Q389 -12 356 -12Q259 -12 189.5 60.0Q120 132 120 232Q120 267 131.5 303.0Q143 339 157.5 366.5Q172 394 200.5 428.5Q229 463 248.5 483.5Q268 504 303 539Q280 621 280 689Q280 779 313.0 839.5Q346 900 379 900Q389 900 401.5 887.0Q414 874 426.0 851.0Q438 828 446.5 790.5Q455 753 455 710Q455 551 342 447L368 329Q384 332 397 332Q458 332 500.0 282.5Q542 233 542 162Q542 44 434 2ZM426 746Q426 801 394 801Q358 801 333.0 748.0Q308 695 308 630Q308 588 321 557Q359 580 392.5 639.5Q426 699 426 746ZM498 128Q498 183 466.0 216.0Q434 249 383 249L428 23Q498 52 498 128ZM407 17 361 247Q334 241 311.5 214.0Q289 187 289 158Q289 143 295.0 128.5Q301 114 309.5 104.0Q318 94 327.0 86.0Q336 78 342.0 74.5Q348 71 348 71L340 66Q307 75 277.5 106.0Q248 137 248 184Q248 231 277.5 270.5Q307 310 343 323L325 430Q168 299 168 177Q168 104 223.0 55.0Q278 6 348 6Q365 6 407 17Z";
 
-  var HAT_SVG =
-    '<g class="xm-hat-g">' +
-      '<path d="M294 -846 C318 -965, 434 -992, 502 -896 C512 -882, 515 -864, 504 -856 C462 -884, 412 -868, 388 -826 Z" fill="url(#xmHatRed)" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-linejoin="round"/>' +
+  function hatSvg(gradId) {
+    return '<g class="xm-hat-g">' +
+      '<path d="M294 -846 C318 -965, 434 -992, 502 -896 C512 -882, 515 -864, 504 -856 C462 -884, 412 -868, 388 -826 Z" fill="url(#' + gradId + ')" stroke="rgba(255,255,255,.35)" stroke-width="6" stroke-linejoin="round"/>' +
       '<path d="M276 -840 C328 -864, 396 -856, 444 -818 C456 -808, 452 -786, 434 -784 C382 -812, 326 -818, 280 -802 C264 -798, 260 -832, 276 -840 Z" fill="#f7fbff" stroke="rgba(180,220,255,.65)" stroke-width="5"/>' +
       '<circle cx="512" cy="-862" r="30" fill="#ffffff" stroke="rgba(195,228,255,.7)" stroke-width="5"/>' +
     '</g>';
+  }
 
   var CRACKS_SVG =
     '<svg class="xm-cracks" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">' +
@@ -35,12 +33,45 @@
       '<path class="sub" d="M32 47 L22 33 L12 24"/>' +
     '</svg>';
 
+  var PANEL_FROST_SVG =
+    '<svg viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true">' +
+      '<defs>' +
+        '<linearGradient id="xmDriftG" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="rgba(238,248,255,.34)"/>' +
+          '<stop offset=".65" stop-color="rgba(206,236,255,.12)"/>' +
+          '<stop offset="1" stop-color="rgba(206,236,255,0)"/>' +
+        '</linearGradient>' +
+      '</defs>' +
+      '<path class="xm-drift" fill="url(#xmDriftG)" d="M0 0 H1200 V10 C1140 16, 1085 6, 1015 11 C945 16, 895 4, 825 9 C755 14, 690 5, 610 10 C535 15, 470 5, 395 11 C315 17, 250 6, 180 12 C110 17, 52 8, 0 14 Z"/>' +
+      '<path class="xm-ice-line" d="M6 2 L38 10 M18 5 L28 16 M1194 2 L1162 10 M1182 5 L1172 16" fill="none" stroke="rgba(226,246,255,.42)" stroke-width="1.4" stroke-linecap="round"/>' +
+    '</svg>';
+
   var SNOW_ICON_SVG =
     '<svg viewBox="0 0 24 24" fill="none" stroke="url(#xmSnowG)" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
       '<defs><linearGradient id="xmSnowG" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#bae6fd"/><stop offset="1" stop-color="#fde68a"/></linearGradient></defs>' +
       '<path d="M12 2.5v19M3.8 7.2l16.4 9.6M20.2 7.2L3.8 16.8"/>' +
       '<path d="M9.6 4.8L12 7l2.4-2.2M9.6 19.2L12 17l2.4 2.2M5 10.6l2.6-.7-.8-2.6M19 13.4l-2.6.7.8 2.6M19 10.6l-2.6-.7.8 2.6M5 13.4l2.6.7-.8 2.6"/>' +
     '</svg>';
+
+  var BOKEH_SPECS = [
+    ["10%", "14%", 160, "rgba(252,218,128,.48)", "7.5s", "0s"],
+    ["86%", "12%", 190, "rgba(226,72,96,.42)", "8.8s", "-2.1s"],
+    ["76%", "78%", 210, "rgba(56,196,144,.40)", "9.4s", "-3.4s"],
+    ["16%", "82%", 170, "rgba(156,216,255,.42)", "8.1s", "-1.2s"],
+    ["50%", "8%",  140, "rgba(255,234,176,.36)", "6.8s", "-4.0s"],
+    ["92%", "48%", 150, "rgba(252,218,128,.34)", "7.9s", "-2.7s"]
+  ];
+
+  function buildBokehEl(cls, id) {
+    var d = document.createElement("div");
+    if (id) d.id = id;
+    d.className = cls;
+    d.setAttribute("aria-hidden", "true");
+    d.innerHTML = BOKEH_SPECS.map(function (b) {
+      return '<i style="left:' + b[0] + ';top:' + b[1] + ';width:' + b[2] + 'px;height:' + b[2] + 'px;background:radial-gradient(circle,' + b[3] + ',transparent 70%);--dur:' + b[4] + ';--del:' + b[5] + '"></i>';
+    }).join("");
+    return d;
+  }
 
   function isEn() { return window.SonariumLang === "en" || document.documentElement.lang === "en"; }
   function reducedMotion() {
@@ -101,7 +132,7 @@
     document.documentElement.setAttribute("data-xmas", "1");
   }
 
-  /* ---------- 1. Decorar el logo del #splash existente ---------- */
+  /* ---------- 1. Decorar logos (#splash y selector de cuadernos #nbVeil) ---------- */
   function decorateSplashLogo() {
     var svg = document.querySelector("#splash .sp-clef");
     if (!svg || svg.dataset.xmas) return;
@@ -116,17 +147,62 @@
           '<stop offset=".76" stop-color="#58d6a8"/>' +
           '<stop offset="1" stop-color="#e2556a"/>' +
         '</linearGradient>' +
-        '<linearGradient id="xmHatRed" x1="0" y1="0" x2="1" y2="1">' +
+        '<linearGradient id="xmSpHatRed" x1="0" y1="0" x2="1" y2="1">' +
           '<stop offset="0" stop-color="#ef4444"/>' +
           '<stop offset="1" stop-color="#9f1239"/>' +
         '</linearGradient>';
     }
-    svg.insertAdjacentHTML("beforeend", HAT_SVG);
+    svg.insertAdjacentHTML("beforeend", hatSvg("xmSpHatRed"));
     var g = svg.querySelector(".xm-hat-g");
     if (g) { g.style.opacity = "1"; g.style.transform = "none"; }
   }
 
-  /* ---------- 2. Favicon y Logo de app instalada (PWA manifest + apple-touch-icon) ---------- */
+  function decorateNotebookScreen() {
+    var nbVeil = document.getElementById("nbVeil");
+    if (!nbVeil) return;
+    var screen = nbVeil.querySelector(".nb-screen");
+    if (screen && !screen.querySelector(".xm-nb-bokeh")) {
+      screen.insertBefore(buildBokehEl("xm-nb-bokeh"), screen.firstChild);
+    }
+    var svg = nbVeil.querySelector(".nb-clef");
+    if (svg && !svg.dataset.xmas) {
+      svg.dataset.xmas = "1";
+      svg.setAttribute("viewBox", "90 -995 482 1316");
+      svg.insertAdjacentHTML("afterbegin",
+        '<defs><linearGradient id="xmNbHatRed" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#9f1239"/></linearGradient></defs>');
+      svg.insertAdjacentHTML("beforeend", hatSvg("xmNbHatRed"));
+      var g = svg.querySelector(".xm-hat-g");
+      if (g) { g.style.opacity = "1"; g.style.transform = "none"; }
+    }
+  }
+
+  /* ---------- 2. Nieve acumulada en .panel.glass y bokeh de fondo ---------- */
+  function decoratePanelAndBg() {
+    var panel = document.querySelector(".panel.glass");
+    if (panel && !panel.querySelector(".xm-panel-frost")) {
+      var frost = document.createElement("div");
+      frost.className = "xm-panel-frost";
+      frost.setAttribute("aria-hidden", "true");
+      frost.innerHTML = PANEL_FROST_SVG;
+      panel.insertBefore(frost, panel.firstChild);
+    }
+    if (!document.getElementById("xmasBokeh")) {
+      document.body.insertBefore(buildBokehEl("xm-bokeh", "xmasBokeh"), document.body.firstChild);
+    }
+  }
+
+  /* ---------- 3. Techito nevado en íconos de Inicio ([data-ic="home"]) ---------- */
+  function decorateHomeIcons() {
+    document.querySelectorAll('[data-ic="home"] svg').forEach(function (svg) {
+      if (svg.querySelector(".xm-roof-snow")) return;
+      var p = document.createElementNS("http://www.w3.org/2000/svg", "path");
+      p.setAttribute("class", "xm-roof-snow");
+      p.setAttribute("d", "M3.8 11.2 L12 4 L20.2 11.2");
+      svg.appendChild(p);
+    });
+  }
+
+  /* ---------- 4. Favicon y Logo de app instalada (PWA manifest + apple-touch-icon) ---------- */
   var xmasFavUrl = (function () {
     var s =
       '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">' +
@@ -150,7 +226,6 @@
     var on = document.documentElement.hasAttribute("data-xmas");
     var hasUserAvatar = !!document.getElementById("dynIcon");
 
-    /* Favicon de pestaña */
     if (!on || hasUserAvatar) {
       var old = document.getElementById("xmasIcon");
       if (old) old.remove();
@@ -163,7 +238,6 @@
       document.head.appendChild(l);
     }
 
-    /* Manifest PWA (estático: mantiene el aviso «Instalar» en Android/Chrome) */
     var man = document.querySelector('link[rel="manifest"]');
     if (man) {
       if (!origManifest) origManifest = man.getAttribute("href");
@@ -171,7 +245,6 @@
       if (man.getAttribute("href") !== wantMan) man.setAttribute("href", wantMan);
     }
 
-    /* Apple Touch Icon (iOS «Agregar a pantalla de inicio», respeta avatar de usuario) */
     var touch = document.querySelector('link[rel="apple-touch-icon"]:not(#dynApple)');
     if (touch) {
       var curHref = touch.getAttribute("href") || "";
@@ -183,7 +256,7 @@
     }
   }
 
-  /* ---------- 3. Saludo navideño cálido ---------- */
+  /* ---------- 5. Saludo navideño cálido ---------- */
   var XMAS_GREETS_ES = [
     "¡Feliz Navidad!",
     "Felices fiestas con música",
@@ -229,7 +302,7 @@
     g.dataset.xmasApplied = g.textContent;
   }
 
-  /* ---------- 4. Nieve suave en un único <canvas> (solo Splash y Home) ---------- */
+  /* ---------- 6. Nieve suave en un único <canvas> (solo Splash y Home) ---------- */
   function initSnow() {
     if (!activeTheme) return;
     var canvas = document.createElement("canvas");
@@ -322,7 +395,7 @@
     sync();
   }
 
-  /* ---------- 5. Overlay de apertura (hielo quebradizo) y despedida (deshielo) ---------- */
+  /* ---------- 7. Overlay de apertura (hielo quebradizo) y despedida (deshielo) ---------- */
   function showOverlay(kind) {
     var sp = document.getElementById("splash");
     if (sp) sp.remove();
@@ -365,13 +438,13 @@
                 '<stop offset=".78" stop-color="#58d6a8"/>' +
                 '<stop offset="1" stop-color="#e2556a"/>' +
               '</linearGradient>' +
-              '<linearGradient id="xmHatRed" x1="0" y1="0" x2="1" y2="1">' +
+              '<linearGradient id="xmOvHatRed" x1="0" y1="0" x2="1" y2="1">' +
                 '<stop offset="0" stop-color="#ef4444"/>' +
                 '<stop offset="1" stop-color="#9f1239"/>' +
               '</linearGradient>' +
             '</defs>' +
             '<path transform="scale(1 -1)" fill="url(#xmOvClefG)" d="' + CLEF_D + '"/>' +
-            HAT_SVG +
+            hatSvg("xmOvHatRed") +
           '</svg>' +
         '</div>' +
         '<div class="xm-brand">Sonarium</div>' +
@@ -405,7 +478,6 @@
         timers.push(setTimeout(finishRemove, 540));
         return;
       }
-      /* Hielo quebradizo: fisura breve y apertura en placas translúcidas hacia Inicio */
       veil.classList.add("cracking");
       timers.push(setTimeout(function () {
         veil.classList.add("shatter");
@@ -445,14 +517,27 @@
   function boot() {
     if (activeTheme) {
       decorateSplashLogo();
+      decorateNotebookScreen();
+      decoratePanelAndBg();
+      decorateHomeIcons();
       syncIcons();
       applyXmasGreeting();
       initSnow();
+
       var g = document.getElementById("greeting");
-      if (g) {
-        new MutationObserver(applyXmasGreeting).observe(g, { childList: true, characterData: true, subtree: true });
-      }
+      if (g) new MutationObserver(applyXmasGreeting).observe(g, { childList: true, characterData: true, subtree: true });
       new MutationObserver(syncIcons).observe(document.head, { childList: true });
+
+      /* Re-aplicar techito nevado cuando liquid.js iconiza migas de pan o botones dinámicos */
+      var homeTimer = 0;
+      new MutationObserver(function () {
+        if (homeTimer) return;
+        homeTimer = requestAnimationFrame(function () {
+          homeTimer = 0;
+          decorateHomeIcons();
+          decorateNotebookScreen();
+        });
+      }).observe(document.body, { childList: true, subtree: true });
     }
     if (mode === "intro") showOverlay("intro");
     else if (mode === "bye") showOverlay("bye");

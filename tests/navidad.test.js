@@ -113,7 +113,30 @@ async function openAt(browser, isoDate, storage, query = "") {
     "7. ?xmas=bye muestra despedida en vista previa sin escribir en localStorage");
   await r7.ctx.close();
 
-  const allErrs = [...r1.errs, ...r2.errs, ...r3.errs, ...r4.errs, ...r5.errs, ...r6.errs, ...r7.errs];
+  // 8. Inmersión completa: nieve en .panel.glass sin bloquear toques, bokeh, #nbVeil navideño y techito nevado (escritorio + móvil)
+  const r8 = await openAt(b, "2026-12-23T14:00:00", { "sonarium.xmas.2026": "seen" });
+  await r8.p.setViewportSize({ width: 390, height: 844 });
+  await r8.p.waitForTimeout(300);
+  const s8 = await r8.p.evaluate(() => {
+    const frost = document.querySelector(".xm-panel-frost");
+    const panel = document.querySelector(".panel.glass");
+    const fr = frost ? frost.getBoundingClientRect() : null;
+    const pr = panel ? panel.getBoundingClientRect() : null;
+    const nbGrid = document.querySelector("#nbVeil .nb-grid");
+    return {
+      frostOk: !!frost && getComputedStyle(frost).pointerEvents === "none" && fr && pr && fr.top >= pr.top - 1 && fr.left >= pr.left - 1 && fr.right <= pr.right + 1,
+      bokehOk: !!document.getElementById("xmasBokeh") && getComputedStyle(document.getElementById("xmasBokeh")).pointerEvents === "none",
+      nbHat: !!document.querySelector("#nbVeil .nb-clef .xm-hat-g"),
+      nbBokeh: !!document.querySelector("#nbVeil .xm-nb-bokeh"),
+      nbPad: nbGrid ? parseFloat(getComputedStyle(nbGrid).paddingTop) : 0,
+      roofSnow: document.querySelectorAll('[data-ic="home"] .xm-roof-snow').length
+    };
+  });
+  T(s8.frostOk && s8.bokehOk && s8.nbHat && s8.nbBokeh && s8.nbPad >= 18 && s8.roofSnow >= 1,
+    "8. inmersión total móvil/escritorio: nieve .panel.glass sin recorte/toque + bokeh + #nbVeil (gorrito, bokeh, padding>=18px) + techito nevado (" + s8.roofSnow + ")");
+  await r8.ctx.close();
+
+  const allErrs = [...r1.errs, ...r2.errs, ...r3.errs, ...r4.errs, ...r5.errs, ...r6.errs, ...r7.errs, ...r8.errs];
   console.log("errs", allErrs);
   await b.close();
   if (allErrs.length) process.exit(1);
