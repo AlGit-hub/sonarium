@@ -1,0 +1,336 @@
+/* ==========================================================================
+   Sonarium · Modo Navideño (Apple Liquid Glass invernal · iOS / visionOS)
+   Sutil, cálido y fiel a la identidad visual de Sonarium.
+   Activo solo cuando <html data-xmas="1"> o durante las transiciones de
+   apertura y despedida. Respeta tema claro/oscuro, alto contraste y
+   animaciones reducidas (data-motion="reduced" / prefers-reduced-motion).
+   ========================================================================== */
+
+/* ---------- Lienzo de nieve suave (solo Splash y Home) ---------- */
+#xmasSnow{
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  pointer-events:none;
+  z-index:2;
+  opacity:0;
+  transition:opacity .7s ease;
+}
+html[data-xmas="1"] #xmasSnow.on{
+  opacity:1;
+}
+html[data-motion="reduced"] #xmasSnow,
+html[data-contrast="alto"] #xmasSnow,
+body.song-open #xmasSnow,
+body.stage #xmasSnow,
+body.projwin #xmasSnow{
+  display:none !important;
+}
+@media (prefers-reduced-motion: reduce){
+  html:not([data-motion="full"]) #xmasSnow{ display:none !important; }
+}
+@media print{
+  #xmasSnow, #xmasVeil{ display:none !important; }
+}
+
+/* ---------- Acabado escarchado sutil en el panel principal (Home) ---------- */
+html[data-xmas="1"] .panel.glass{
+  box-shadow:
+    inset 0 1.5px 0 rgba(232,246,255,.52),
+    inset 0 0 22px -6px rgba(196,232,255,.16),
+    inset 0 0 0 1px rgba(214,238,255,.24),
+    0 32px 64px -28px rgba(6,10,32,.72);
+}
+html[data-xmas="1"][data-theme="light"] .panel.glass{
+  box-shadow:
+    inset 0 1.5px 0 rgba(255,255,255,.98),
+    inset 0 0 20px -6px rgba(165,212,248,.34),
+    inset 0 0 0 1px rgba(130,178,224,.34),
+    0 28px 56px -26px rgba(32,46,96,.32);
+}
+
+/* Ícono invernal editorial junto al saludo */
+.xm-gi{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  width:.96em;
+  height:.96em;
+  margin-left:.26em;
+  vertical-align:-.12em;
+  filter:drop-shadow(0 2px 8px rgba(186,230,255,.35));
+}
+.xm-gi svg{
+  width:100%;
+  height:100%;
+  overflow:visible;
+}
+
+/* ---------- Logo navideño en #splash (disco escarchado + gorrito) ---------- */
+html[data-xmas="1"] #splash .sp-disc{
+  position:relative;
+  background:radial-gradient(circle at 32% 24%, rgba(255,255,255,.24), rgba(186,226,255,.1) 46%, rgba(18,24,54,.68) 100%) !important;
+  box-shadow:
+    inset 0 0 0 1.5px rgba(230,246,255,.68),
+    inset 0 2px 10px rgba(255,255,255,.42),
+    inset 0 -10px 22px rgba(142,208,255,.22),
+    0 0 0 3px rgba(210,238,255,.14),
+    0 18px 46px -10px rgba(0,0,0,.65) !important;
+}
+html[data-xmas="1"] #splash .sp-disc::after{
+  content:"";
+  position:absolute;
+  inset:-3px;
+  border-radius:50%;
+  pointer-events:none;
+  background:conic-gradient(from 18deg, rgba(255,255,255,.55), rgba(180,230,255,.14) 22%, rgba(255,255,255,.5) 45%, rgba(248,215,148,.22) 68%, rgba(255,255,255,.58) 88%, rgba(180,230,255,.18));
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 2px));
+  opacity:.82;
+}
+html[data-xmas="1"] #splash .sp-ring{
+  border-color:rgba(214,240,255,.28);
+}
+
+/* ---------- Overlay cinematográfico de apertura y despedida (1 sola vez) ---------- */
+#xmasVeil{
+  position:fixed;
+  inset:0;
+  z-index:1005;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  gap:16px;
+  padding:24px;
+  cursor:pointer;
+  user-select:none;
+  -webkit-user-select:none;
+  background:radial-gradient(ellipse at 50% 42%, rgba(24,28,64,.96), rgba(10,14,34,.98) 74%);
+  color:#eef4ff;
+  opacity:0;
+  transition:opacity .48s cubic-bezier(.22,1,.36,1);
+  overflow:hidden;
+}
+#xmasVeil.show{ opacity:1; }
+#xmasVeil.out{
+  opacity:0;
+  pointer-events:none;
+  transition:opacity .52s cubic-bezier(.32,.72,0,1);
+}
+
+#xmasVeil .xm-aurora{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  overflow:hidden;
+}
+#xmasVeil .xm-aurora i{
+  position:absolute;
+  border-radius:50%;
+  filter:blur(72px);
+  opacity:.36;
+  transition:opacity .9s ease, background .9s ease;
+}
+#xmasVeil .xm-aurora .a1{
+  width:380px; height:380px; left:-10%; top:-8%;
+  background:radial-gradient(circle, rgba(220,56,78,.62), transparent 68%);
+}
+#xmasVeil .xm-aurora .a2{
+  width:420px; height:420px; right:-12%; bottom:-10%;
+  background:radial-gradient(circle, rgba(38,176,124,.55), transparent 68%);
+}
+#xmasVeil .xm-aurora .a3{
+  width:320px; height:320px; left:50%; top:46%; transform:translate(-50%,-50%);
+  background:radial-gradient(circle, rgba(245,208,122,.42), transparent 68%);
+}
+/* En despedida, la aurora transita suavemente hacia el turquesa-violeta habitual */
+#xmasVeil.bye.melt .xm-aurora .a1{
+  background:radial-gradient(circle, rgba(47,216,196,.55), transparent 68%);
+}
+#xmasVeil.bye.melt .xm-aurora .a2{
+  background:radial-gradient(circle, rgba(167,139,250,.52), transparent 68%);
+}
+#xmasVeil.bye.melt .xm-aurora .a3{
+  opacity:.18;
+}
+
+#xmasVeil .xm-stage{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  text-align:center;
+  gap:14px;
+  max-width:440px;
+  z-index:1;
+}
+
+/* Disco Liquid Glass con borde escarchado animable */
+#xmasVeil .xm-disc{
+  position:relative;
+  width:128px;
+  height:128px;
+  border-radius:50%;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  background:radial-gradient(circle at 32% 24%, rgba(255,255,255,.22), rgba(182,224,255,.09) 48%, rgba(16,22,50,.68) 100%);
+  box-shadow:
+    inset 0 0 0 1.5px rgba(255,255,255,.3),
+    inset 0 2px 10px rgba(255,255,255,.28),
+    0 20px 50px -12px rgba(0,0,0,.68);
+  -webkit-backdrop-filter:blur(18px) saturate(1.5);
+  backdrop-filter:blur(18px) saturate(1.5);
+  transition:box-shadow .85s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1);
+}
+#xmasVeil .xm-frost-ring{
+  position:absolute;
+  inset:-4px;
+  border-radius:50%;
+  pointer-events:none;
+  background:conic-gradient(from 14deg, rgba(255,255,255,.78), rgba(182,232,255,.16) 20%, rgba(255,255,255,.68) 44%, rgba(248,218,148,.28) 66%, rgba(255,255,255,.75) 86%, rgba(182,232,255,.2));
+  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2px));
+  mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2px));
+  opacity:0;
+  transform:scale(.9) rotate(-18deg);
+  transition:opacity .75s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1);
+}
+#xmasVeil.frosted .xm-disc{
+  box-shadow:
+    inset 0 0 0 1.5px rgba(232,246,255,.72),
+    inset 0 2px 12px rgba(255,255,255,.46),
+    inset 0 -10px 24px rgba(146,214,255,.26),
+    0 0 0 4px rgba(206,236,255,.14),
+    0 22px 54px -12px rgba(0,0,0,.72);
+}
+#xmasVeil.frosted .xm-frost-ring{
+  opacity:.92;
+  transform:scale(1) rotate(0deg);
+}
+/* En despedida, al derretirse regresa al aro limpio habitual */
+#xmasVeil.bye.melt .xm-disc{
+  box-shadow:
+    inset 0 0 0 1.5px rgba(47,216,196,.42),
+    inset 0 2px 10px rgba(255,255,255,.28),
+    0 20px 50px -12px rgba(0,0,0,.68);
+}
+#xmasVeil.bye.melt .xm-frost-ring{
+  opacity:0;
+  transform:scale(1.08) rotate(14deg);
+}
+
+#xmasVeil .xm-logo-svg{
+  width:78px;
+  height:92px;
+  overflow:visible;
+  filter:drop-shadow(0 6px 16px rgba(0,0,0,.35));
+}
+#xmasVeil .xm-hat-g{
+  transform-origin:380px -740px;
+  opacity:0;
+  transform:translate3d(0,-140px,0) rotate(-18deg) scale(.86);
+  transition:transform .68s cubic-bezier(.26,1.28,.4,1), opacity .42s ease;
+}
+#xmasVeil.hat-on .xm-hat-g{
+  opacity:1;
+  transform:none;
+}
+#xmasVeil.bye.melt .xm-hat-g{
+  opacity:0;
+  transform:translate3d(0,-110px,0) rotate(14deg) scale(.82);
+  transition:transform .68s cubic-bezier(.32,.72,0,1), opacity .48s ease;
+}
+
+/* Copitos cristalinos sutiles alrededor del logo */
+#xmasVeil .xm-sparkles{
+  position:absolute;
+  inset:-18px;
+  pointer-events:none;
+}
+#xmasVeil .xm-sparkles span{
+  position:absolute;
+  width:6px;
+  height:6px;
+  border-radius:50%;
+  background:#fff;
+  box-shadow:0 0 10px rgba(210,242,255,.95);
+  opacity:0;
+  transform:scale(.4);
+  transition:opacity .6s ease, transform .75s cubic-bezier(.22,1,.36,1);
+}
+#xmasVeil.frosted .xm-sparkles span{ opacity:.85; transform:scale(1); }
+#xmasVeil.bye.melt .xm-sparkles span{ opacity:0; transform:scale(.3); }
+#xmasVeil .xm-sparkles .s1{ top:8px; left:18px; transition-delay:.12s; }
+#xmasVeil .xm-sparkles .s2{ top:24px; right:10px; width:5px; height:5px; transition-delay:.22s; }
+#xmasVeil .xm-sparkles .s3{ bottom:14px; left:12px; width:4px; height:4px; transition-delay:.28s; }
+#xmasVeil .xm-sparkles .s4{ bottom:18px; right:18px; width:5px; height:5px; transition-delay:.18s; }
+
+/* Tipografía editorial del overlay */
+#xmasVeil .xm-brand{
+  font-family:var(--font-display, 'Fraunces', Georgia, serif);
+  font-size:clamp(30px, 7vw, 42px);
+  font-weight:700;
+  letter-spacing:-.02em;
+  line-height:1.08;
+  background:linear-gradient(100deg, #ffffff 10%, #fce3a6 46%, #7be8d6 92%);
+  -webkit-background-clip:text;
+  background-clip:text;
+  color:transparent;
+  opacity:0;
+  transform:translate3d(0,10px,0);
+  transition:opacity .52s ease .16s, transform .6s cubic-bezier(.22,1,.36,1) .16s;
+}
+#xmasVeil.show .xm-brand{
+  opacity:1;
+  transform:none;
+}
+#xmasVeil .xm-title{
+  font-size:clamp(16px, 4vw, 19px);
+  font-weight:700;
+  color:#f5f8ff;
+  margin:0;
+  opacity:0;
+  transform:translate3d(0,8px,0);
+  transition:opacity .52s ease .26s, transform .6s cubic-bezier(.22,1,.36,1) .26s;
+}
+#xmasVeil .xm-sub{
+  font-size:clamp(13.5px, 3.4vw, 15px);
+  color:#c2cce8;
+  line-height:1.5;
+  margin:-6px 0 0;
+  opacity:0;
+  transform:translate3d(0,8px,0);
+  transition:opacity .52s ease .34s, transform .6s cubic-bezier(.22,1,.36,1) .34s;
+}
+#xmasVeil.show .xm-title,
+#xmasVeil.show .xm-sub{
+  opacity:1;
+  transform:none;
+}
+#xmasVeil .xm-hint{
+  position:absolute;
+  bottom:calc(28px + env(safe-area-inset-bottom, 0px));
+  font-size:12.5px;
+  font-weight:600;
+  color:rgba(220,232,255,.68);
+  padding:6px 14px;
+  border-radius:999px;
+  background:rgba(255,255,255,.07);
+  border:1px solid rgba(255,255,255,.14);
+}
+
+/* Movimiento reducido: fundido limpio sin desplazamientos ni rebotes */
+html[data-motion="reduced"] #xmasVeil,
+html[data-motion="reduced"] #xmasVeil *{
+  transform:none !important;
+  transition:opacity .35s ease !important;
+}
+@media (prefers-reduced-motion: reduce){
+  html:not([data-motion="full"]) #xmasVeil,
+  html:not([data-motion="full"]) #xmasVeil *{
+    transform:none !important;
+    transition:opacity .35s ease !important;
+  }
+}
