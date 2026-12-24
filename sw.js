@@ -4,12 +4,12 @@
    - Los archivos del código (app.js, styles.css) también van red primero, para que nunca se mezclen versiones.
    - Iconos, manifest y tipografías se guardan para abrir rápido y sin conexión.
    - Firebase/Firestore y cualquier otra petición no se tocan. */
-const VERSION = "sonarium-v66";
+const VERSION = "sonarium-v67";
 const FONT_HOSTS = ["fonts.googleapis.com", "fonts.gstatic.com"];
 
 self.addEventListener("install", (e) => {
   // se guarda cada archivo por separado: si alguno falta, los demás igual quedan
-  const files = ["./", "index.html", "styles.css?v=19", "liquid.css?v=41", "xmas.css?v=4", "i18n.js?v=5", "app.js?v=39", "liquid.js?v=24", "xmas.js?v=4", "terminos.html", "manifest.webmanifest?v=3", "manifest-xmas.webmanifest?v=1", "favicon.svg?v=3", "apple-touch-icon.png?v=7", "apple-touch-icon-xmas.png?v=1", "icon-192.png?v=7", "icon-512.png?v=7", "icon-maskable-192.png?v=7", "icon-maskable-512.png?v=7", "icon-xmas-192.png?v=1", "icon-xmas-512.png?v=1", "icon-xmas-maskable-192.png?v=1", "icon-xmas-maskable-512.png?v=1"];
+  const files = ["./", "index.html", "styles.css?v=19", "liquid.css?v=41", "xmas.css?v=5", "i18n.js?v=5", "app.js?v=39", "liquid.js?v=24", "xmas.js?v=4", "terminos.html", "manifest.webmanifest?v=3", "manifest-xmas.webmanifest?v=1", "favicon.svg?v=3", "apple-touch-icon.png?v=7", "apple-touch-icon-xmas.png?v=1", "icon-192.png?v=7", "icon-512.png?v=7", "icon-maskable-192.png?v=7", "icon-maskable-512.png?v=7", "icon-xmas-192.png?v=1", "icon-xmas-512.png?v=1", "icon-xmas-maskable-192.png?v=1", "icon-xmas-maskable-512.png?v=1"];
   e.waitUntil(
     caches.open(VERSION)
       .then((c) => Promise.allSettled(files.map((u) => fetch(new Request(u, { cache: "reload" })).then((r) => { if (r.ok) return c.put(u, r); }))))
