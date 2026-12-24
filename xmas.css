@@ -1,20 +1,21 @@
 /* ==========================================================================
    Sonarium · Modo Navideño Inmersivo (Apple Liquid Glass · iOS / visionOS)
-   100% encapsulado bajo html[data-xmas="1"]. Al pasar el 7 de enero desaparece
-   por completo sin dejar rastro. Respeta tema claro/oscuro, alto contraste y
-   animaciones reducidas (data-motion="reduced" / prefers-reduced-motion).
+   - Nieve esponjosa visible en bordes (.panel.glass, #searchInput, docks)
+   - Muñequito de nieve acogedor y guiños navideños en íconos
+   - Física interactiva de nieve con el cursor (1 solo <canvas> GPU)
+   - 100% encapsulado bajo html[data-xmas="1"]. Desaparece el 8 de enero 00:00.
    ========================================================================== */
 
-/* ---------- 1. Lienzo de nieve suave (solo Splash y Home) ---------- */
+/* ---------- 1. Lienzo único de nieve + interacción con cursor (solo Splash y Home) ---------- */
 #xmasSnow{
   position:fixed;
   inset:0;
   width:100%;
   height:100%;
   pointer-events:none;
-  z-index:2;
+  z-index:18;
   opacity:0;
-  transition:opacity .7s ease;
+  transition:opacity .6s ease;
 }
 html[data-xmas="1"] #xmasSnow.on{ opacity:1; }
 html[data-motion="reduced"] #xmasSnow,
@@ -26,10 +27,10 @@ body.projwin #xmasSnow{ display:none !important; }
   html:not([data-motion="full"]) #xmasSnow{ display:none !important; }
 }
 @media print{
-  #xmasSnow, #xmasVeil, #xmasBokeh, .xm-panel-frost, .xm-nb-bokeh{ display:none !important; }
+  #xmasSnow, #xmasVeil, #xmasBokeh, .xm-panel-frost, .xm-nb-bokeh, .xm-search-snow{ display:none !important; }
 }
 
-/* ---------- 2. Luces navideñas bokeh en fondos difuminados (GPU) ---------- */
+/* ---------- 2. Luces navideñas bokeh en fondos (100% radial-gradient GPU, sin blur pesado) ---------- */
 .xm-bokeh{
   position:fixed;
   inset:0;
@@ -47,65 +48,55 @@ body.projwin #xmasSnow{ display:none !important; }
 .xm-bokeh i, .xm-nb-bokeh i{
   position:absolute;
   border-radius:50%;
-  will-change:opacity, transform;
-  opacity:.34;
-  animation:xmBokehPulse var(--dur, 7s) ease-in-out var(--del, 0s) infinite alternate;
+  opacity:.32;
+  animation:xmBokehPulse var(--dur, 8s) ease-in-out var(--del, 0s) infinite alternate;
 }
 @keyframes xmBokehPulse{
-  0%{ opacity:.16; transform:translate3d(0,0,0) scale(.92); }
-  100%{ opacity:.44; transform:translate3d(0,-6px,0) scale(1.08); }
+  0%{ opacity:.18; transform:scale(.94); }
+  100%{ opacity:.46; transform:scale(1.06); }
 }
 html[data-theme="light"] .xm-bokeh i,
-html[data-theme="light"] .xm-nb-bokeh i{
-  opacity:.24;
-  filter:saturate(1.2);
-}
+html[data-theme="light"] .xm-nb-bokeh i{ opacity:.22; }
 html[data-motion="reduced"] .xm-bokeh i,
-html[data-motion="reduced"] .xm-nb-bokeh i,
-body.stage .xm-bokeh,
-body.projwin .xm-bokeh{
-  animation:none !important;
-}
+html[data-motion="reduced"] .xm-nb-bokeh i{ animation:none !important; }
 body.stage .xm-bokeh,
 body.projwin .xm-bokeh,
 html[data-contrast="alto"] .xm-bokeh,
-html[data-contrast="alto"] .xm-nb-bokeh{
-  display:none !important;
-}
+html[data-contrast="alto"] .xm-nb-bokeh{ display:none !important; }
 @media (prefers-reduced-motion: reduce){
   html:not([data-motion="full"]) .xm-bokeh i,
   html:not([data-motion="full"]) .xm-nb-bokeh i{ animation:none !important; }
 }
 
-/* ---------- 3. Nieve acumulada y escarcha cristalina en .panel.glass ---------- */
+/* ---------- 3. Nieve esponjosa acumulada y escarcha cristalina en .panel.glass ---------- */
 html[data-xmas="1"] .panel.glass{
   box-shadow:
-    inset 0 1.5px 0 rgba(232,246,255,.58),
-    inset 0 0 26px -6px rgba(196,232,255,.2),
-    inset 0 0 0 1px rgba(214,238,255,.28),
+    inset 0 2px 0 rgba(236,248,255,.72),
+    inset 0 0 28px -6px rgba(186,230,255,.24),
+    inset 0 0 0 1px rgba(214,238,255,.32),
     0 32px 64px -28px rgba(6,10,32,.72);
 }
 html[data-xmas="1"][data-theme="light"] .panel.glass{
   box-shadow:
-    inset 0 1.5px 0 rgba(255,255,255,.98),
-    inset 0 0 22px -6px rgba(165,212,248,.38),
-    inset 0 0 0 1px rgba(130,178,224,.36),
+    inset 0 2px 0 rgba(255,255,255,.98),
+    inset 0 0 24px -6px rgba(145,204,248,.42),
+    inset 0 0 0 1px rgba(124,174,224,.38),
     0 28px 56px -26px rgba(32,46,96,.32);
 }
 
-/* Capa superior de nieve orgánica y escarcha en las esquinas (flush, sin recorte ni bloqueo de toques) */
+/* Capuchón de nieve esponjosa visible + cristales de hielo en el borde superior del panel */
 .xm-panel-frost{
   position:absolute;
   top:0;
   left:0;
   right:0;
-  height:26px;
+  height:28px;
   pointer-events:none;
   z-index:5;
   overflow:hidden;
   border-radius:inherit;
-  opacity:.92;
-  transition:opacity .35s ease;
+  opacity:1;
+  transition:opacity .3s ease;
 }
 .xm-panel-frost svg{
   display:block;
@@ -113,55 +104,95 @@ html[data-xmas="1"][data-theme="light"] .panel.glass{
   height:100%;
 }
 body.song-open .xm-panel-frost{
-  opacity:.36;
+  opacity:.38;
   height:14px;
 }
-html[data-theme="light"] .xm-panel-frost .xm-drift{
-  fill:rgba(255,255,255,.94);
-  filter:drop-shadow(0 2px 4px rgba(110,152,210,.28));
+html[data-theme="light"] .xm-panel-frost .xm-drift-top{
+  fill:#ffffff;
+}
+html[data-theme="light"] .xm-panel-frost .xm-drift-shade{
+  fill:#cfe6fa;
 }
 html[data-theme="light"] .xm-panel-frost .xm-ice-line{
-  stroke:rgba(120,168,224,.55);
+  stroke:rgba(98,154,218,.68);
 }
 html[data-contrast="alto"] .xm-panel-frost{ display:none !important; }
 
-/* ---------- 4. Selector de Cuadernos (#nbVeil): Logo navideño + Esferas Liquid Glass ---------- */
+/* ---------- 4. Nieve acumulada + muñequito acogedor sobre el buscador (#searchInput) ---------- */
+html[data-xmas="1"] .home-toolbar{
+  position:relative;
+}
+.xm-search-snow{
+  position:absolute;
+  pointer-events:none;
+  z-index:6;
+  overflow:visible;
+  transition:opacity .25s ease;
+}
+.xm-search-snow svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+}
+.xm-snowman{
+  transform-origin:bottom center;
+  transition:transform .32s cubic-bezier(.22,1.35,.36,1);
+}
+.xm-search-snow.wave .xm-snowman{
+  transform:translate3d(0,-2px,0) rotate(-5deg) scale(1.06);
+}
+html[data-contrast="alto"] .xm-search-snow{ display:none !important; }
+@media (max-width:720px){
+  .xm-search-snow .xm-snowman{ display:none; }
+}
+
+/* ---------- 5. Nieve fresca sobre las barras flotantes (.mobile-dock y .scrollbar-dock) ---------- */
+html[data-xmas="1"] .mobile-dock::after,
+html[data-xmas="1"] .scrollbar-dock::after{
+  content:"";
+  position:absolute;
+  top:-3px;
+  left:14px;
+  right:14px;
+  height:10px;
+  pointer-events:none;
+  z-index:4;
+  background-repeat:no-repeat;
+  background-position:top center;
+  background-size:100% 100%;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 12' preserveAspectRatio='none'%3E%3Cpath d='M0 4 C32 0, 62 7, 98 3 C136 0, 174 8, 212 3 C252 -1, 286 7, 320 3 L320 8 C282 11, 246 6, 210 10 C172 12, 134 6, 96 10 C60 12, 28 7, 0 9 Z' fill='%23d8eeff' opacity='.88'/%3E%3Cpath d='M0 3 C32 -1, 62 6, 98 2 C136 -1, 174 7, 212 2 C252 -1, 286 6, 320 2 L320 6 C282 8, 246 4, 210 7 C172 9, 134 4, 96 7 C60 9, 28 5, 0 6 Z' fill='%23ffffff'/%3E%3C/svg%3E");
+  filter:drop-shadow(0 2px 4px rgba(14,28,64,.35));
+}
+html[data-xmas="1"][data-contrast="alto"] .mobile-dock::after,
+html[data-xmas="1"][data-contrast="alto"] .scrollbar-dock::after{ display:none !important; }
+
+/* ---------- 6. Selector de Cuadernos (#nbVeil): Logo navideño + Esferas Liquid Glass ---------- */
 html[data-xmas="1"] .nb-aurora{
   background:
-    radial-gradient(56% 42% at 14% 4%, rgba(220,56,78,.24), transparent 72%),
-    radial-gradient(58% 46% at 88% 96%, rgba(42,188,136,.24), transparent 72%),
-    radial-gradient(48% 36% at 50% 18%, rgba(248,215,134,.14), transparent 70%);
+    radial-gradient(56% 42% at 14% 4%, rgba(220,56,78,.28), transparent 72%),
+    radial-gradient(58% 46% at 88% 96%, rgba(42,188,136,.26), transparent 72%),
+    radial-gradient(48% 36% at 50% 18%, rgba(248,215,134,.18), transparent 70%);
 }
 html[data-xmas="1"] .nb-logo{
   box-shadow:
     0 22px 54px -12px rgba(0,0,0,.58),
-    inset 0 0 0 2px rgba(232,246,255,.78),
-    inset 0 2px 10px rgba(255,255,255,.5),
-    inset 0 -10px 22px rgba(142,208,255,.22),
-    0 0 0 4px rgba(210,238,255,.15);
+    inset 0 0 0 2px rgba(232,246,255,.82),
+    inset 0 2px 10px rgba(255,255,255,.54),
+    inset 0 -10px 22px rgba(142,208,255,.24),
+    0 0 0 4px rgba(210,238,255,.16);
 }
 html[data-xmas="1"] .nb-hue{
   background:linear-gradient(90deg,
-    #d6455d 0%,
-    #f3c969 12.5%,
-    #2db88a 25%,
-    #7cc4fa 37.5%,
-    #d6455d 50%,
-    #f3c969 62.5%,
-    #2db88a 75%,
-    #7cc4fa 87.5%,
-    #d6455d 100%
+    #d6455d 0%, #f3c969 12.5%, #2db88a 25%, #7cc4fa 37.5%,
+    #d6455d 50%, #f3c969 62.5%, #2db88a 75%, #7cc4fa 87.5%, #d6455d 100%
   );
 }
-/* Espacio extra arriba en .nb-grid para que el capuchón dorado jamás se recorte */
-html[data-xmas="1"] .nb-grid{
-  padding-top:18px;
-}
-/* Capuchón dorado de esfera navideña encima de cada cuaderno (sobre .nb-item, sin overflow:hidden) */
+html[data-xmas="1"] .nb-grid{ padding-top:20px; }
 html[data-xmas="1"] .nb-item:not(.nb-add)::before{
   content:"";
   position:absolute;
-  top:-13px;
+  top:-14px;
   left:50%;
   transform:translateX(-50%);
   width:24px;
@@ -172,133 +203,117 @@ html[data-xmas="1"] .nb-item:not(.nb-add)::before{
   background-position:center;
   background-size:contain;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 16'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%23fff4cc'/%3E%3Cstop offset='.5' stop-color='%23f3c460'/%3E%3Cstop offset='1' stop-color='%23b57d24'/%3E%3C/linearGradient%3E%3C/defs%3E%3Ccircle cx='12' cy='4' r='2.8' fill='none' stroke='url(%23g)' stroke-width='1.5'/%3E%3Crect x='5.5' y='6.5' width='13' height='6.5' rx='2.2' fill='url(%23g)' stroke='rgba(255,255,255,.55)' stroke-width='.7'/%3E%3Cpath d='M7.5 13h9' stroke='rgba(255,255,255,.45)' stroke-width='.9' stroke-linecap='round'/%3E%3C/svg%3E");
-  filter:drop-shadow(0 2px 5px rgba(0,0,0,.35));
-  transition:transform .36s var(--spring-bouncy, cubic-bezier(.22,1,.36,1)), opacity .2s ease;
+  filter:drop-shadow(0 2px 5px rgba(0,0,0,.38));
+  transition:opacity .2s ease;
 }
-html[data-xmas="1"] .nb-veil.go .nb-item.pick::before{
-  opacity:0;
-}
+html[data-xmas="1"] .nb-veil.go .nb-item.pick::before{ opacity:0; }
 html[data-xmas="1"] .nb-item.cur .nb-bubble{
-  outline:3px solid rgba(252,232,174,.88);
+  outline:3px solid rgba(252,232,174,.9);
   outline-offset:4px;
   box-shadow:
     0 18px 38px -10px rgba(0,0,0,.62),
-    0 0 22px -2px rgba(248,218,144,.38),
+    0 0 22px -2px rgba(248,218,144,.42),
     inset 0 2px 2px rgba(255,255,255,.78),
     inset 0 -10px 20px rgba(0,0,0,.18);
 }
-html[data-xmas="1"][data-theme="light"] .nb-item.cur .nb-bubble{
-  outline-color:rgba(196,138,34,.75);
-}
+html[data-xmas="1"][data-theme="light"] .nb-item.cur .nb-bubble{ outline-color:rgba(196,138,34,.78); }
 
-/* ---------- 5. Cobertura total en Home: tarjetas, botones, buscador, docks y modales ---------- */
-/* Tarjetas de canciones y carpetas: conservan su color, ganan ribete de escarcha y brillo dorado-hielo */
+/* ---------- 7. Cobertura en tarjetas, botones, modales, popovers y canción ---------- */
 html[data-xmas="1"] .song-grid .card:not(.add-card){
   box-shadow:
-    inset 0 1px 0 rgba(232,246,255,.46),
-    inset 0 0 0 1px rgba(214,238,255,.18),
+    inset 0 1.2px 0 rgba(232,246,255,.52),
+    inset 0 0 0 1px rgba(214,238,255,.22),
     0 12px 28px -16px rgba(6,10,32,.62);
 }
 html[data-xmas="1"][data-theme="light"] .song-grid .card:not(.add-card){
   box-shadow:
     inset 0 1.2px 0 rgba(255,255,255,.98),
-    inset 0 0 0 1px rgba(145,186,232,.32),
+    inset 0 0 0 1px rgba(145,186,232,.34),
     0 8px 18px -10px rgba(36,52,110,.26);
 }
 @media (hover:hover) and (pointer:fine){
   html[data-xmas="1"] .song-grid .card:not(.add-card)::after{
-    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(252,236,188,.18), rgba(186,232,255,.08) 42%, transparent 66%);
+    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(252,236,188,.2), rgba(186,232,255,.09) 42%, transparent 66%);
   }
   html[data-xmas="1"][data-theme="light"] .song-grid .card:not(.add-card)::after{
-    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,250,230,.52), rgba(190,226,255,.18) 44%, transparent 68%);
+    background:radial-gradient(240px circle at var(--mx, 50%) var(--my, 50%), rgba(255,250,230,.54), rgba(190,226,255,.2) 44%, transparent 68%);
   }
 }
-/* Tarjeta "+ Nueva canción" con borde escarchado */
-html[data-xmas="1"] .add-card{
-  border-color:rgba(210,236,255,.32);
-}
+html[data-xmas="1"] .add-card{ border-color:rgba(210,236,255,.36); }
 html[data-xmas="1"] .add-card:hover{
-  border-color:rgba(252,227,166,.65);
-  box-shadow:inset 0 1px 0 rgba(255,255,255,.35), 0 12px 28px -14px rgba(248,215,134,.26);
+  border-color:rgba(252,227,166,.7);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.38), 0 12px 28px -14px rgba(248,215,134,.28);
 }
 
-/* Botón primario (+ Nueva canción / Guardar): destello sutil escarchado-dorado */
 html[data-xmas="1"] .glass-btn.primary{
   box-shadow:
-    inset 0 1.2px 0 rgba(255,255,255,.72),
-    inset 0 0 0 1px rgba(226,244,255,.38),
-    0 10px 26px -10px rgba(164,218,255,.42);
+    inset 0 1.2px 0 rgba(255,255,255,.78),
+    inset 0 0 0 1px rgba(226,244,255,.42),
+    0 10px 26px -10px rgba(164,218,255,.46);
 }
-/* Botón de cuenta: halo cristalino sutil */
 html[data-xmas="1"] .glass-btn.acct{
+  position:relative;
   box-shadow:
-    inset 0 1px 0 rgba(236,248,255,.55),
-    inset 0 0 0 1px rgba(210,236,255,.26),
+    inset 0 1px 0 rgba(236,248,255,.6),
+    inset 0 0 0 1px rgba(210,236,255,.3),
     0 8px 20px -12px rgba(0,0,0,.45);
 }
+/* Mini gorrito navideño coqueto sobre el avatar del botón de cuenta */
+html[data-xmas="1"] .glass-btn.acct::after{
+  content:"";
+  position:absolute;
+  top:-8px;
+  left:4px;
+  width:20px;
+  height:14px;
+  pointer-events:none;
+  z-index:3;
+  background-repeat:no-repeat;
+  background-size:contain;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 18'%3E%3Cpath d='M3 13 C6 2, 16 1, 20 9 C16 8, 12 9, 10 13 Z' fill='%23dc2626' stroke='rgba(255,255,255,.4)' stroke-width='.7'/%3E%3Crect x='2' y='11.5' width='13' height='3.6' rx='1.8' fill='%23f8fbff' transform='rotate(6 8 13)'/%3E%3Ccircle cx='21' cy='9.5' r='2.4' fill='%23ffffff'/%3E%3C/svg%3E");
+  filter:drop-shadow(0 2px 3px rgba(0,0,0,.4));
+}
 
-/* Buscador, Docks, Modales, Menús, Popovers, Toasts y Citas: rim superior helado */
 html[data-xmas="1"] :is(.home-toolbar input#searchInput, .modal.glass, .mobile-dock, .scrollbar-dock, .space-nav, .side-inner, .nb-manage-menu, .song-more, .fkey-pop, .chord-pop, #toast, .quote-card, .start-card, .space-head){
-  border-top-color:rgba(224,244,255,.46);
+  border-top-color:rgba(224,244,255,.52);
 }
 html[data-xmas="1"] :is(.modal.glass, .mobile-dock, .scrollbar-dock, .space-nav, .side-inner, .nb-manage-menu, .song-more, .fkey-pop, .chord-pop, #toast){
   box-shadow:
-    inset 0 1.5px 0 rgba(236,248,255,.58),
-    inset 0 0 0 1px rgba(210,238,255,.22),
+    inset 0 1.5px 0 rgba(236,248,255,.62),
+    inset 0 0 0 1px rgba(210,238,255,.24),
     0 22px 48px -16px rgba(6,10,32,.64);
 }
 html[data-xmas="1"][data-theme="light"] :is(.modal.glass, .mobile-dock, .scrollbar-dock, .space-nav, .side-inner, .nb-manage-menu, .song-more, .fkey-pop, .chord-pop, #toast){
   box-shadow:
     inset 0 1.5px 0 rgba(255,255,255,.98),
-    inset 0 0 0 1px rgba(136,180,228,.34),
+    inset 0 0 0 1px rgba(136,180,228,.36),
     0 20px 44px -16px rgba(32,48,100,.28);
 }
 
 /* Vista de canción: 100% legible, acentos invernales solo en el marco */
-html[data-xmas="1"] #songScreen .topbar{
-  border-bottom-color:rgba(214,238,255,.22);
-}
-html[data-xmas="1"] :is(.sec-label, .section-title)::after{
-  background:linear-gradient(90deg, rgba(252,227,166,.55), rgba(186,232,255,.32), transparent);
-}
-html[data-xmas="1"] .capo-tip{
-  border-color:rgba(252,227,166,.34);
-}
+html[data-xmas="1"] #songScreen .topbar{ border-bottom-color:rgba(214,238,255,.26); }
+html[data-xmas="1"] :is(.sec-label, .section-title)::after{ background:linear-gradient(90deg, rgba(252,227,166,.58), rgba(186,232,255,.35), transparent); }
+html[data-xmas="1"] .capo-tip{ border-color:rgba(252,227,166,.38); }
 
-/* ---------- 6. Guiños navideños en íconos vectoriales ---------- */
-/* Estrella de Favoritas con brillo dorado cálido */
+/* ---------- 8. Guiños navideños en íconos vectoriales ---------- */
 html[data-xmas="1"] :is([data-ic="star"], [data-ic="starF"]) svg,
 html[data-xmas="1"] .star{
   color:#f8d477;
-  filter:drop-shadow(0 0 6px rgba(248,212,119,.45));
+  filter:drop-shadow(0 0 6px rgba(248,212,119,.5));
 }
 html[data-xmas="1"][data-theme="light"] :is([data-ic="star"], [data-ic="starF"]) svg,
 html[data-xmas="1"][data-theme="light"] .star{
   color:#c98a12;
   filter:drop-shadow(0 0 4px rgba(217,155,28,.32));
 }
-/* Techito nevado en el ícono de Inicio (🏠 en migas de pan y barra de canción) */
-html[data-xmas="1"] [data-ic="home"]{
-  position:relative;
-}
-html[data-xmas="1"] [data-ic="home"] svg{
-  filter:drop-shadow(0 1px 4px rgba(196,234,255,.35));
-}
 html[data-xmas="1"] [data-ic="home"] .xm-roof-snow{
   stroke:#ffffff;
-  stroke-width:2.5;
+  stroke-width:2.6;
   stroke-linecap:round;
   fill:none;
-  filter:drop-shadow(0 0 3px rgba(210,240,255,.9));
 }
-html[data-xmas="1"][data-theme="light"] [data-ic="home"] .xm-roof-snow{
-  stroke:#5ba4e6;
-}
-/* Destello dorado-hielo en la capa duotone (.d) de herramientas, carpetas y espacios */
-html[data-xmas="1"] :is([data-ic="folder"], [data-ic="timer"], [data-ic="metro"], [data-ic="globe"]) svg .d{
-  fill:rgba(252,227,166,.26);
-}
-/* Micro-estrella de escarcha en la esquina de carpetas */
+html[data-xmas="1"][data-theme="light"] [data-ic="home"] .xm-roof-snow{ stroke:#5ba4e6; }
+html[data-xmas="1"] :is([data-ic="folder"], [data-ic="timer"], [data-ic="metro"], [data-ic="globe"]) svg .d{ fill:rgba(252,227,166,.28); }
 html[data-xmas="1"] .folder-card .fico::after{
   content:"✦";
   position:absolute;
@@ -306,16 +321,12 @@ html[data-xmas="1"] .folder-card .fico::after{
   right:-6px;
   font-size:9px;
   line-height:1;
-  color:rgba(232,246,255,.88);
+  color:rgba(232,246,255,.92);
   text-shadow:0 0 6px rgba(186,230,255,.85);
   pointer-events:none;
 }
-html[data-xmas="1"][data-theme="light"] .folder-card .fico::after{
-  color:#5b9bd5;
-  text-shadow:none;
-}
+html[data-xmas="1"][data-theme="light"] .folder-card .fico::after{ color:#5b9bd5; text-shadow:none; }
 
-/* Ícono invernal editorial junto al saludo */
 .xm-gi{
   display:inline-flex;
   align-items:center;
@@ -328,7 +339,7 @@ html[data-xmas="1"][data-theme="light"] .folder-card .fico::after{
 }
 .xm-gi svg{ width:100%; height:100%; overflow:visible; }
 
-/* ---------- 7. Logo navideño en #splash ---------- */
+/* ---------- 9. Logo navideño en #splash ---------- */
 html[data-xmas="1"] #splash .sp-disc{
   position:relative;
   background:radial-gradient(circle at 32% 24%, rgba(255,255,255,.24), rgba(186,226,255,.1) 46%, rgba(18,24,54,.68) 100%) !important;
@@ -352,7 +363,7 @@ html[data-xmas="1"] #splash .sp-disc::after{
 }
 html[data-xmas="1"] #splash .sp-ring{ border-color:rgba(214,240,255,.28); }
 
-/* ---------- 8. Overlay cinematográfico de apertura (hielo quebradizo) y despedida ---------- */
+/* ---------- 10. Overlay cinematográfico de apertura (hielo quebradizo) y despedida ---------- */
 #xmasVeil{
   position:fixed;
   inset:0;
@@ -372,22 +383,11 @@ html[data-xmas="1"] #splash .sp-ring{ border-color:rgba(214,240,255,.28); }
   overflow:hidden;
 }
 #xmasVeil.show{ opacity:1; }
-#xmasVeil.bye{
-  background:radial-gradient(ellipse at 50% 42%, rgba(24,28,64,.96), rgba(10,14,34,.98) 74%);
-}
-#xmasVeil.bye.out{
-  opacity:0;
-  pointer-events:none;
-  transition:opacity .52s cubic-bezier(.32,.72,0,1);
-}
+#xmasVeil.bye{ background:radial-gradient(ellipse at 50% 42%, rgba(24,28,64,.96), rgba(10,14,34,.98) 74%); }
+#xmasVeil.bye.out{ opacity:0; pointer-events:none; transition:opacity .52s cubic-bezier(.32,.72,0,1); }
 #xmasVeil.intro.shatter{ pointer-events:none; }
 
-#xmasVeil .xm-ice-layer{
-  position:absolute;
-  inset:0;
-  pointer-events:none;
-  z-index:0;
-}
+#xmasVeil .xm-ice-layer{ position:absolute; inset:0; pointer-events:none; z-index:0; }
 #xmasVeil .xm-shard{
   position:absolute;
   inset:-1px;
@@ -418,39 +418,11 @@ html[data-xmas="1"] #splash .sp-ring{ border-color:rgba(214,240,255,.28); }
 #xmasVeil.intro.shatter .xm-shard.s4{ transform:translate3d(-12vw,14vh,0) rotate(3.8deg) scale(1.03); opacity:0; }
 #xmasVeil.intro.shatter .xm-shard.s5{ transform:translate3d(-16vw,3vh,0) rotate(-5deg) scale(1.04); opacity:0; }
 
-#xmasVeil .xm-cracks{
-  position:absolute;
-  inset:0;
-  width:100%;
-  height:100%;
-  pointer-events:none;
-  z-index:1;
-  opacity:0;
-  transition:opacity .35s ease;
-}
+#xmasVeil .xm-cracks{ position:absolute; inset:0; width:100%; height:100%; pointer-events:none; z-index:1; opacity:0; transition:opacity .35s ease; }
 #xmasVeil.intro.cracking .xm-cracks{ opacity:1; }
-#xmasVeil.intro.shatter .xm-cracks{
-  opacity:0;
-  transform:scale(1.06);
-  transition:opacity .45s ease, transform .6s cubic-bezier(.22,1,.36,1);
-}
-#xmasVeil .xm-cracks path{
-  fill:none;
-  stroke:rgba(226,246,255,.82);
-  stroke-width:.34;
-  stroke-linecap:round;
-  stroke-linejoin:round;
-  filter:drop-shadow(0 0 3px rgba(176,232,255,.9));
-  stroke-dasharray:120;
-  stroke-dashoffset:120;
-  transition:stroke-dashoffset .58s cubic-bezier(.16,1,.3,1);
-}
-#xmasVeil .xm-cracks path.sub{
-  stroke:rgba(210,240,255,.52);
-  stroke-width:.22;
-  transition-delay:.12s;
-  transition-duration:.52s;
-}
+#xmasVeil.intro.shatter .xm-cracks{ opacity:0; transform:scale(1.06); transition:opacity .45s ease, transform .6s cubic-bezier(.22,1,.36,1); }
+#xmasVeil .xm-cracks path{ fill:none; stroke:rgba(226,246,255,.82); stroke-width:.34; stroke-linecap:round; stroke-linejoin:round; filter:drop-shadow(0 0 3px rgba(176,232,255,.9)); stroke-dasharray:120; stroke-dashoffset:120; transition:stroke-dashoffset .58s cubic-bezier(.16,1,.3,1); }
+#xmasVeil .xm-cracks path.sub{ stroke:rgba(210,240,255,.52); stroke-width:.22; transition-delay:.12s; transition-duration:.52s; }
 #xmasVeil.intro.cracking .xm-cracks path{ stroke-dashoffset:0; }
 
 #xmasVeil .xm-aurora{ position:absolute; inset:0; pointer-events:none; overflow:hidden; z-index:0; }
@@ -462,48 +434,12 @@ html[data-xmas="1"] #splash .sp-ring{ border-color:rgba(214,240,255,.28); }
 #xmasVeil.bye.melt .xm-aurora .a2{ background:radial-gradient(circle, rgba(167,139,250,.52), transparent 68%); }
 #xmasVeil.bye.melt .xm-aurora .a3{ opacity:.18; }
 
-#xmasVeil .xm-stage{
-  position:relative;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  text-align:center;
-  gap:14px;
-  max-width:440px;
-  z-index:2;
-  transition:transform .62s cubic-bezier(.22,1,.36,1), opacity .48s ease;
-}
+#xmasVeil .xm-stage{ position:relative; display:flex; flex-direction:column; align-items:center; text-align:center; gap:14px; max-width:440px; z-index:2; transition:transform .62s cubic-bezier(.22,1,.36,1), opacity .48s ease; }
 #xmasVeil.intro.shatter .xm-stage{ transform:scale(1.07) translate3d(0,-10px,0); opacity:0; }
 
-#xmasVeil .xm-disc{
-  position:relative;
-  width:128px;
-  height:128px;
-  border-radius:50%;
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  background:radial-gradient(circle at 32% 24%, rgba(255,255,255,.22), rgba(182,224,255,.09) 48%, rgba(16,22,50,.68) 100%);
-  box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3), inset 0 2px 10px rgba(255,255,255,.28), 0 20px 50px -12px rgba(0,0,0,.68);
-  -webkit-backdrop-filter:blur(18px) saturate(1.5);
-  backdrop-filter:blur(18px) saturate(1.5);
-  transition:box-shadow .85s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1);
-}
-#xmasVeil .xm-frost-ring{
-  position:absolute;
-  inset:-4px;
-  border-radius:50%;
-  pointer-events:none;
-  background:conic-gradient(from 14deg, rgba(255,255,255,.78), rgba(182,232,255,.16) 20%, rgba(255,255,255,.68) 44%, rgba(248,218,148,.28) 66%, rgba(255,255,255,.75) 86%, rgba(182,232,255,.2));
-  -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2px));
-  mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2px));
-  opacity:0;
-  transform:scale(.9) rotate(-18deg);
-  transition:opacity .75s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1);
-}
-#xmasVeil.frosted .xm-disc{
-  box-shadow:inset 0 0 0 1.5px rgba(232,246,255,.72), inset 0 2px 12px rgba(255,255,255,.46), inset 0 -10px 24px rgba(146,214,255,.26), 0 0 0 4px rgba(206,236,255,.14), 0 22px 54px -12px rgba(0,0,0,.72);
-}
+#xmasVeil .xm-disc{ position:relative; width:128px; height:128px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:radial-gradient(circle at 32% 24%, rgba(255,255,255,.22), rgba(182,224,255,.09) 48%, rgba(16,22,50,.68) 100%); box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3), inset 0 2px 10px rgba(255,255,255,.28), 0 20px 50px -12px rgba(0,0,0,.68); -webkit-backdrop-filter:blur(18px) saturate(1.5); backdrop-filter:blur(18px) saturate(1.5); transition:box-shadow .85s cubic-bezier(.22,1,.36,1), transform .7s cubic-bezier(.22,1,.36,1); }
+#xmasVeil .xm-frost-ring{ position:absolute; inset:-4px; border-radius:50%; pointer-events:none; background:conic-gradient(from 14deg, rgba(255,255,255,.78), rgba(182,232,255,.16) 20%, rgba(255,255,255,.68) 44%, rgba(248,218,148,.28) 66%, rgba(255,255,255,.75) 86%, rgba(182,232,255,.2)); -webkit-mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2px)); mask:radial-gradient(farthest-side, transparent calc(100% - 3.5px), #000 calc(100% - 2px)); opacity:0; transform:scale(.9) rotate(-18deg); transition:opacity .75s cubic-bezier(.22,1,.36,1), transform .9s cubic-bezier(.22,1,.36,1); }
+#xmasVeil.frosted .xm-disc{ box-shadow:inset 0 0 0 1.5px rgba(232,246,255,.72), inset 0 2px 12px rgba(255,255,255,.46), inset 0 -10px 24px rgba(146,214,255,.26), 0 0 0 4px rgba(206,236,255,.14), 0 22px 54px -12px rgba(0,0,0,.72); }
 #xmasVeil.frosted .xm-frost-ring{ opacity:.92; transform:scale(1) rotate(0deg); }
 #xmasVeil.bye.melt .xm-disc{ box-shadow:inset 0 0 0 1.5px rgba(47,216,196,.42), inset 0 2px 10px rgba(255,255,255,.28), 0 20px 50px -12px rgba(0,0,0,.68); }
 #xmasVeil.bye.melt .xm-frost-ring{ opacity:0; transform:scale(1.08) rotate(14deg); }
@@ -522,20 +458,7 @@ html[data-xmas="1"] #splash .sp-ring{ border-color:rgba(214,240,255,.28); }
 #xmasVeil .xm-sparkles .s3{ bottom:14px; left:12px; width:4px; height:4px; transition-delay:.28s; }
 #xmasVeil .xm-sparkles .s4{ bottom:18px; right:18px; width:5px; height:5px; transition-delay:.18s; }
 
-#xmasVeil .xm-brand{
-  font-family:var(--font-display, 'Fraunces', Georgia, serif);
-  font-size:clamp(30px, 7vw, 42px);
-  font-weight:700;
-  letter-spacing:-.02em;
-  line-height:1.08;
-  background:linear-gradient(100deg, #ffffff 10%, #fce3a6 46%, #7be8d6 92%);
-  -webkit-background-clip:text;
-  background-clip:text;
-  color:transparent;
-  opacity:0;
-  transform:translate3d(0,10px,0);
-  transition:opacity .52s ease .16s, transform .6s cubic-bezier(.22,1,.36,1) .16s;
-}
+#xmasVeil .xm-brand{ font-family:var(--font-display, 'Fraunces', Georgia, serif); font-size:clamp(30px, 7vw, 42px); font-weight:700; letter-spacing:-.02em; line-height:1.08; background:linear-gradient(100deg, #ffffff 10%, #fce3a6 46%, #7be8d6 92%); -webkit-background-clip:text; background-clip:text; color:transparent; opacity:0; transform:translate3d(0,10px,0); transition:opacity .52s ease .16s, transform .6s cubic-bezier(.22,1,.36,1) .16s; }
 #xmasVeil.show .xm-brand{ opacity:1; transform:none; }
 #xmasVeil .xm-title{ font-size:clamp(16px, 4vw, 19px); font-weight:700; color:#f5f8ff; margin:0; opacity:0; transform:translate3d(0,8px,0); transition:opacity .52s ease .26s, transform .6s cubic-bezier(.22,1,.36,1) .26s; }
 #xmasVeil .xm-sub{ font-size:clamp(13.5px, 3.4vw, 15px); color:#c2cce8; line-height:1.5; margin:-6px 0 0; opacity:0; transform:translate3d(0,8px,0); transition:opacity .52s ease .34s, transform .6s cubic-bezier(.22,1,.36,1) .34s; }
@@ -543,7 +466,6 @@ html[data-xmas="1"] #splash .sp-ring{ border-color:rgba(214,240,255,.28); }
 #xmasVeil .xm-hint{ position:absolute; bottom:calc(28px + env(safe-area-inset-bottom, 0px)); z-index:2; font-size:12.5px; font-weight:600; color:rgba(220,232,255,.68); padding:6px 14px; border-radius:999px; background:rgba(255,255,255,.07); border:1px solid rgba(255,255,255,.14); transition:opacity .35s ease; }
 #xmasVeil.intro.shatter .xm-hint{ opacity:0; }
 
-/* Movimiento reducido */
 html[data-motion="reduced"] #xmasVeil,
 html[data-motion="reduced"] #xmasVeil *{ transform:none !important; transition:opacity .35s ease !important; }
 html[data-motion="reduced"] #xmasVeil .xm-cracks{ display:none !important; }

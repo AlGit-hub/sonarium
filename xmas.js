@@ -1,8 +1,7 @@
 /* ==========================================================================
-   Sonarium · Modo Navideño Inmersivo (vigencia automática, hielo quebradizo,
-   nieve acumulada, esferas de cuadernos, bokeh ambiental, íconos y PWA)
+   Sonarium · Modo Navideño Inmersivo (hielo quebradizo, nieve interactiva con
+   el cursor, muñequito acogedor, esferas de cuadernos, bokeh GPU y PWA)
    - Vigencia anual: 1 de diciembre al 7 de enero inclusive (hora local).
-     Desde el 8 de enero 00:00 vuelve a la normalidad sin dejar rastro.
    - Clave de estado anclada al año de diciembre: "sonarium.xmas.<añoDic>".
    - Parámetros de prueba: ?xmas=intro | ?xmas=on | ?xmas=bye | ?xmas=off
    ========================================================================== */
@@ -33,17 +32,30 @@
       '<path class="sub" d="M32 47 L22 33 L12 24"/>' +
     '</svg>';
 
+  /* Nieve esponjosa visible en el borde superior del panel principal (estilo Duolingo/Claude) + hielo en esquinas */
   var PANEL_FROST_SVG =
-    '<svg viewBox="0 0 1200 28" preserveAspectRatio="none" aria-hidden="true">' +
-      '<defs>' +
-        '<linearGradient id="xmDriftG" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0" stop-color="rgba(238,248,255,.34)"/>' +
-          '<stop offset=".65" stop-color="rgba(206,236,255,.12)"/>' +
-          '<stop offset="1" stop-color="rgba(206,236,255,0)"/>' +
-        '</linearGradient>' +
-      '</defs>' +
-      '<path class="xm-drift" fill="url(#xmDriftG)" d="M0 0 H1200 V10 C1140 16, 1085 6, 1015 11 C945 16, 895 4, 825 9 C755 14, 690 5, 610 10 C535 15, 470 5, 395 11 C315 17, 250 6, 180 12 C110 17, 52 8, 0 14 Z"/>' +
-      '<path class="xm-ice-line" d="M6 2 L38 10 M18 5 L28 16 M1194 2 L1162 10 M1182 5 L1172 16" fill="none" stroke="rgba(226,246,255,.42)" stroke-width="1.4" stroke-linecap="round"/>' +
+    '<svg viewBox="0 0 1200 32" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path class="xm-drift-shade" fill="rgba(182,226,255,.46)" d="M0 0 H1200 V14 C1152 24, 1106 8, 1045 15 C982 22, 922 7, 860 13 C794 20, 736 6, 668 12 C600 18, 534 6, 464 13 C396 20, 336 7, 266 14 C196 22, 132 8, 72 16 C34 21, 14 14, 0 18 Z"/>' +
+      '<path class="xm-drift-top" fill="rgba(246,252,255,.88)" d="M0 0 H1200 V9 C1152 17, 1106 5, 1045 10 C982 15, 922 4, 860 8 C794 14, 736 3, 668 8 C600 13, 534 3, 464 9 C396 14, 336 4, 266 9 C196 15, 132 5, 72 11 C34 15, 14 10, 0 13 Z"/>' +
+      '<path class="xm-ice-line" d="M8 10 L42 20 M24 14 L34 26 M1192 10 L1158 20 M1176 14 L1166 26" fill="none" stroke="rgba(226,246,255,.65)" stroke-width="1.6" stroke-linecap="round"/>' +
+    '</svg>';
+
+  /* Nieve esponjosa + pequeño muñequito de nieve sobre el buscador (#searchInput) */
+  var SEARCH_SNOW_SVG =
+    '<svg viewBox="0 0 320 26" preserveAspectRatio="none" aria-hidden="true">' +
+      '<path d="M6 24 C36 18, 74 22, 118 20 C162 18, 206 23, 248 18 C274 15, 298 15, 314 23 C316 25, 314 26, 308 26 L10 26 C5 26, 4 25, 6 24 Z" fill="rgba(196,232,255,.62)"/>' +
+      '<path d="M6 23 C36 17, 74 20, 118 19 C162 17, 206 21, 248 16 C274 13, 298 13, 314 22 C315 24, 312 25, 308 25 L10 25 C6 25, 5 24, 6 23 Z" fill="rgba(250,253,255,.95)"/>' +
+      '<g class="xm-snowman" transform="translate(274 -12)">' +
+        '<ellipse cx="14" cy="30" rx="9" ry="7.5" fill="#f7fbff" stroke="#cfe4f8" stroke-width=".8"/>' +
+        '<circle cx="14" cy="20" r="6.5" fill="#ffffff" stroke="#d4e6f8" stroke-width=".8"/>' +
+        '<circle cx="14" cy="11.5" r="5" fill="#ffffff" stroke="#d4e6f8" stroke-width=".8"/>' +
+        '<path d="M9.2 15.2 Q14 17.5 18.8 15.2" fill="none" stroke="#e05260" stroke-width="2.3" stroke-linecap="round"/>' +
+        '<path d="M16.5 15.8 L18.5 20.5" stroke="#e05260" stroke-width="2" stroke-linecap="round"/>' +
+        '<circle cx="12.4" cy="10.8" r=".8" fill="#1e2438"/>' +
+        '<circle cx="15.6" cy="10.8" r=".8" fill="#1e2438"/>' +
+        '<path d="M14 12 L17.6 12.6 L14 13.4 Z" fill="#f59e0b"/>' +
+        '<path d="M7.5 20 L3.5 17.5 M20.5 20 L24.5 17.5" stroke="#7c5c44" stroke-width="1.1" stroke-linecap="round"/>' +
+      '</g>' +
     '</svg>';
 
   var SNOW_ICON_SVG =
@@ -54,12 +66,11 @@
     '</svg>';
 
   var BOKEH_SPECS = [
-    ["10%", "14%", 160, "rgba(252,218,128,.48)", "7.5s", "0s"],
-    ["86%", "12%", 190, "rgba(226,72,96,.42)", "8.8s", "-2.1s"],
-    ["76%", "78%", 210, "rgba(56,196,144,.40)", "9.4s", "-3.4s"],
-    ["16%", "82%", 170, "rgba(156,216,255,.42)", "8.1s", "-1.2s"],
-    ["50%", "8%",  140, "rgba(255,234,176,.36)", "6.8s", "-4.0s"],
-    ["92%", "48%", 150, "rgba(252,218,128,.34)", "7.9s", "-2.7s"]
+    ["10%", "14%", 180, "rgba(252,218,128,.44)", "7.5s", "0s"],
+    ["84%", "10%", 210, "rgba(226,72,96,.38)", "8.8s", "-2.1s"],
+    ["74%", "76%", 220, "rgba(56,196,144,.36)", "9.4s", "-3.4s"],
+    ["14%", "80%", 190, "rgba(156,216,255,.38)", "8.1s", "-1.2s"],
+    ["50%", "6%",  160, "rgba(255,234,176,.32)", "6.8s", "-4.0s"]
   ];
 
   function buildBokehEl(cls, id) {
@@ -142,14 +153,11 @@
     if (defs) {
       defs.innerHTML =
         '<linearGradient id="spClefG" x1="0" y1="0" x2="0.65" y2="1">' +
-          '<stop offset="0" stop-color="#ffffff"/>' +
-          '<stop offset=".42" stop-color="#fce3a6"/>' +
-          '<stop offset=".76" stop-color="#58d6a8"/>' +
-          '<stop offset="1" stop-color="#e2556a"/>' +
+          '<stop offset="0" stop-color="#ffffff"/><stop offset=".42" stop-color="#fce3a6"/>' +
+          '<stop offset=".76" stop-color="#58d6a8"/><stop offset="1" stop-color="#e2556a"/>' +
         '</linearGradient>' +
         '<linearGradient id="xmSpHatRed" x1="0" y1="0" x2="1" y2="1">' +
-          '<stop offset="0" stop-color="#ef4444"/>' +
-          '<stop offset="1" stop-color="#9f1239"/>' +
+          '<stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#9f1239"/>' +
         '</linearGradient>';
     }
     svg.insertAdjacentHTML("beforeend", hatSvg("xmSpHatRed"));
@@ -176,7 +184,20 @@
     }
   }
 
-  /* ---------- 2. Nieve acumulada en .panel.glass y bokeh de fondo ---------- */
+  /* ---------- 2. Nieve en .panel.glass, buscador (#searchInput) y bokeh ---------- */
+  var searchSnowEl = null;
+  function placeSearchSnow() {
+    var inp = document.getElementById("searchInput");
+    var bar = inp && inp.parentElement;
+    if (!inp || !bar || !searchSnowEl) return;
+    if (inp.offsetWidth < 80) { searchSnowEl.style.display = "none"; return; }
+    searchSnowEl.style.display = "";
+    searchSnowEl.style.left = inp.offsetLeft + "px";
+    searchSnowEl.style.top = (inp.offsetTop - 21) + "px";
+    searchSnowEl.style.width = inp.offsetWidth + "px";
+    searchSnowEl.style.height = "26px";
+  }
+
   function decoratePanelAndBg() {
     var panel = document.querySelector(".panel.glass");
     if (panel && !panel.querySelector(".xm-panel-frost")) {
@@ -185,6 +206,20 @@
       frost.setAttribute("aria-hidden", "true");
       frost.innerHTML = PANEL_FROST_SVG;
       panel.insertBefore(frost, panel.firstChild);
+    }
+    var inp = document.getElementById("searchInput");
+    if (inp && inp.parentElement && !document.getElementById("xmasSearchSnow")) {
+      searchSnowEl = document.createElement("div");
+      searchSnowEl.id = "xmasSearchSnow";
+      searchSnowEl.className = "xm-search-snow";
+      searchSnowEl.setAttribute("aria-hidden", "true");
+      searchSnowEl.innerHTML = SEARCH_SNOW_SVG;
+      inp.parentElement.appendChild(searchSnowEl);
+      placeSearchSnow();
+      if (window.ResizeObserver) {
+        new ResizeObserver(placeSearchSnow).observe(inp.parentElement);
+      }
+      window.addEventListener("resize", placeSearchSnow, { passive: true });
     }
     if (!document.getElementById("xmasBokeh")) {
       document.body.insertBefore(buildBokehEl("xm-bokeh", "xmasBokeh"), document.body.firstChild);
@@ -302,7 +337,7 @@
     g.dataset.xmasApplied = g.textContent;
   }
 
-  /* ---------- 6. Nieve suave en un único <canvas> (solo Splash y Home) ---------- */
+  /* ---------- 6. Nieve interactiva con el cursor en un único <canvas> (60/120 FPS) ---------- */
   function initSnow() {
     if (!activeTheme) return;
     var canvas = document.createElement("canvas");
@@ -312,7 +347,9 @@
     var ctx = canvas.getContext("2d");
     if (!ctx) return;
 
-    var flakes = [], W = 0, H = 0, raf = 0, running = false, lastT = 0;
+    var flakes = [], puffs = [], W = 0, H = 0, raf = 0, running = false, lastT = 0;
+    var ptr = { x: -999, y: -999, vx: 0, vy: 0, active: false, lastSpawn: 0 };
+    var waveTm = 0;
 
     function shouldRun() {
       if (!document.documentElement.hasAttribute("data-xmas")) return false;
@@ -329,23 +366,69 @@
       canvas.width = Math.round(W * dpr);
       canvas.height = Math.round(H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      var count = W <= 900 ? 24 : 38;
+      var count = W <= 900 ? 22 : 34;
       if (flakes.length !== count) {
         flakes = [];
         for (var i = 0; i < count; i++) {
           flakes.push({
             x: Math.random() * W,
             y: Math.random() * H,
-            r: 1.2 + Math.random() * 2.1,
-            vy: 14 + Math.random() * 22,
+            r: 1.3 + Math.random() * 2.1,
+            vy: 15 + Math.random() * 22,
             vx: -4 + Math.random() * 8,
+            ox: 0, oy: 0,
             amp: 8 + Math.random() * 14,
             phase: Math.random() * Math.PI * 2,
-            a: 0.22 + Math.random() * 0.42
+            a: 0.28 + Math.random() * 0.44
           });
         }
       }
     }
+
+    /* Jugar con la nieve: brisa del cursor + polvo de nieve al pasar sobre la nieve acumulada */
+    function onMove(e) {
+      if (!running) return;
+      var nx = e.clientX, ny = e.clientY;
+      if (ptr.active) {
+        ptr.vx = Math.max(-40, Math.min(40, nx - ptr.x));
+        ptr.vy = Math.max(-40, Math.min(40, ny - ptr.y));
+      }
+      ptr.x = nx; ptr.y = ny; ptr.active = true;
+
+      var now = performance.now();
+      var speed = Math.abs(ptr.vx) + Math.abs(ptr.vy);
+      if (speed > 4 && now - ptr.lastSpawn > 36 && puffs.length < 28) {
+        var nearTop = ny < 54;
+        var nearSearch = false;
+        if (searchSnowEl && searchSnowEl.style.display !== "none") {
+          var sr = searchSnowEl.getBoundingClientRect();
+          if (nx >= sr.left - 10 && nx <= sr.right + 10 && ny >= sr.top - 16 && ny <= sr.bottom + 10) {
+            nearSearch = true;
+            if (nx > sr.right - 68) {
+              searchSnowEl.classList.add("wave");
+              clearTimeout(waveTm);
+              waveTm = setTimeout(function () { if (searchSnowEl) searchSnowEl.classList.remove("wave"); }, 420);
+            }
+          }
+        }
+        if (nearTop || nearSearch) {
+          ptr.lastSpawn = now;
+          for (var k = 0; k < 2; k++) {
+            puffs.push({
+              x: nx + (Math.random() - 0.5) * 14,
+              y: ny + (Math.random() - 0.5) * 6,
+              vx: ptr.vx * 1.4 + (Math.random() - 0.5) * 32,
+              vy: -18 - Math.random() * 26 + ptr.vy * 0.4,
+              r: 1.4 + Math.random() * 2.2,
+              life: 1
+            });
+          }
+        }
+      }
+    }
+
+    window.addEventListener("pointermove", onMove, { passive: true });
+    window.addEventListener("pointerleave", function () { ptr.active = false; ptr.x = -999; }, { passive: true });
 
     function tick(ts) {
       if (!running) return;
@@ -354,13 +437,27 @@
       lastT = ts;
       ctx.clearRect(0, 0, W, H);
       var isLight = document.documentElement.getAttribute("data-theme") === "light";
-      var rgb = isLight ? "124,158,214" : "234,244,255";
+      var rgb = isLight ? "104,148,214" : "238,247,255";
       var t = ts * 0.001;
+
+      /* Copos cayendo + repulsión suave del cursor */
       for (var i = 0; i < flakes.length; i++) {
         var f = flakes[i];
-        f.y += f.vy * dt;
-        f.x += (f.vx + Math.sin(t * 0.7 + f.phase) * f.amp * 0.35) * dt;
-        if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; }
+        if (ptr.active) {
+          var dx = f.x - ptr.x, dy = f.y - ptr.y;
+          var dist2 = dx * dx + dy * dy;
+          if (dist2 < 6400 && dist2 > 1) { /* radio 80px */
+            var dist = Math.sqrt(dist2);
+            var push = (1 - dist / 80) * 140 * dt;
+            f.ox += (dx / dist) * push + ptr.vx * 0.25 * dt;
+            f.oy += (dy / dist) * push * 0.65;
+          }
+        }
+        f.ox *= 0.92;
+        f.oy *= 0.92;
+        f.y += (f.vy + f.oy) * dt;
+        f.x += (f.vx + f.ox + Math.sin(t * 0.7 + f.phase) * f.amp * 0.35) * dt;
+        if (f.y > H + 6) { f.y = -6; f.x = Math.random() * W; f.ox = f.oy = 0; }
         if (f.x < -8) f.x = W + 8;
         else if (f.x > W + 8) f.x = -8;
         ctx.fillStyle = "rgba(" + rgb + "," + f.a.toFixed(2) + ")";
@@ -368,6 +465,23 @@
         ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
         ctx.fill();
       }
+
+      /* Polvo de nieve levantado al jugar con los bordes nevados */
+      for (var j = puffs.length - 1; j >= 0; j--) {
+        var pf = puffs[j];
+        pf.vy += 68 * dt;
+        pf.vx *= 0.95;
+        pf.x += pf.vx * dt;
+        pf.y += pf.vy * dt;
+        pf.life -= dt * 1.45;
+        if (pf.life <= 0) { puffs.splice(j, 1); continue; }
+        ctx.fillStyle = "rgba(" + rgb + "," + (pf.life * 0.78).toFixed(2) + ")";
+        ctx.beginPath();
+        ctx.arc(pf.x, pf.y, pf.r * (0.6 + pf.life * 0.4), 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      ptr.vx *= 0.8; ptr.vy *= 0.8;
       raf = requestAnimationFrame(tick);
     }
 
@@ -382,6 +496,7 @@
 
     function stop() {
       running = false;
+      puffs.length = 0;
       if (raf) { cancelAnimationFrame(raf); raf = 0; }
       canvas.classList.remove("on");
     }
@@ -433,14 +548,11 @@
           '<svg class="xm-logo-svg" viewBox="90 -995 482 1316">' +
             '<defs>' +
               '<linearGradient id="xmOvClefG" x1="0" y1="0" x2="0.65" y2="1">' +
-                '<stop offset="0" stop-color="#ffffff"/>' +
-                '<stop offset=".44" stop-color="#fce3a6"/>' +
-                '<stop offset=".78" stop-color="#58d6a8"/>' +
-                '<stop offset="1" stop-color="#e2556a"/>' +
+                '<stop offset="0" stop-color="#ffffff"/><stop offset=".44" stop-color="#fce3a6"/>' +
+                '<stop offset=".78" stop-color="#58d6a8"/><stop offset="1" stop-color="#e2556a"/>' +
               '</linearGradient>' +
               '<linearGradient id="xmOvHatRed" x1="0" y1="0" x2="1" y2="1">' +
-                '<stop offset="0" stop-color="#ef4444"/>' +
-                '<stop offset="1" stop-color="#9f1239"/>' +
+                '<stop offset="0" stop-color="#ef4444"/><stop offset="1" stop-color="#9f1239"/>' +
               '</linearGradient>' +
             '</defs>' +
             '<path transform="scale(1 -1)" fill="url(#xmOvClefG)" d="' + CLEF_D + '"/>' +
@@ -513,7 +625,7 @@
     });
   }
 
-  /* ---------- Inicialización ---------- */
+  /* ---------- Inicialización (observers quirúrgicos para máxima fluidez 60/120 FPS) ---------- */
   function boot() {
     if (activeTheme) {
       decorateSplashLogo();
@@ -528,16 +640,20 @@
       if (g) new MutationObserver(applyXmasGreeting).observe(g, { childList: true, characterData: true, subtree: true });
       new MutationObserver(syncIcons).observe(document.head, { childList: true });
 
-      /* Re-aplicar techito nevado cuando liquid.js iconiza migas de pan o botones dinámicos */
-      var homeTimer = 0;
-      new MutationObserver(function () {
-        if (homeTimer) return;
-        homeTimer = requestAnimationFrame(function () {
-          homeTimer = 0;
-          decorateHomeIcons();
-          decorateNotebookScreen();
-        });
-      }).observe(document.body, { childList: true, subtree: true });
+      /* Solo observar #crumbs y #homeBtn (en vez de todo document.body) para 0 overhead en scroll/edición */
+      var crumbs = document.getElementById("crumbs");
+      if (crumbs) new MutationObserver(decorateHomeIcons).observe(crumbs, { childList: true, subtree: true });
+      var homeBtn = document.getElementById("homeBtn");
+      if (homeBtn) new MutationObserver(decorateHomeIcons).observe(homeBtn, { childList: true, subtree: true });
+      /* Y cuando se inyecte #nbVeil (hijo directo de body) */
+      new MutationObserver(function (recs) {
+        for (var i = 0; i < recs.length; i++) {
+          var added = recs[i].addedNodes;
+          for (var j = 0; j < added.length; j++) {
+            if (added[j].id === "nbVeil") decorateNotebookScreen();
+          }
+        }
+      }).observe(document.body, { childList: true });
     }
     if (mode === "intro") showOverlay("intro");
     else if (mode === "bye") showOverlay("bye");
